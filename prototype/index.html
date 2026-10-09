@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}html,body{height:100%}img{max-width:100%}</style>
+<title>Lookout</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: control-room shell. Top bar (phases, context, replay) over a palette rail and a 3-column widget canvas. */
+:root{
+  --bg:#EEF1F2; --surface:#FFFFFF; --surface-2:#F4F6F7; --line:#D3DADE; --line-2:#BCC6CC;
+  --fg:#16212A; --muted:#55636E; --faint:#85939D;
+  --accent:#0B6A88; --accent-bg:#DDEEF4; --on-accent:#FFFFFF;
+  --ok:#2C7A4B; --ok-bg:#E1F1E7; --warn:#9A6212; --warn-bg:#FBEFD8; --bad:#B83A33; --bad-bg:#F9E3E1;
+  --sub:#6650C7; --sub-bg:#ECE8FB;
+  --term-bg:#1B252D; --term-fg:#D7E1E7;
+  --k1:#6B7785; --k2:#2F7FB5; --k3:#B98425; --k4:#B0527A; --k5:#4E8F3A; --k6:#A5B1BA; --k7:#4F5E69; --k8:#CF6735; --k9:#7B62D3;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:8px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1418; --surface:#151D23; --surface-2:#1C252C; --line:#2A3740; --line-2:#3A4954;
+  --fg:#E2E9ED; --muted:#98A8B3; --faint:#6C7C87;
+  --accent:#4DB2D3; --accent-bg:#11313C; --on-accent:#0B1A20;
+  --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
+  --sub:#A594F2; --sub-bg:#262044;
+  --term-bg:#0A0F12; --term-fg:#CFDAE0;
+  --k1:#8E9AA6; --k2:#5AA3D6; --k3:#D9A649; --k4:#D57AA0; --k5:#78B862; --k6:#5E6C76; --k7:#7F8F9A; --k8:#E8875A; --k9:#9E89EE;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1418; --surface:#151D23; --surface-2:#1C252C; --line:#2A3740; --line-2:#3A4954;
+  --fg:#E2E9ED; --muted:#98A8B3; --faint:#6C7C87;
+  --accent:#4DB2D3; --accent-bg:#11313C; --on-accent:#0B1A20;
+  --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
+  --sub:#A594F2; --sub-bg:#262044;
+  --term-bg:#0A0F12; --term-fg:#CFDAE0;
+  --k1:#8E9AA6; --k2:#5AA3D6; --k3:#D9A649; --k4:#D57AA0; --k5:#78B862; --k6:#5E6C76; --k7:#7F8F9A; --k8:#E8875A; --k9:#9E89EE;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px;line-height:1.45;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 10px;font-size:12px}
+button:hover{border-color:var(--muted)}
+button.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted);padding:2px 6px}
+button.ghost:hover{color:var(--fg);background:var(--surface-2)}
+select,input[type=text],textarea{background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px}
+textarea{width:100%;resize:vertical;line-height:1.4}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+.lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:500}
+
+.app{min-height:100%;display:flex;flex-direction:column}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.brand{display:flex;align-items:center;gap:8px;min-width:0}
+.mark{width:22px;height:22px;border-radius:6px;background:var(--fg);position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:6px;border-radius:50%;border:2px solid var(--bg)}
+.brand b{font-weight:600;font-size:14px}
+.feat{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps{display:flex;align-items:center;gap:2px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:6px;border:1px solid transparent;background:transparent;border-radius:6px;padding:4px 8px;color:var(--faint)}
+.step .dot{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+.step.done{color:var(--fg)} .step.done .dot{background:var(--ok);border-color:var(--ok)}
+.step.now{color:var(--accent);background:var(--accent-bg)} .step.now .dot{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.step.view{border-color:var(--line-2)}
+.step .sep{display:none}
+.steps .bar{width:10px;height:1px;background:var(--line-2)}
+.ctxmini{display:flex;align-items:center;gap:8px;cursor:pointer;background:transparent;border:1px solid transparent;padding:4px 6px;border-radius:6px;min-width:220px;flex:1 1 220px;max-width:340px}
+.ctxmini:hover{border-color:var(--line)}
+.ctxtrack{flex:1;height:10px;border-radius:3px;background:var(--surface-2);border:1px solid var(--line);display:flex;overflow:hidden;position:relative}
+.ctxtrack i{display:block;height:100%;border-right:1px solid var(--surface)}
+.replay{display:flex;align-items:center;gap:8px;margin-left:auto}
+.clock{font-family:var(--mono);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:86px}
+.prog{width:90px;height:4px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent)}
+
+.gate{background:var(--warn-bg);color:var(--warn);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-weight:500}
+.gate .pulse{width:8px;height:8px;border-radius:50%;background:var(--warn);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.ctxpanel{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px}
+
+.main{display:grid;grid-template-columns:200px minmax(0,1fr);flex:1;min-height:0}
+.pal{border-right:1px solid var(--line);padding:14px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
+.pi{display:block;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 9px;cursor:grab}
+.pi b{font-weight:500;font-size:12px;display:flex;align-items:center;gap:6px}
+.pi span{display:block;font-size:11px;color:var(--faint);margin-top:1px}
+.kd{width:8px;height:8px;border-radius:2px;flex:none;background:var(--accent)}
+.canvas{padding:14px 16px 32px;min-width:0}
+.phead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.phead h1{font-size:16px;font-weight:600;margin:0;text-wrap:balance}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start;min-height:200px;border-radius:12px;transition:outline-color .15s;outline:2px dashed transparent;outline-offset:4px}
+.grid.drop{outline-color:var(--accent)}
+.w{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0;display:flex;flex-direction:column}
+.w.s2{grid-column:span 2} .w.s3{grid-column:span 3}
+.wh{display:flex;align-items:center;gap:8px;padding:8px 10px 0 12px}
+.wh .t{font-weight:600;font-size:12.5px}
+.wh .pin{font-size:10px;color:var(--faint);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.wh .sp{flex:1}
+.wi{padding:2px 12px 8px;font-size:11.5px;color:var(--faint);border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wb{padding:10px 12px 12px;min-width:0}
+.empty{color:var(--faint);font-size:12px;padding:6px 0}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--ok-bg);color:var(--ok)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.info{background:var(--accent-bg);color:var(--accent)} .chip.sub{background:var(--sub-bg);color:var(--sub)}
+.row{display:flex;align-items:center;gap:8px;min-width:0}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+
+/* diagram */
+.dg svg{width:100%;height:auto;display:block}
+.dn rect{fill:var(--surface-2);stroke:var(--line-2);stroke-width:1}
+.dn text{fill:var(--fg);font-family:var(--mono);font-size:12px}
+.dn.hot rect{fill:var(--accent-bg);stroke:var(--accent);stroke-width:1.5}
+.dn.now rect{stroke-width:2.5}
+.dn.new rect{stroke-dasharray:4 3}
+.dn.sub rect{fill:var(--sub-bg);stroke:var(--sub)}
+.dl{stroke:var(--faint);stroke-width:1.2;fill:none}
+.dt{fill:var(--muted);font-family:var(--sans);font-size:11px}
+.here rect{fill:var(--accent)} .here text{fill:var(--on-accent);font-family:var(--sans);font-size:10.5px;font-weight:600}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line-2)}
+
+/* activity */
+.acts{display:flex;flex-direction:column;max-height:300px;overflow:auto}
+.act{display:grid;grid-template-columns:42px 16px minmax(0,1fr);gap:6px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--surface-2);font-size:12px}
+.act .tm{font-family:var(--mono);font-size:11px;color:var(--faint);font-variant-numeric:tabular-nums}
+.ak{width:7px;height:7px;border-radius:50%;background:var(--faint);display:inline-block}
+.ak.edit{background:var(--k8)} .ak.read{background:var(--k6)} .ak.bash{background:var(--k7)} .ak.spawn,.ak.stop{background:var(--sub)} .ak.you,.ak.prompt,.ak.answer{background:var(--k5)} .ak.phase{background:var(--accent)} .ak.decision{background:var(--k3)} .ak.question{background:var(--warn)} .ak.hook{background:var(--k3)} .ak.web,.ak.search{background:var(--k2)}
+.filters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.filters button{border-radius:999px;padding:1px 9px;font-size:11px}
+.filters button.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+
+/* plan */
+.plan{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.plan li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;padding:5px 0;border-bottom:1px solid var(--surface-2)}
+.ps{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--line-2)}
+.ps.run{border-color:var(--accent);border-top-color:transparent;animation:spin 1s linear infinite}
+.ps.done{background:var(--ok);border-color:var(--ok)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* subagents */
+.lane{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:center;padding:3px 4px;border-radius:6px;cursor:pointer;background:transparent;border:0;width:100%;text-align:left}
+.lane:hover,.lane.sel{background:var(--surface-2)}
+.trk{position:relative;height:14px;background:var(--surface-2);border-radius:3px}
+.lane:hover .trk,.lane.sel .trk{background:var(--surface)}
+.trk b{position:absolute;top:2px;height:10px;border-radius:3px}
+.axis{position:relative;height:14px;margin-left:132px;font-size:10.5px;color:var(--faint);font-family:var(--mono)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.sdet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:12px;color:var(--muted)}
+.kv span:nth-child(odd){color:var(--faint)}
+.log{font-family:var(--mono);font-size:11px;color:var(--muted);border-bottom:1px solid var(--surface-2);padding:2px 0}
+.note{background:var(--surface-2);border-radius:6px;padding:8px 10px;font-size:12px;line-height:1.5}
+.note.warn{background:var(--warn-bg);color:var(--warn)}
+
+/* questions, options */
+.q{border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:8px}
+.q.open{border-color:var(--warn);background:linear-gradient(var(--warn-bg),var(--warn-bg)) top/100% 0 no-repeat}
+.q + .q{margin-top:8px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.opt{border:1px solid var(--line);border-radius:var(--r);padding:10px;display:flex;flex-direction:column;gap:6px;background:var(--surface);min-width:0}
+.opt h4{margin:0;font-size:13px;font-weight:600}
+.opt p{margin:0;font-size:12px;color:var(--muted)}
+.opt.picked{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.err{color:var(--bad);font-size:12px}
+
+/* decisions */
+.dec{border-left:2px solid var(--k3);padding:2px 0 2px 10px;margin-bottom:10px}
+.dec b{font-weight:500;display:block}
+
+/* review */
+.rv{border:1px solid var(--line);border-radius:var(--r);margin-bottom:6px}
+.rvh{display:flex;align-items:center;gap:8px;padding:6px 8px;cursor:pointer;width:100%;background:transparent;border:0;text-align:left;border-radius:var(--r)}
+.rvh:hover{background:var(--surface-2)}
+.add{color:var(--ok);font-family:var(--mono);font-size:11px} .del{color:var(--bad);font-family:var(--mono);font-size:11px}
+.diff{font-family:var(--mono);font-size:11px;border-top:1px solid var(--line);padding:6px 0;overflow-x:auto}
+.diff div{padding:0 8px;white-space:pre}
+.diff .p{background:var(--ok-bg);color:var(--ok)} .diff .m{background:var(--bad-bg);color:var(--bad)}
+
+/* tests, terminal */
+.tbar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--surface-2);margin:6px 0}
+.term{background:var(--term-bg);color:var(--term-fg);border-radius:var(--r);padding:8px 10px;font-family:var(--mono);font-size:11.5px;max-height:260px;overflow:auto}
+.term .c{color:#7FC7E0} .term .o{color:#9AA9B3;white-space:pre-wrap}
+
+/* context */
+.ctxg{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px}
+.cr{display:grid;grid-template-columns:10px minmax(0,1fr) auto 44px;gap:8px;align-items:center;padding:3px 6px;border-radius:6px;cursor:pointer;font-size:12px;border:0;background:transparent;width:100%;text-align:left}
+.cr:hover,.cr.sel{background:var(--surface-2)}
+.cr .sw{width:9px;height:9px;border-radius:2px}
+.mb{height:4px;background:var(--surface-2);border-radius:2px;overflow:hidden}
+.mb i{display:block;height:100%}
+
+/* brainstorm board */
+.board{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;margin-bottom:12px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.panel > header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.panel > header h2{font-size:13px;font-weight:600;margin:0}
+.panel .pb{padding:12px}
+.agenda{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.ag{display:inline-flex;align-items:center;gap:6px;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 4px;color:var(--muted);background:var(--surface)}
+.ag .n{font-family:var(--mono);font-size:10.5px;width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--surface-2);color:var(--muted)}
+.ag.done .n{background:var(--ok);color:var(--surface)} .ag.open{border-color:var(--warn);color:var(--warn)} .ag.open .n{background:var(--warn);color:var(--surface)}
+.thq{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;transition:box-shadow .2s,border-color .2s}
+.thq + .thq{margin-top:10px}
+.thq.open{border-color:var(--warn)}
+.thq.next{border-style:dashed;color:var(--faint);padding:8px 12px}
+.qn{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.bub{border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.5;max-width:92%}
+.bub.agent{background:var(--surface-2)}
+.bub.you{background:var(--accent-bg);color:var(--fg);align-self:flex-end}
+.bub .who{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);margin-bottom:2px;font-weight:500}
+.ev{border-left:2px solid var(--sub);padding:2px 0 2px 8px;font-size:12px;color:var(--muted);border-radius:0}
+.ev b{color:var(--sub);font-weight:500}
+.opts.sm .opt{padding:8px;gap:3px} .opts.sm .opt p{font-size:11.5px}
+.opt.dim{opacity:.55}
+.links{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ref{font-family:var(--mono);font-size:11px;border:1px solid var(--line-2);border-radius:999px;padding:1px 8px;background:var(--surface);color:var(--fg)}
+.ref.d{border-color:var(--k3)} .ref.o{border-color:var(--k4)} .ref.q{border-color:var(--warn)}
+.ref:hover{background:var(--surface-2)}
+.hl{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--accent-bg),0 0 0 3px var(--accent)}
+.dcard{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;transition:box-shadow .2s}
+.dcard + .dcard{margin-top:8px}
+.dcard .id{font-family:var(--mono);font-size:11px;color:var(--k3);font-weight:500}
+.ocard{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:start;transition:box-shadow .2s}
+.ocard + .ocard{margin-top:6px}
+.ocard.dropped .otext{text-decoration:line-through;color:var(--faint)}
+.dest{font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;padding:1px 6px;border-radius:4px}
+.dest.PRD{background:var(--accent-bg);color:var(--accent)} .dest.Spec{background:var(--sub-bg);color:var(--sub)} .dest.Plan{background:var(--ok-bg);color:var(--ok)} .dest.Backlog{background:var(--surface-2);color:var(--muted)}
+.needs{background:var(--surface);border:1px solid var(--warn);border-radius:10px;margin-bottom:12px}
+.needs > header{background:var(--warn-bg);color:var(--warn);font-weight:600;padding:8px 12px;border-radius:9px 9px 0 0;display:flex;gap:8px;align-items:center}
+.summary{border:1px solid var(--accent);border-radius:10px;padding:12px;margin-top:10px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:3px 12px;background:var(--surface);color:var(--muted)}
+.seg button + button{border-left:1px solid var(--line-2)}
+.seg button.on{background:var(--fg);color:var(--bg)}
+.tree{overflow-x:auto}
+.tree svg{width:100%;min-width:560px;height:auto;display:block}
+.te{stroke:var(--line-2);stroke-width:1.2;fill:none}
+.te.chosen{stroke:var(--ok);stroke-width:2.2} .te.ruled{stroke:var(--faint);stroke-dasharray:3 3} .te.blocked{stroke:var(--bad)} .te.parked{stroke:var(--warn);stroke-dasharray:4 3} .te.reopened{stroke:var(--accent)} .te.pending{stroke:var(--warn);stroke-dasharray:2 3}
+.tn rect{fill:var(--surface-2);stroke:var(--line-2);stroke-width:1}
+.tn text{fill:var(--fg);font-family:var(--sans);font-size:12px}
+.tn .tq{fill:var(--faint);font-family:var(--mono);font-size:11px}
+.tn.root rect{fill:var(--fg);stroke:var(--fg)} .tn.root text{fill:var(--bg)}
+.tn.q.open rect{stroke:var(--warn);stroke-width:1.8;fill:var(--warn-bg)}
+.tn.q.next rect{stroke-dasharray:4 3;fill:transparent} .tn.q.next text{fill:var(--faint)}
+.tn.chosen rect{fill:var(--ok-bg);stroke:var(--ok);stroke-width:1.5}
+.tn.ruled{opacity:.62} .tn.ruled rect{stroke-dasharray:3 3;fill:transparent} .tn.ruled text{fill:var(--muted)}
+.tn.blocked rect{fill:var(--bad-bg);stroke:var(--bad)}
+.tn.parked rect{fill:var(--warn-bg);stroke:var(--warn);stroke-dasharray:4 3}
+.tn.pending rect{fill:var(--surface);stroke:var(--warn);stroke-dasharray:2 3}
+.tn.reopened rect{fill:var(--accent-bg);stroke:var(--accent)}
+.tn.sel rect,.tn.hl rect{stroke:var(--accent);stroke-width:2.5}
+g.tn[data-act]{cursor:pointer} g.tn[data-act]:hover rect{stroke-width:2} g.tn[data-act]:focus{outline:none} g.tn[data-act]:focus-visible rect{stroke:var(--accent);stroke-width:3}
+.tnote{fill:var(--muted);font-family:var(--sans);font-size:11.5px} .tnote.blocked{fill:var(--bad)} .tnote.parked{fill:var(--warn)} .tnote.chosen{fill:var(--ok)} .tnote.ruled{fill:var(--faint)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line-2)}
+.lg.chosen{background:var(--ok-bg);border-color:var(--ok)} .lg.ruled{border-style:dashed} .lg.blocked{background:var(--bad-bg);border-color:var(--bad)} .lg.parked{background:var(--warn-bg);border-color:var(--warn);border-style:dashed} .lg.reopened{background:var(--accent-bg);border-color:var(--accent)}
+.tdet{margin-top:12px}
+.tn.q.parked rect{fill:var(--sub-bg);stroke:var(--sub);stroke-dasharray:4 3}
+.tn.subq rect{fill:var(--surface);stroke:var(--warn)} .tn.research rect,.tn.evidence rect{fill:var(--sub-bg);stroke:var(--sub)} .tn.research rect{stroke-dasharray:3 2}
+.te.subq{stroke:var(--warn)} .te.research,.te.evidence{stroke:var(--sub);stroke-dasharray:3 2}
+.tnote.subq{fill:var(--warn)} .tnote.research,.tnote.evidence{fill:var(--sub)}
+.tbadge{fill:var(--faint);font-family:var(--sans);font-size:10.5px} .tbadge.park{fill:var(--sub)}
+.ag.park{border-color:var(--sub);color:var(--sub)} .ag.park .n{background:var(--sub);color:var(--surface)}
+.spin{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;border-top-color:transparent;animation:spin 1s linear infinite;vertical-align:-1px}
+.ref.e{border-color:var(--sub)}
+.sum2{background:var(--accent-bg);color:var(--fg);border-radius:8px;padding:8px 10px;line-height:1.5;font-size:12.5px}
+.board.wsmode{grid-template-columns:1fr}
+.board.wsmode > div:last-child{display:grid!important;grid-template-columns:1fr 1fr;align-items:start}
+.ws{display:flex;flex-direction:column;gap:12px}
+.wsh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.wsc{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+.wsr{background:var(--surface-2);border-radius:10px;padding:10px;min-width:0}
+.wsl{min-width:0}
+.rnd{border-left:2px solid var(--line-2);padding:3px 0 6px 10px;border-radius:0;font-size:12.5px}
+.rnd.you{border-left-color:var(--k5)} .rnd.research{border-left-color:var(--sub)} .rnd.agent{border-left-color:var(--accent)}
+.rnd + .rnd,.subq + .rnd{margin-top:6px}
+.subq{margin:6px 0 6px 18px;border:1px solid var(--warn);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}
+.evc{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;font-size:12px;transition:box-shadow .2s}
+.evc + .evc{margin-top:8px}
+.pinb{font-size:11px;padding:1px 9px;border-radius:999px} .pinb.on{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+table.mini{border-collapse:collapse;font-size:11.5px;width:100%;margin-top:4px;font-variant-numeric:tabular-nums}
+table.mini th,table.mini td{padding:3px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+table.mini th{color:var(--faint);font-weight:500}
+.decide{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.decide.ready{border-color:var(--warn);background:var(--surface)}
+@media (max-width:980px){.board.wsmode > div:last-child,.wsc{grid-template-columns:1fr}}
+@media (max-width:980px){.board{grid-template-columns:1fr}}
+
+/* dialog */
+.scrim{position:fixed;inset:0;background:rgba(10,16,20,.45);display:flex;align-items:flex-start;justify-content:center;padding:64px 16px;z-index:20}
+.dlg{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;width:380px;max-width:100%;display:flex;flex-direction:column;gap:10px}
+.dlg h2{margin:0;font-size:15px;font-weight:600}
+.dlg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.dlg .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+@media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.w.s3{grid-column:span 2}.replay{margin-left:0}}
+@media (max-width:720px){
+  .main{grid-template-columns:1fr}
+  .pal{border-right:0;border-bottom:1px solid var(--line);flex-direction:row;overflow-x:auto;padding:10px 16px}
+  .pi{width:auto;min-width:140px;flex:none}
+  .pal .lbl{display:none}
+  .grid{grid-template-columns:1fr}.w.s2,.w.s3{grid-column:auto}
+  .sdet,.ctxg{grid-template-columns:1fr}
+  .ctxmini{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><b>Lookout</b><span class="feat">feature/oauth-login</span></div>
+    <nav class="steps" id="steps" aria-label="Phases"></nav>
+    <button class="ctxmini" id="ctxmini" aria-expanded="false" aria-controls="ctxpanel"></button>
+    <div class="replay">
+      <button id="play" class="pri" aria-label="Play replay">Play</button>
+      <button id="restart" class="ghost">Restart</button>
+      <select id="speed" aria-label="Replay speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+      <span class="clock" id="clock">0:00</span>
+      <span class="prog" aria-hidden="true"><i id="progi" style="width:0"></i></span>
+    </div>
+  </header>
+  <div class="gate" id="gate" hidden></div>
+  <div class="ctxpanel" id="ctxpanel" hidden></div>
+  <div class="main">
+    <aside class="pal" id="pal" aria-label="Widget palette"><div class="lbl">Widgets</div></aside>
+    <section class="canvas">
+      <div class="phead">
+        <h1 id="ptitle">Implement</h1>
+        <span class="muted" id="pstat"></span>
+        <label class="row muted" style="margin-left:auto;font-size:12px"><input type="checkbox" id="follow" checked> Follow agent</label>
+        <button class="ghost" id="resetlayout">Reset layout</button>
+      </div>
+      <div id="needs"></div>
+      <div id="board"></div>
+      <div class="grid" id="grid"></div>
+      <p class="faint" style="font-size:11.5px;margin-top:14px">Prototype. The session is a scripted replay of an agent adding OAuth login; token counts are illustrative. Drag a widget from the palette onto the canvas, or click it.</p>
+    </section>
+  </div>
+</div>
+<div class="scrim" id="dlg" hidden></div>
+
+<script>
+(function(){
+const PH=[{n:'Brainstorm'},{n:'Plan'},{n:'Implement'},{n:'Test'},{n:'Review'},{n:'Ship'}];
+const MAX=200000, AUTO=0.8, END=200, RATE=3;
+const CAT={sys:['System','--k1'],md:['CLAUDE.md and memory','--k2'],tools:['Skills and MCP','--k3'],docs:['Spec and plan','--k4'],you:['You','--k5'],files:['File reads','--k6'],out:['Tool output','--k7'],claude:['Agent work','--k8'],sub:['Sub-agent results','--k9']};
+const VIS={h:'Not shown to you',b:'One line in your terminal',f:'Shown in full'};
+const MOD={'auth/config.ts':'auth','auth/pkce.ts':'auth','auth/session.ts':'session','middleware.ts':'session','routes/callback.ts':'routes','routes/index.ts':'routes','db/schema.sql':'db','db/migrations/004_accounts.sql':'db','lib/crypto.ts':'lib','legacy/passport.ts':'auth','api/user.ts':'api','auth/session.test.ts':'session','routes/link.ts':'routes','auth/state.ts':'auth'};
+const DTYPES=[['arch','Architecture map'],['seq','Sequence diagram'],['flow','Data flow'],['impact','Change impact'],['er','Data model'],['state','State machine']];
+const WK={
+  diagram:{n:'Diagram',d:'Agent-drawn or code-derived view',c:'--accent',def:'Show the modules this feature touches'},
+  activity:{n:'Live activity',d:'Every tool call as it happens',c:'--k8',def:'Show tool calls from the agent and sub-agents'},
+  plan:{n:'Plan board',d:'Plan steps with live status',c:'--k5',def:'Track the plan for the current feature'},
+  subagents:{n:'Sub-agents',d:'Parallel lanes and results',c:'--sub',def:'Monitor sub-agents and what they return'},
+  decisions:{n:'Decision log',d:'What was chosen and why',c:'--k3',def:'Log decisions with the reason and the discussion behind them'},
+  outcomes:{n:'Outcomes',d:'PRD, spec and plan items',c:'--k4',def:'Track brainstorm outcomes until they land in the PRD, spec or plan'},
+  review:{n:'Review queue',d:'Diffs waiting for you',c:'--k8',def:'Queue diffs for review, grouped by module'},
+  tests:{n:'Test results',d:'Runs, failures, fixes',c:'--ok',def:'Show test runs and failing tests'},
+  context:{n:'Context inspector',d:'What the agent knows',c:'--k2',def:'Show what is loaded and how full the context is'},
+  terminal:{n:'Terminal',d:'Commands and output',c:'--k7',def:'Mirror the agent’s commands and output'},
+  notes:{n:'Notes',d:'Your notes, PR draft',c:'--k4',def:'Keep my notes and the PR draft'}
+};
+let wid=0; const W=(k,s,o={})=>({id:'w'+(++wid),k,s,p:o.p||WK[k].def,u:o.u||'Live',d:o.d||'arch'});
+function presets(){return {
+  pins:[],
+  L:[
+    [W('diagram',2,{d:'arch',p:'Use Architecture map to show modules this feature touches'}),W('subagents',1)],
+    [W('plan',2,{p:'Break the spec into steps and link each to its outcome'}),W('outcomes',1),W('diagram',1,{d:'seq',p:'Use Sequence diagram to show the planned auth flow'}),W('subagents',2)],
+    [W('diagram',2,{d:'arch',p:'Use Architecture map to show where the agent is working'}),W('activity',1),W('subagents',2),W('plan',1)],
+    [W('tests',2),W('terminal',1),W('diagram',3,{d:'impact',p:'Use Change impact to show which tests cover the edits',u:'Live'})],
+    [W('review',2),W('decisions',1),W('diagram',1,{d:'impact',p:'Use Change impact to show what the diff can break',u:'When I ask'}),W('context',2)],
+    [W('notes',2,{p:'Draft the PR description from the decision log'}),W('decisions',1)]
+  ]};}
+const UI={view:0,follow:true,ctxOpen:false,ctxSel:null,subSel:null,actF:'all',rvOpen:null,drafts:{},notes:'',errs:{},hl:null,bsMode:'tree',tRuled:true,tsel:null};
+try{UI.notes=localStorage.getItem('lookout.notes')||''}catch(e){}
+let LAY=presets();
+
+/* ---------- replay engine ---------- */
+let S, ptr, dyn, ANS, Q2OPTS;
+function init(){
+  S={t:0,phase:0,playing:false,speed:+document.getElementById('speed').value,gate:null,act:[],files:{},ctx:[],subs:[],plan:[],dec:[],qs:[],rv:[],tests:[],term:[],pr:null,last:null,done:false,agenda:[],out:[],bsDone:false,evid:[]};UI.hl=null;UI.ws=null;UI.tsel=null;
+  ptr=0;dyn=[];ANS={};
+  [['sys','System prompt',4200,'h','Core instructions. Always loaded first.'],['sys','Environment info',280,'h','Working directory, OS, git status.'],
+   ['md','MEMORY.md',680,'h','Notes the agent kept from earlier sessions.'],['md','~/.claude/CLAUDE.md',320,'h','Your global preferences.'],
+   ['md','CLAUDE.md',1800,'h','Project conventions and build commands.'],['tools','Skill descriptions',450,'h','One line per skill. Full skills load on use.'],
+   ['tools','MCP tool names',120,'h','Names only; schemas load on demand.']].forEach(a=>S.ctx.push({cat:a[0],label:a[1],tok:a[2],vis:a[3],desc:a[4],start:1}));
+  if(!UI.follow) {} else UI.view=0;
+  UI.subSel=null;UI.rvOpen=null;UI.drafts={};
+}
+const later=(dt,fn)=>{dyn.push({t:S.t+dt,fn});dyn.sort((a,b)=>a.t-b.t)};
+const act=(who,kind,text,x)=>S.act.push(Object.assign({t:S.t,who,kind,text},x||{}));
+const addCtx=(cat,label,tok,vis,desc,x)=>S.ctx.push(Object.assign({cat,label,tok,vis,desc:desc||''},x||{}));
+const touch=(p,how,who)=>{const f=S.files[p]||(S.files[p]={r:0,e:0,by:new Set()});f[how]++;f.by.add(who);if(who==='main')S.last=p;else S.lastSub=p};
+const sub=id=>S.subs.find(s=>s.id===id);
+function rd(p,tok,who){who=who||'main';act(who,'read','Read '+p);touch(p,'r',who);if(who==='main')addCtx('files','Read '+p,tok,'b','File contents the agent read.');else sub(who).read+=tok,sub(who).files++}
+const DIFFS={
+ 'auth/config.ts':['+export const providers = {','+  google: { clientId: env.GOOGLE_ID, scopes: ["openid","email"] },','+  github: { clientId: env.GITHUB_ID, scopes: ["read:user"] },','+};'],
+ 'auth/pkce.ts':['+export function createVerifier() {','+  return base64url(randomBytes(32));','+}','+export const challenge = v => base64url(sha256(v));'],
+ 'routes/callback.ts':['+router.get("/auth/:provider/callback", async (req, res) => {','+  const attempt = await loginAttempts.take(req.query.state);','+  if (!attempt) return res.status(400).end();','+  const tokens = await exchange(req.params.provider, req.query.code, attempt.verifier);'],
+ 'middleware.ts':['-  if (!req.session?.userId) return next();','+  const session = await sessions.load(req);','+  if (!session) return next();','+  req.user = await users.find(session.userId);'],
+ 'auth/session.ts':['-  if (isExpired(token)) throw new AuthError(401);','-  rotate(token);','+  const next = await rotate(token);','+  if (isExpired(next)) throw new AuthError(401);'],
+ 'db/migrations/004_accounts.sql':['+CREATE TABLE accounts (','+  user_id   uuid REFERENCES users(id),','+  provider  text NOT NULL,','+  refresh_token text,']
+};
+function ed(p,tok,add,del,who){who=who||'main';act(who,'edit','Edit '+p,{add,del});touch(p,'e',who);
+  if(who==='main'){addCtx('claude','Edit '+p,tok,'f','The diff appears in your terminal.');act('main','hook','Hook: prettier '+p);addCtx('out','Hook: prettier',90,'h','Formatter output passed back after the edit.')}
+  else{sub(who).files++}
+  let r=S.rv.find(x=>x.f===p);if(!r){r={f:p,add:0,del:0,st:'pending',cm:'',who};S.rv.push(r)}r.add+=add;r.del+=del;if(r.st!=='pending'){r.st='updated'}}
+function sh(cmd,out,tok,who){who=who||'main';act(who,'bash',cmd);S.term.push({t:S.t,cmd,out,who});if(who==='main')addCtx('out',cmd,tok,'b','Command output.');else sub(who).read+=tok}
+function say(text,tok){act('main','say',text);addCtx('claude','Agent message',tok,'f',text)}
+function phase(i){S.phase=i;if(UI.follow)UI.view=i;act('main','phase','Phase: '+PH[i].n)}
+function spawn(id,type,task,model,o){o=o||{};S.subs.push({id,type,task,model,st:'run',s:S.t,e:null,read:900,ret:0,files:0,log:[],custom:!!o.custom,iso:o.iso||null});act('main','spawn','Spawned '+type+': '+task);addCtx('claude','Spawn '+type,80,'b','Task prompt written for the sub-agent.')}
+function st(id,kind,text,tok,path){const s=sub(id);s.log.push({t:S.t,kind,text});s.read+=tok||0;act(id,kind,text);if(path)touch(path,kind==='edit'?'e':'r',id)}
+function stop(id,ret,sum){const s=sub(id);s.st='done';s.e=S.t;s.ret=ret;s.sum=sum;s.log.push({t:S.t,kind:'stop',text:'Returned summary'});act(id,'stop',s.type+' finished');addCtx('sub',s.type+' summary',ret,'b','Only this summary entered your context. The sub-agent read '+fmtk(s.read)+' tokens in its own.',{saved:s.read})}
+function round(q,who,title,text){(q.rounds||(q.rounds=[])).push({t:S.t,who,title,text})}
+function addEv(q,type,title,text,x){const id='E'+(S.evid.length+1);S.evid.push(Object.assign({id,q:q.id,type,title,text,t:S.t,pinned:false,st:'done'},x||{}));return id}
+function autoGate(){if(S.gate)return;const q=S.qs.find(x=>x.waitGate&&x.st==='open');if(q){S.gate=q.id;q.waitGate=0;if(UI.follow){UI.view=0;if(q.heavy)UI.ws=q.id}}}
+function decide(text,why,src,q){const id='D'+(S.dec.length+1);const basis=q?S.evid.filter(e=>e.q===q&&e.pinned).map(e=>e.id):[];S.dec.push({id,t:S.t,text,why,src,q:q||null,basis});act('main','decision',id+': '+text);const qq=q&&S.qs.find(x=>x.id===q);if(qq)qq.dec=id;return id}
+function outcome(dest,text,from,tag){const id='O'+(S.out.length+1);S.out.push({id,dest,text,from,tag,st:'proposed',where:null});return id}
+function agentSay(q,text){q.follow=text;addCtx('claude','Agent reply',160,'f',text);act('main','say',text)}
+function ask(q){q.t=S.t;q.st='open';S.qs.push(q);if(UI.follow&&q.bs){UI.ws=q.parent||null}act(q.from,'question',q.from==='main'?'Asks: '+q.text:'Sub-agent asks: '+q.text);if(q.from==='main')S.gate=q.id;else{sub(q.from).st='wait';sub(q.from).q=q.text}}
+function planSet(i,s){const p=S.plan[i];if(p)p.st=s}
+
+const RAW1=[
+ [0,()=>{phase(0);act('you','prompt','Add OAuth login with Google and GitHub');addCtx('you','Your prompt',40,'f','"Add OAuth login with Google and GitHub"')}],
+ [2,()=>{say('Before writing a spec I have four questions. I’ll check the current auth code in parallel.',140);
+   S.agenda=[{q:'q1',t:'Providers for v1'},{q:'q2',t:'Where login state lives'},{q:'q3',t:'Linking to existing accounts'},{q:'q4',t:'Password login'}]}],
+ [3,()=>{ask({id:'q1',from:'main',kind:'options',bs:1,n:1,title:'Providers for v1',pre:'Your request names Google and GitHub. Confirming scope first, since every provider adds console setup and a callback to test.',
+   text:'Which providers ship in the first version?',opts:[
+   {k:'A',t:'Google and GitHub',d:'Matches your request. Two providers, one flow.',pro:'Scope as asked',con:'Two consoles to set up',rej:'More setup than you wanted for v1'},
+   {k:'B',t:'Google only',d:'Ship one provider, add GitHub after launch.',pro:'Fastest to ship',con:'Developers asked for GitHub',rej:'Users asked for GitHub'},
+   {k:'C',t:'Google, GitHub, Microsoft',d:'Adds Entra ID for business customers.',pro:'Covers enterprise',con:'Tenant setup is fiddly',
+    block:{short:'needs tenant admin consent',text:'Each business customer’s admin has to grant consent before their users can sign in, and no customer has asked for it yet.',ev:'Microsoft identity docs, read by the agent while preparing the question',revisit:'a business customer asks for Microsoft sign-in'}}]});
+   ANS.q1=v=>{const q=S.qs.find(x=>x.id==='q1');const o=q.opts.find(o=>o.k===v);const d=decide('Providers in v1: '+o.t,o.pro+'. Trade-off: '+o.con.toLowerCase()+'.','Brainstorm','q1');
+     agentSay(q,v==='A'?'Good, two providers. I’ll keep the provider list in one config so a third is a small change later.':v==='B'?'Google only for v1. I’ll note GitHub as a follow-up so it isn’t lost.':'Three providers. Microsoft needs a tenant setting, which I’ll add as its own plan task.');
+     outcome('PRD','Login methods: '+o.t,[d],'providers');if(v==='B')outcome('Backlog','Add GitHub login after launch',[d],'gh');if(v==='C')outcome('Plan','Configure the Microsoft Entra tenant',[d],'ms')}}],
+ [4,()=>spawn('s1','Explore','Find existing auth patterns','Haiku')],
+ [6,()=>st('s1','search','Glob src/**/auth*',300)],
+ [9,()=>st('s1','read','Read auth/session.ts',2400,'auth/session.ts')],
+ [12,()=>st('s1','read','Read middleware.ts',1800,'middleware.ts')],
+ [15,()=>st('s1','search','Grep "passport"',500)],
+ [18,()=>st('s1','read','Read legacy/passport.ts',1100,'legacy/passport.ts')],
+ [22,()=>stop('s1',420,'Auth lives in auth/ and middleware.ts. Sessions are signed cookies. legacy/passport.ts is unused and can be ignored.')],
+ [25,()=>{const q={id:'q2',from:'main',kind:'options',bs:1,n:2,title:'Where login state lives',t:S.t,st:'discuss',heavy:1,subq:['q2a'],
+   pre:'Between the redirect and the callback we have to keep the PKCE verifier and the state param somewhere.',
+   ev:['Explore','Sessions are signed cookies; auth lives in auth/ and middleware.ts. legacy/passport.ts is unused.'],
+   sum:'Comparing three places to keep login state. Redis is blocked because there is no Redis in production.',
+   text:'Where should OAuth login state live between the redirect and the callback?',opts:Q2OPTS};S.qs.push(q);act('main','question','Q2: '+q.title);
+   round(q,'agent','Options','Offered a server-side store, an encrypted cookie and Redis. Redis is blocked: there is no Redis in production.');
+   round(q,'agent','A concern before you pick','The server-side store adds a database write per login. Before recommending it, I need to know your peak load, so I split that off as Q2.1.');
+   ask({id:'q2a',from:'main',kind:'text',bs:1,parent:'q2',n:'2.1',title:'Peak login rate',pre:'Sub-question of Q2. The answer decides whether one write per login is a problem.',text:'Roughly how many logins per second do you see at peak?',quick:['About 40 per second around 9am','Not sure, check the metrics']});
+   ANS.q2a=v=>{round(q,'you','Your answer to Q2.1',v);addEv(q,'note','Your answer on peak load',v);
+     spawn('s6','general-purpose','Research login load at peak','Sonnet');addEv(q,'research','Login load at peak','Sub-agent is reading the metrics dashboards and the sessions table indexes.',{sub:'s6',st:'running'});
+     addEv(q,'diagram','Write path per login','The callback inserts one row into login_attempts, then creates the session.');
+     addEv(q,'doc','Comparison: store, cookie, Redis','Latency, revocation, failure mode and ops cost side by side.');
+     round(q,'agent','Research started, question parked','Started a research sub-agent on peak load, drew the write path and wrote a comparison. Parked Q2 and moved on to the next question.');
+     if(q.st!=='answered'){q.st='parked';q.sum='Leaning toward the server-side store. Open: does one write per login hold up at your peak? Parked until the load research returns.'}
+     act('main','say','Parked Q2 until the load research returns. Moving on.');
+     later(1.2,()=>st('s6','search','Grep "login" in metrics dashboards',600));later(2.6,()=>st('s6','read','Read db/schema.sql indexes',1600,'db/schema.sql'));later(4,()=>st('s6','web','Read Postgres insert benchmarks',2400));
+     later(5,()=>{stop('s6',460,'Peak is 38 logins per second. One indexed insert costs under 2 ms; the database already handles about 120 session writes per second.');
+       const e=S.evid.find(x=>x.sub==='s6');e.st='done';e.text='Peak is 38 logins per second. An indexed insert costs under 2 ms, and the database already handles about 120 session writes per second at that hour.';
+       if(q.st==='answered'){round(q,'research','Research arrived after the decision',e.text);return}
+       round(q,'research','Research is back',e.text);round(q,'agent','Ready to decide','A write per login is fine at your peak. I recommend the server-side store. Pin the evidence you relied on, then pick.');
+       q.sum='Research says a write per login is fine at peak, under 2 ms each. Recommendation: server-side store. Waiting for your pick.';q.st='open';q.waitGate=1;act('main','question','Q2 is back with new evidence')})};
+   ANS.q2=v=>{const o=q.opts.find(o=>o.k===v);const d=decide('Login state in: '+o.t.toLowerCase(),o.pro+'. Trade-off: '+o.con.toLowerCase()+'.','Brainstorm','q2');
+     round(q,'you','Decision',v+'. '+o.t);q.sum='Decided: '+o.t.toLowerCase()+'.';
+     agentSay(q,v==='A'?'A table fits the existing session model. Entries get a 10-minute expiry and are deleted on use.':v==='B'?'Cookie it is. That needs a dedicated encryption key and a rotation story, which becomes a plan task.':'Redis works, but it’s new infrastructure here. I’ll add the client and config as their own task.');
+     outcome('Spec','Login state: '+o.t.toLowerCase()+(v==='A'?', 10-minute expiry, single use':''),[d],'state-spec');
+     outcome('Plan',v==='A'?'Migration for the login_attempts table':v==='B'?'Cookie encryption key and rotation':'Add Redis client and config',[d],v==='A'?'state':'state-x')}}],
+ [24.9,()=>{Q2OPTS=[
+   {k:'A',t:'Server-side store',d:'A login_attempts table next to existing sessions.',pro:'Simple, revocable',con:'One DB write per login',rej:'One DB write per login'},
+   {k:'B',t:'Encrypted cookie',d:'The verifier travels in a short-lived encrypted cookie.',pro:'No storage',con:'Cookie size, key rotation',rej:'Low potential: key rotation, cookie size'},
+   {k:'C',t:'Redis with TTL',d:'Entries expire on their own after 10 minutes.',pro:'Auto-expiry',con:'New infrastructure',
+    block:{short:'no Redis in production',text:'There is no Redis in production, so this option means new infrastructure before login can ship.',ev:'Explore sub-agent: no Redis client, config or deploy manifest anywhere in the repo',revisit:'Redis is available in production'}}]}],
+ [27,()=>{ask({id:'q3',from:'main',kind:'options',bs:1,n:3,title:'Linking to existing accounts',pre:'Some users already have a password account. When one of them signs in with Google using the same email, we need a rule.',
+   ev:['Explore','users.email is unique and verified at signup.'],
+   text:'What happens when an OAuth email matches an existing account?',opts:[
+   {k:'A',t:'Link automatically',d:'Link silently when the provider marks the email as verified.',pro:'No friction',con:'Trusts the provider fully',rej:'Risk of account takeover'},
+   {k:'B',t:'Confirm with password',d:'Ask for the existing password once, then link.',pro:'Blocks account takeover',con:'One extra step',rej:'Adds a step to the first login'},
+   {k:'C',t:'Keep separate',d:'Treat the OAuth login as a new user.',pro:'No linking logic',con:'Duplicate accounts',rej:'Creates duplicate users'}]});
+   ANS.q3=v=>{const q=S.qs.find(x=>x.id==='q3');const o=q.opts.find(o=>o.k===v);const d=decide('Account linking: '+o.t.toLowerCase(),o.pro+'. Trade-off: '+o.con.toLowerCase()+'.','Brainstorm','q3');
+     agentSay(q,v==='B'?'Password confirmation it is. That adds a small screen and route, so it gets its own plan task.':v==='A'?'Auto-linking on verified emails. I’ll record in the PRD that we trust the provider’s verification.':'Separate accounts. Duplicates will happen, so I’ll park a merge tool in the backlog.');
+     outcome('Spec','Account linking: '+o.t.toLowerCase(),[d],'linking-spec');
+     if(v==='B')outcome('Plan','Password confirmation step before linking',[d],'linkstep');if(v==='A')outcome('PRD','Security: we trust provider-verified emails',[d],'trust');if(v==='C')outcome('Backlog','Tool to merge duplicate accounts',[d],'merge')}}],
+ [29,()=>{ask({id:'q4',from:'main',kind:'text',bs:1,n:4,title:'Password login',pre:'Last one. OAuth changes what the login screen offers.',text:'Should password login stay once OAuth ships?',quick:['Keep both','Keep for now, deprecate next year']});
+   ANS.q4=v=>{const q=S.qs.find(x=>x.id==='q4');const d=decide('Password login: '+v.toLowerCase(),'Your call during brainstorming.','Brainstorm','q4');
+     agentSay(q,/deprecat/i.test(v)?'Noted. Passwords stay for now and I’ll add the deprecation to the backlog with a date.':'Both stay. The login screen shows providers first and the password form below.');
+     outcome('PRD','Password login: '+v.toLowerCase(),[d],'pw');if(/deprecat/i.test(v))outcome('Backlog','Plan the password login deprecation',[d],'dep')}}],
+ [31,function tryO(){const pend=S.qs.find(q=>q.bs&&q.kind!=='outcomes'&&q.st!=='answered');if(pend){if(!S.waitO){S.waitO=1;act('main','say','Holding the summary until Q'+pend.n+' is decided.')}later(1,tryO);return}
+   ask({id:'qO',from:'main',kind:'outcomes',bs:1,title:'Outcomes',text:'That covers my questions. Review the outcomes, drop anything you don’t want, then accept them to start planning.'});
+   ANS.qO=()=>{S.out.forEach(o=>{if(o.st==='proposed')o.st='accepted'});S.bsDone=true;act('main','say','Outcomes accepted: '+S.out.filter(o=>o.st==='accepted').length+' items')}}],
+ [38,()=>{phase(1);const acc=S.out.filter(o=>o.st==='accepted');const prd=acc.filter(o=>o.dest==='PRD');
+   if(prd.length){prd.forEach(o=>{o.st='applied';o.where='PRD.md › Login'});act('main','edit','Update PRD.md ('+prd.length+' changes)');addCtx('docs','PRD.md',900,'b','Product requirements, updated from the brainstorm outcomes.')}}],
+ [40,()=>{const acc=S.out.filter(o=>o.st==='accepted');acc.filter(o=>o.dest==='Spec').forEach(o=>{o.st='applied';o.where='spec.md › '+(o.tag==='state-spec'?'Login state':'Account linking')});
+   const bl=acc.filter(o=>o.dest==='Backlog');bl.forEach(o=>{o.st='applied';o.where='Backlog'});if(bl.length)act('main','edit','Add '+bl.length+' backlog item'+(bl.length>1?'s':''));
+   act('main','edit','Write spec.md');addCtx('docs','spec.md',3200,'b','Feature spec built from the brainstorm decisions. Pinned, so it survives compaction.',{pin:1})}],
+ [42,()=>{const ot=tag=>S.out.find(o=>o.tag===tag&&o.st==='accepted');const ids=(...t)=>t.map(ot).filter(Boolean);
+   const steps=[{text:'Add provider config',file:'auth/config.ts',o:ids('providers')},{text:'PKCE helpers',file:'auth/pkce.ts',o:[]},{text:'Callback route',file:'routes/callback.ts',o:[]},
+     {text:ot('state')?'Migrations: accounts and login_attempts':'Migration: accounts table',file:'db/migrations/004_accounts.sql',o:ids('state')},{text:'Session middleware',file:'middleware.ts',o:[]},{text:'Tests',file:'auth/session.test.ts',o:[]}];
+   [['state-x','auth/state.ts'],['linkstep','routes/link.ts'],['ms','auth/config.ts']].forEach(([tag,f])=>{const o=ot(tag);if(o)steps.push({text:o.text,file:f,o:[o]})});
+   S.plan=steps.map((s,i)=>{s.o.forEach(o=>{o.st='applied';o.where='Plan step '+(i+1)});return {text:s.text,file:s.file,st:'todo',from:s.o.map(o=>o.id)}});
+   act('main','say','Plan drafted: '+S.plan.length+' steps, '+S.plan.filter(p=>p.from.length).length+' traced to brainstorm outcomes.')}],
+ [44,()=>spawn('s2','general-purpose','Research PKCE best practices','Sonnet')],
+ [46,()=>st('s2','web','WebSearch "OAuth PKCE S256"',1200)],
+ [51,()=>st('s2','web','WebFetch RFC 7636',4200)],
+ [56,()=>st('s2','web','WebFetch Google OAuth docs',3900)],
+ [61,()=>stop('s2',380,'Use the S256 challenge, keep the verifier server-side per login attempt, and rotate refresh tokens on every use.')],
+ [63,()=>decide('PKCE with S256 for every provider','RFC 7636 recommends it and the providers support it.','Sub-agent research')],
+ [64,()=>{act('main','edit','Write plan.md');addCtx('docs','plan.md',2100,'b','Implementation plan. Pinned.',{pin:1})}],
+ [66,()=>{ask({id:'qP',from:'main',kind:'approve',text:'The plan has '+S.plan.length+' steps. Every brainstorm outcome is in the PRD, the spec, a plan step or the backlog. Approve it and start implementing?'});
+   ANS.qP=(v,txt)=>{if(v==='changes'){act('main','say','Updating the plan: '+txt);addCtx('claude','Plan revision',300,'f',txt)}}}]
+];
+const RAW2=[
+ [60,()=>{phase(2);planSet(0,'run')}],
+ [62,()=>{ed('auth/config.ts',300,42,0);planSet(0,'done');planSet(1,'run')}],
+ [68,()=>{ed('auth/pkce.ts',350,58,0);planSet(1,'done');planSet(2,'run')}],
+ [72,()=>spawn('s3','Plan','Plan the Account table migration','Opus')],
+ [75,()=>rd('routes/index.ts',900)],
+ [78,()=>st('s3','read','Read db/schema.sql',1600,'db/schema.sql')],
+ [82,()=>ed('routes/callback.ts',500,96,3)],
+ [85,()=>st('s3','search','Glob db/migrations/*',400)],
+ [88,()=>{ask({id:'qM',from:'s3',kind:'text',text:'Keep the legacy tokens table for a rollback window, or drop it in this migration?',quick:['Keep it 30 days, then drop','Drop it now']});
+   ANS.qM=v=>{later(3,()=>{const s=sub('s3');s.st='run';s.q=null;st('s3','say','Answer received: '+v,60)});later(8,()=>st('s3','edit','Write plan/migration.md',300));
+     later(13,()=>stop('s3',520,'Migration 004 adds accounts(user_id, provider, refresh_token). Legacy tokens table: '+v.toLowerCase()+'.'));
+     later(17,()=>{ed('db/migrations/004_accounts.sql',400,34,0);planSet(3,'done');decide('Legacy tokens table: '+v.toLowerCase(),'Your answer to the Plan sub-agent.','You')})}}],
+ [92,()=>spawn('s4','security-reviewer','Review callback.ts for security issues','Opus',{custom:1})],
+ [95,()=>st('s4','read','Read routes/callback.ts',2100,'routes/callback.ts')],
+ [98,()=>{planSet(2,'done');planSet(4,'run');rd('middleware.ts',1800)}],
+ [101,()=>st('s4','search','Grep "state ==="',400)],
+ [104,()=>ed('middleware.ts',450,28,6)],
+ [106,()=>st('s4','read','Read lib/crypto.ts',900,'lib/crypto.ts')],
+ [110,()=>ed('auth/session.ts',380,22,4)],
+ [114,()=>st('s4','read','Read auth/session.ts',2400,'auth/session.ts')],
+ [118,()=>stop('s4',610,'One issue: the state param is compared with ===. Use a constant-time comparison. Everything else looks fine.')],
+ [120,()=>{ed('routes/callback.ts',200,4,2);decide('Constant-time comparison for the state param','Flagged by security-reviewer.','Sub-agent review')}],
+ [124,()=>{planSet(4,'done');planSet(5,'run');spawn('s5','test-writer','Write tests for session refresh','Sonnet',{custom:1,iso:'.worktrees/test-session'})}],
+ [127,()=>st('s5','edit','Write auth/session.test.ts',500,'auth/session.test.ts')],
+ [133,()=>{st('s5','bash','npm test -- session',800);S.term.push({t:S.t,cmd:'npm test -- session',out:'6 passed, 1 failed',who:'s5'})}],
+ [139,()=>st('s5','edit','Edit auth/session.test.ts',300,'auth/session.test.ts')],
+ [145,()=>{stop('s5',450,'Added 7 tests in auth/session.test.ts on branch test-session. 6 pass; refresh after expiry returns 401.');const r={f:'auth/session.test.ts',add:118,del:0,st:'pending',cm:'',who:'s5'};S.rv.push(r)}],
+ [148,()=>{phase(3);sh('npm test','Test Suites: 1 failed, 11 passed\nTests:       1 failed, 38 passed\n  ✕ session › refresh after expiry returns 200',1400);S.tests.push({t:S.t,pass:38,fail:1,failed:['session › refresh after expiry returns 200']})}],
+ [153,()=>say('The refresh path checks expiry before rotating. Swapping the order.',300)],
+ [156,()=>ed('auth/session.ts',300,6,5)],
+ [160,()=>{sh('npm test','Test Suites: 12 passed\nTests:       39 passed',1200);S.tests.push({t:S.t,pass:39,fail:0,failed:[]});planSet(5,'done')}],
+ [165,()=>{phase(4);say('Changes are ready for review: 7 files across auth, routes, db and middleware.',200)}],
+ [175,()=>decide('Merge the test-session worktree into the feature branch','All 39 tests pass on both branches.','Agent')],
+ [178,()=>sh('git merge test-session','Fast-forward\n auth/session.test.ts | 118 +++',300)],
+ [185,()=>{phase(5);say('Drafted the PR description from the decision log.',400);S.pr=true}],
+ [190,()=>{act('main','phase','Session finished');S.done=true}],
+ [141,()=>{S.plan.forEach((p,i)=>{if(i>=6&&p.st!=='done'){ed(p.file,300,p.file==='routes/link.ts'?64:12,0);p.st='done'}})}]
+];
+const SCRIPT=[...RAW1,...RAW2.map(([t,f])=>[t+8,f])].sort((a,b)=>a[0]-b[0]);
+
+function step(){
+  if(!S.playing)return;autoGate();if(S.gate)return;
+  const nt=Math.min(S.t+0.25*S.speed*RATE,END+0.01);
+  while(true){
+    const a=ptr<SCRIPT.length&&SCRIPT[ptr][0]<=nt?SCRIPT[ptr][0]:Infinity;
+    const b=dyn.length&&dyn[0].t<=nt?dyn[0].t:Infinity;
+    if(a===Infinity&&b===Infinity)break;
+    if(a<=b){S.t=Math.max(S.t,a);SCRIPT[ptr++][1]();}else{S.t=Math.max(S.t,b);dyn.shift().fn();}
+    autoGate();if(S.gate)return;
+  }
+  S.t=nt;
+  if(S.t>=END&&!dyn.length){S.playing=false;S.t=END}
+}
+function answer(id,v,txt){const q=S.qs.find(x=>x.id===id);if(!q||q.st==='answered')return;q.st='answered';q.at=S.t;q.waitGate=0;q.answer=v;q.atext=txt||'';
+  const shown=q.kind==='options'?v+'. '+q.opts.find(o=>o.k===v).t:q.kind==='approve'?(v==='approve'?'Approved':'Changes: '+txt):q.kind==='outcomes'?'Accepted the outcomes':v;
+  q.shown=shown;act('you','answer','You: '+shown);addCtx('you','Your answer',30,'f',shown);
+  if(ANS[id])ANS[id](v,txt);
+  if(q.kind==='options'&&q.dec)q.opts.filter(o=>o.block&&o.k!==v).forEach(o=>{o.rv=outcome('Backlog','Revisit "'+o.t+'" when '+o.block.revisit,[q.dec],'rv-'+q.id+o.k)});
+  if(S.gate===id){S.gate=null;S.playing=true}autoGate();render(true)}
+
+/* ---------- helpers ---------- */
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tm=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
+const fmtk=n=>n>=1000?(n/1000).toFixed(1).replace(/\.0$/,'')+'K':String(Math.round(n));
+const total=()=>S.ctx.reduce((a,c)=>a+c.tok,0);
+const whoName=w=>w==='main'?'Agent':w==='you'?'You':(sub(w)?sub(w).type:w);
+const kc=k=>'var('+(WK[k]?WK[k].c:'--accent')+')';
+
+/* ---------- top bar ---------- */
+function renderTop(){
+  $('steps').innerHTML=PH.map((p,i)=>(i?'<span class="bar" aria-hidden="true"></span>':'')+`<button class="step ${i<S.phase||(S.done&&i===S.phase)?'done':i===S.phase?'now':''} ${i===UI.view?'view':''}" data-act="view" data-i="${i}" aria-label="${p.n}${i<S.phase?', done':i===S.phase?', agent is here':''}"><span class="dot" aria-hidden="true"></span>${p.n}</button>`).join('');
+  const tt=total(),pct=tt/MAX*100;
+  $('ctxmini').innerHTML=`<span class="lbl">Context</span><span class="ctxtrack">${ctxSegs()}<span style="position:absolute;left:${AUTO*100}%;top:-3px;bottom:-3px;border-left:1.5px dashed var(--warn)" title="Auto-compact"></span></span><span class="mono" style="font-size:11.5px;color:${pct>60?'var(--warn)':'var(--muted)'};white-space:nowrap">${fmtk(tt)} · ${Math.round(pct)}%</span>`;
+  $('ctxmini').setAttribute('aria-expanded',UI.ctxOpen);
+  $('play').textContent=S.playing&&!S.gate?'Pause':(S.t>=END?'Replay':'Play');
+  $('clock').textContent=tm(S.t)+' / '+tm(END);
+  $('progi').style.width=Math.min(100,S.t/END*100)+'%';
+  const g=$('gate');const gq=S.gate&&S.qs.find(q=>q.id===S.gate);const wq=S.qs.filter(q=>q.st==='open'&&q.from!=='main');
+  if(gq){g.hidden=false;g.innerHTML=`<span class="pulse" aria-hidden="true"></span><span>Paused: the agent is waiting for you. ${esc(gq.heavy?'Question '+gq.n+' is back with research. Pin the evidence you used, then decide.':gq.parent?'Sub-question '+gq.n+' needs an answer before research can start.':gq.kind==='options'?(gq.n?'Question '+gq.n+' of 4: pick an option.':'Pick an option.'):gq.kind==='approve'?'Approve the plan.':gq.kind==='outcomes'?'Review and accept the outcomes.':(gq.n?'Question '+gq.n+' of 4.':'Answer its question.'))}</span><button data-act="gotoq">Show question</button>`}
+  else if(wq.length){g.hidden=false;g.innerHTML=`<span class="pulse" aria-hidden="true"></span><span>${wq.length} sub-agent${wq.length>1?'s are':' is'} waiting for your answer. The main agent keeps working.</span><button data-act="gotoq">Show question</button>`}
+  else g.hidden=true;
+  $('ptitle').textContent=PH[UI.view].n;
+  $('pstat').textContent=S.done?'Session finished':UI.view===S.phase?'Agent is here':'Agent is in '+PH[S.phase].n;
+  $('follow').checked=UI.follow;
+}
+function ctxSegs(){return S.ctx.map(c=>`<i style="width:${Math.max(c.tok/MAX*100,.15)}%;background:var(${CAT[c.cat][1]})"></i>`).join('')}
+function ctxHTML(){
+  const tt=total();const sel=UI.ctxSel!=null?S.ctx[UI.ctxSel]:null;
+  const legend=Object.entries(CAT).map(([k,[n,c]])=>{const s=S.ctx.filter(x=>x.cat===k).reduce((a,x)=>a+x.tok,0);return s?`<span><i style="background:var(${c})"></i>${n} <span class="faint mono">${fmtk(s)}</span></span>`:''}).join('');
+  let rows='',lastg=null;
+  S.ctx.forEach((c,i)=>{const g=c.start?'Loaded before you typed':'This session';if(g!==lastg){rows+=`<div class="lbl" style="margin:8px 6px 3px">${g}</div>`;lastg=g}
+    rows+=`<button class="cr ${UI.ctxSel===i?'sel':''}" data-act="ctxsel" data-i="${i}"><span class="sw" style="background:var(${CAT[c.cat][1]})"></span><span class="ell mono">${esc(c.label)}${c.pin?' <span class="faint">· pinned</span>':''}</span><span class="mono faint" style="font-size:11px">+${fmtk(c.tok)}</span><span class="mb"><i style="width:${Math.min(c.tok/4200*100,100)}%;background:var(${CAT[c.cat][1]})"></i></span></button>`});
+  const det=sel?`<div class="row" style="margin-bottom:6px"><span class="sw" style="width:10px;height:10px;border-radius:2px;background:var(${CAT[sel.cat][1]})"></span><b class="mono ell" style="font-weight:500">${esc(sel.label)}</b></div>
+    <div class="muted" style="margin-bottom:6px">${CAT[sel.cat][0]} · ${fmtk(sel.tok)} tokens · ${(sel.tok/tt*100).toFixed(1)}% of used</div>
+    <p style="margin:0 0 8px">${esc(sel.desc)}</p>${sel.saved?`<div class="note" style="background:var(--sub-bg);color:var(--sub);margin-bottom:8px">The sub-agent read ${fmtk(sel.saved)} tokens in its own context. Only ${fmtk(sel.tok)} came back.</div>`:''}
+    <div class="faint">${VIS[sel.vis]}</div>`
+    :`<b style="font-weight:500">Select an item</b><div class="muted" style="margin-top:6px;line-height:1.7">Before you typed: ${fmtk(S.ctx.filter(c=>c.start).reduce((a,c)=>a+c.tok,0))}<br>This session: ${fmtk(S.ctx.filter(c=>!c.start).reduce((a,c)=>a+c.tok,0))}<br>Room before auto-compact: ${fmtk(MAX*AUTO-tt)}</div>`;
+  return `<div class="legend" style="margin:0 0 8px">${legend}</div><div class="ctxg"><div style="max-height:320px;overflow:auto">${rows}</div><div class="note" style="align-self:start">${det}</div></div>`;
+}
+
+/* ---------- widgets ---------- */
+function touchedMods(){const m={};Object.entries(S.files).forEach(([p,f])=>{const k=MOD[p];if(!k)return;const by=[...f.by];const main=by.includes('main');m[k]=m[k]==='main'?'main':(main?'main':'sub')});return m}
+function svgWrap(h,body){return `<svg viewBox="0 0 600 ${h}" role="img"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>${body}</svg>`}
+const N=(x,y,w,t,cls)=>`<g class="dn ${cls||''}"><rect x="${x}" y="${y}" width="${w}" height="28" rx="5"/><text x="${x+w/2}" y="${y+18}" text-anchor="middle">${esc(t)}</text></g>`;
+const Ln=(a,b,c,d)=>`<line class="dl" x1="${a}" y1="${b}" x2="${c}" y2="${d}" marker-end="url(#ah)"/>`;
+const Tx=(x,y,t,a)=>`<text class="dt" x="${x}" y="${y}" text-anchor="${a||'middle'}">${esc(t)}</text>`;
+function diagram(w){
+  const tm_=touchedMods(),here=S.last&&MOD[S.last];
+  const cl=k=>(tm_[k]==='main'?'hot':tm_[k]==='sub'?'sub':'')+(k===here&&!S.done?' now':'');
+  const pos={routes:[30,24,140],api:[430,24,140],auth:[230,96,140],session:[430,168,140],db:[30,168,140],lib:[230,180,140]};
+  if(w.d==='arch'){let b=Ln(140,52,270,96)+Ln(460,52,330,96)+Ln(340,124,470,168)+Ln(260,124,130,168)+Ln(300,124,300,180);
+    Object.entries(pos).forEach(([k,[x,y,ww]])=>b+=N(x,y,ww,k==='routes'?'web/routes':k,cl(k)));
+    if(here&&pos[here]&&!S.done){const [x,y,ww]=pos[here];b+=`<g class="here"><rect x="${x+ww/2-38}" y="${y-17}" width="76" height="15" rx="7"/><text x="${x+ww/2}" y="${y-6}" text-anchor="middle">agent here</text></g>`}
+    return svgWrap(222,b)+`<div class="legend"><span><i style="background:var(--accent-bg);border-color:var(--accent)"></i>Touched by the agent</span><span><i style="background:var(--sub-bg);border-color:var(--sub)"></i>Read by sub-agents only</span><span><i style="background:var(--surface-2)"></i>Not touched</span></div>`}
+  if(w.d==='seq'){const L=['Browser','Routes','Auth','Provider'];let b='';L.forEach((n,i)=>{const x=75+i*150;b+=N(x-55,8,110,n,n==='Auth'||n==='Routes'?(tm_[n.toLowerCase()==='routes'?'routes':'auth']?'hot':''):'')+`<line x1="${x}" y1="36" x2="${x}" y2="232" stroke="var(--line-2)" stroke-dasharray="4 4"/>`});
+    [[75,225,64,'GET /auth/google'],[225,375,94,'createAttempt()'],[375,525,124,'redirect + S256 challenge'],[525,225,154,'callback?code&state'],[225,375,184,'take(state), exchange()'],[375,75,214,'set session cookie']].forEach(([a,c,y,t])=>b+=Ln(a,y,c+(c>a?-3:3),y)+Tx((a+c)/2,y-5,t));
+    return svgWrap(240,b)}
+  if(w.d==='flow'){const n=['Login click','Provider','Callback','Accounts','Session cookie'];let b='';n.forEach((t,i)=>{b+=N(8+i*120,92,104,t,i>1&&Object.keys(S.files).length>3?'hot':'');if(i)b+=Ln(112+(i-1)*120,106,8+i*120,106)});
+    return svgWrap(200,b+Tx(300,70,'auth code + state')+Tx(420,150,'refresh token, encrypted'))}
+  if(w.d==='er'){const has=!!S.files['db/migrations/004_accounts.sql'];const T=(x,n,f,c)=>`<g class="dn ${c}"><rect x="${x}" y="24" width="160" height="${34+f.length*20}" rx="5"/><text x="${x+80}" y="44" text-anchor="middle" style="font-weight:500">${n}</text>${f.map((v,i)=>`<text x="${x+12}" y="${70+i*20}" style="font-size:11px">${v}</text>`).join('')}</g>`;
+    return svgWrap(150,T(16,'users',['id','email','created_at'],'')+T(220,'accounts',['user_id','provider','refresh_token'],has?'hot':'new')+T(424,'sessions',['user_id','expires_at'],tm_.session?'hot':'')+Ln(176,70,220,70)+Ln(380,70,424,70))+`<div class="legend"><span><i style="background:var(--surface-2);border-style:dashed"></i>Planned, not written yet</span><span><i style="background:var(--accent-bg);border-color:var(--accent)"></i>Added or changed</span></div>`}
+  if(w.d==='state'){let b=N(10,30,120,'Logged out')+N(160,30,120,'Redirecting','hot')+N(310,30,120,'Callback','hot')+N(460,30,124,'Logged in')+Ln(130,44,160,44)+Ln(280,44,310,44)+Ln(430,44,460,44)+N(460,150,124,'Expired')+N(290,150,140,'Refreshing',S.tests.length?'hot':'')+Ln(522,58,522,150)+Ln(460,164,430,164)+`<path class="dl" d="M360 150 L360 110 L500 110 L500 60" marker-end="url(#ah)"/>`+Ln(290,164,70,164)+`<line class="dl" x1="70" y1="164" x2="70" y2="60" marker-end="url(#ah)"/>`+Tx(180,186,'refresh failed')+Tx(430,104,'ok');return svgWrap(200,b)}
+  if(w.d==='impact'){const ch=S.rv.filter(r=>!r.f.includes('.test.')).map(r=>r.f).slice(0,4);if(!ch.length)return '<div class="empty">Nothing changed yet. Edited files and the tests that cover them will appear here.</div>';
+    const tests=[S.files['auth/session.test.ts']?'session.test.ts':null,'e2e/login.spec.ts'].filter(Boolean);
+    let b=Tx(300,16,'changed');const cw=Math.min(140,(580-(ch.length-1)*10)/ch.length);ch.forEach((f,i)=>{const x=10+i*(cw+10);b+=N(x,24,cw,f.split('/').pop(),'hot');tests.forEach((t,j)=>{const tx=300-(tests.length*150)/2+j*160+70;b+=`<line class="dl" x1="${x+cw/2}" y1="52" x2="${tx}" y2="112" marker-end="url(#ah)"/>`})});
+    b+=Tx(300,104,'covered by');tests.forEach((t,j)=>{const x=300-(tests.length*150)/2+j*160;const lt=S.tests[S.tests.length-1];b+=N(x,114,140,t,lt?(lt.fail&&t.startsWith('session')?'':'hot'):'')});
+    const lt=S.tests[S.tests.length-1];return svgWrap(150,b)+`<div class="legend"><span>${lt?(lt.fail?`<span class="chip bad">${lt.fail} failing</span>`:`<span class="chip ok">all ${lt.pass} passing</span>`):'<span class="chip">tests not run yet</span>'}</span></div>`}
+  return '';
+}
+function actW(){const f=UI.actF;const L=S.act.filter(a=>f==='all'||(f==='edits'&&a.kind==='edit')||(f==='cmds'&&a.kind==='bash')||(f==='subs'&&(a.who.startsWith('s')||a.kind==='spawn'))).slice(-60).reverse();
+  return `<div class="filters">${[['all','All'],['edits','Edits'],['cmds','Commands'],['subs','Sub-agents']].map(([k,n])=>`<button class="${f===k?'on':''}" data-act="actf" data-f="${k}">${n}</button>`).join('')}</div>`+
+  (L.length?`<div class="acts">${L.map(a=>`<div class="act"><span class="tm">${tm(a.t)}</span><span><span class="ak ${a.kind}"></span></span><span class="ell" title="${esc(a.text)}">${a.who!=='main'&&a.who!=='you'?`<span class="chip sub" style="margin-right:4px">${esc(whoName(a.who))}</span>`:''}${esc(a.text)}${a.add!=null?` <span class="add">+${a.add}</span> <span class="del">−${a.del}</span>`:''}</span></div>`).join('')}</div>`:'<div class="empty">Press Play to start the session replay.</div>')}
+function planW(){if(!S.plan.length)return '<div class="empty">No plan yet. It appears once the spec is written.</div>';const d=S.plan.filter(p=>p.st==='done').length;
+  return `<div class="row muted" style="margin-bottom:6px"><span>${d} of ${S.plan.length} done</span><span class="prog" style="flex:1"><i style="width:${d/S.plan.length*100}%;background:var(--ok)"></i></span></div><ul class="plan">${S.plan.map((p,i)=>{const h=(p.from||[]).some(o=>rel(UI.hl).has(o));return `<li style="${h?'background:var(--accent-bg);border-radius:6px':''}"><span class="ps ${p.st}" aria-label="${p.st}"></span><span class="ell">${i+1}. ${esc(p.text)}</span><span class="row" style="gap:4px">${(p.from||[]).map(refChip).join('')}<span class="mono faint ell" style="font-size:11px;max-width:150px">${esc(p.file)}</span></span></li>`}).join('')}</ul>`}
+const SST={run:['Running','info','var(--accent)'],wait:['Needs input','warn','var(--warn)'],done:['Done','ok','var(--ok)'],stop:['Stopped','','var(--faint)']};
+function subsW(){if(!S.subs.length)return '<div class="empty">No sub-agents yet. Each one gets a lane when it starts.</div>';
+  const T=Math.max(S.t,30)+8;const end=s=>s.e!=null?s.e:S.t;
+  let h=`<button class="lane" style="cursor:default" tabindex="-1"><span class="row" style="font-weight:500">Main agent</span><span class="trk"><b style="left:0;width:${S.t/T*100}%;background:var(--line-2)"></b>${S.subs.map(s=>`<span style="position:absolute;left:${s.s/T*100}%;top:0;bottom:0;border-left:1.5px solid var(--muted)"></span>`).join('')}</span></button>`;
+  S.subs.forEach(s=>{const [n,c,col]=SST[s.st];h+=`<button class="lane ${UI.subSel===s.id?'sel':''}" data-act="subsel" data-id="${s.id}"><span class="row ell" style="gap:6px"><span class="ak" style="background:${col}"></span><span class="ell">${esc(s.type)}</span></span><span class="trk"><b style="left:${s.s/T*100}%;width:${Math.max((end(s)-s.s)/T*100,.8)}%;background:${col};opacity:${s.st==='done'?.55:1}"></b></span></button>`});
+  h+=`<div class="axis">${[0,1,2,3].map(m=>m*60<=T?`<span style="left:${m*60/T*100}%">${m}m</span>`:'').join('')}</div>`;
+  const s=sub(UI.subSel)||S.subs.find(x=>x.st==='wait')||S.subs.find(x=>x.st==='run')||S.subs[S.subs.length-1];const [n,c]=SST[s.st];
+  let right;if(s.st==='wait'){const q=S.qs.find(q=>q.from===s.id&&q.st==='open');right=`<div class="note warn" style="margin-bottom:6px">${esc(s.q)}</div><div class="faint" style="font-size:12px">${q?'Answer it in Needs you at the top of the canvas.':''}</div>`}
+  else if(s.st==='done')right=`<div class="lbl" style="margin-bottom:4px">Returned to the main agent</div><div class="note">${esc(s.sum)}</div>`;
+  else right=`<div class="lbl" style="margin-bottom:4px">Live activity</div>${s.log.slice(-5).map(l=>`<div class="log ell">${esc(l.text)}</div>`).join('')||'<div class="empty">Starting…</div>'}`;
+  h+=`<div class="sdet"><div><div class="row" style="flex-wrap:wrap;margin-bottom:6px"><b style="font-weight:600">${esc(s.type)}</b>${s.custom?'<span class="chip sub">custom</span>':''}<span class="chip ${c}">${n}</span></div><div style="margin-bottom:8px">${esc(s.task)}</div>
+   <div class="kv"><span>Model</span><span>${s.model}</span><span>Elapsed</span><span class="mono">${tm(end(s)-s.s)}</span><span>Files</span><span>${s.files}</span>${s.iso?`<span>Worktree</span><span class="mono ell" style="font-size:11px">${s.iso}</span>`:''}</div>
+   <div class="muted" style="margin-top:8px;font-size:12px">${s.ret?`Read ${fmtk(s.read)} in its own context, returned ${fmtk(s.ret)} to yours.`:`${fmtk(s.read)} tokens in its own context so far.`}</div></div><div>${right}</div></div>`;
+  return h}
+function qForm(q){const d=esc(UI.drafts[q.id]||'');const e=UI.errs[q.id]?`<div class="err">${UI.errs[q.id]}</div>`:'';
+  if(q.kind==='options')return `<div class="opts">${q.opts.map(o=>`<div class="opt"><h4>${o.k}. ${esc(o.t)}</h4><p>${esc(o.d)}</p><p><span class="chip ok">${esc(o.pro)}</span> <span class="chip">${esc(o.con)}</span></p><button data-act="pick" data-q="${q.id}" data-v="${o.k}">Pick ${o.k}</button></div>`).join('')}</div>`;
+  if(q.kind==='approve')return `<div class="row" style="flex-wrap:wrap"><button class="pri" data-act="approve" data-q="${q.id}">Approve plan</button><span class="faint">or ask for changes</span></div><textarea id="d-${q.id}" data-draft="${q.id}" rows="2" placeholder="Split the migration into its own step before the callback route">${d}</textarea>${e}<div><button data-act="changes" data-q="${q.id}">Ask for changes</button></div>`;
+  return `<div class="row" style="flex-wrap:wrap">${(q.quick||[]).map(v=>`<button data-act="quick" data-q="${q.id}" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div><textarea id="d-${q.id}" data-draft="${q.id}" rows="2" placeholder="Or write your own answer">${d}</textarea>${e}<div><button class="pri" data-act="send" data-q="${q.id}">Send answer</button></div>`}
+function qsW(){const open=S.qs.filter(q=>q.st==='open'),done=S.qs.filter(q=>q.st!=='open');
+  let h=open.length?open.map(q=>`<div class="q open" id="q-${q.id}"><div class="row" style="flex-wrap:wrap"><span class="chip warn">${q.from==='main'?'Agent · paused':esc(whoName(q.from))+' · waiting'}</span><span class="faint mono" style="font-size:11px">${tm(q.t)}</span></div><div style="font-weight:500">${esc(q.text)}</div>${qForm(q)}</div>`).join(''):'<div class="empty">No open questions. When the agent or a sub-agent needs you, it shows up here and in the bar at the top.</div>';
+  if(done.length)h+=`<div class="lbl" style="margin:12px 0 4px">Answered</div>`+done.slice().reverse().map(q=>`<div style="padding:4px 0;border-bottom:1px solid var(--surface-2)"><div class="muted ell" style="font-size:12px">${esc(q.text)}</div><div style="font-size:12px"><span class="chip ok">${esc(q.shown)}</span></div></div>`).join('');
+  return h}
+function optsW(){const q=S.qs.find(q=>q.kind==='options');if(!q)return '<div class="empty">No options on the table. The agent posts design choices here during brainstorming.</div>';
+  if(q.st==='open')return `<div style="font-weight:500;margin-bottom:8px">${esc(q.text)}</div>`+qForm(q);
+  return `<div class="muted" style="margin-bottom:8px">${esc(q.text)}</div><div class="opts">${q.opts.map(o=>`<div class="opt ${q.answer===o.k?'picked':''}"><h4>${o.k}. ${esc(o.t)}</h4><p>${esc(o.d)}</p>${q.answer===o.k?'<span class="chip info">Your pick</span>':''}</div>`).join('')}</div>`}
+/* traceability: question -> decision -> outcome -> plan step */
+function rel(id){const s=new Set();if(!id)return s;s.add(id);const dq=d=>S.dec.find(x=>x.id===d);
+  if(id[0]==='q'){const q=S.qs.find(x=>x.id===id);if(q&&q.dec){s.add(q.dec);S.out.filter(o=>o.from.includes(q.dec)).forEach(o=>s.add(o.id))}}
+  if(id[0]==='D'){const d=dq(id);if(d&&d.q)s.add(d.q);if(d)(d.basis||[]).forEach(e=>s.add(e));S.out.filter(o=>o.from.includes(id)).forEach(o=>s.add(o.id))}
+  if(id[0]==='E'){S.dec.filter(d=>(d.basis||[]).includes(id)).forEach(d=>{s.add(d.id);if(d.q)s.add(d.q);S.out.filter(o=>o.from.includes(d.id)).forEach(o=>s.add(o.id))})}
+  if(id[0]==='O'){const o=S.out.find(x=>x.id===id);if(o)o.from.forEach(f=>{s.add(f);const d=dq(f);if(d&&d.q)s.add(d.q)})}
+  return s}
+const hlc=id=>rel(UI.hl).has(id)?' hl':'';
+const refChip=id=>{if(!id)return '';const c=id[0]==='D'?'d':id[0]==='O'?'o':id[0]==='E'?'e':'q';const q=c==='q'&&S.qs.find(x=>x.id===id);return `<button class="ref ${c}" data-act="hl" data-ref="${id}" title="Show the linked question, decision and outcomes">${c==='q'?'Q'+(q&&q.n||''):id}</button>`};
+const outsOf=d=>S.out.filter(o=>o.from.includes(d));
+function decCards(){return S.dec.length?S.dec.slice().reverse().map(d=>`<div class="dcard${hlc(d.id)}" data-ref="${d.id}"><div class="row" style="align-items:baseline"><span class="id">${d.id}</span><b style="font-weight:500">${esc(d.text)}</b></div><div class="muted" style="font-size:12px">${esc(d.why)}</div>
+  <div class="links">${d.q?`<span class="faint" style="font-size:11px">From</span>${refChip(d.q)}`:`<span class="chip">${esc(d.src)}</span>`}${outsOf(d.id).length?`<span class="faint" style="font-size:11px">led to</span>${outsOf(d.id).map(o=>refChip(o.id)).join('')}`:''}<span class="faint mono" style="margin-left:auto;font-size:11px">${tm(d.t)}</span></div>${(d.basis||[]).length?`<div class="links"><span class="faint" style="font-size:11px">Based on</span>${d.basis.map(id=>{const e=S.evid.find(x=>x.id===id);return refChip(id)+`<span style="font-size:11.5px" class="muted">${esc(e.title)}</span>`}).join('')}</div>`:''}</div>`).join('')
+  :'<div class="empty">No decisions yet. Each answer you give becomes a decision, linked to the question that led to it.</div>'}
+const decW=decCards;
+const DORDER=[['PRD','PRD'],['Spec','Spec'],['Plan','Plan task'],['Backlog','Backlog']];
+function outCards(){if(!S.out.length)return '<div class="empty">Outcomes collect here as you answer: PRD changes, spec sections, plan tasks and backlog items.</div>';
+  return DORDER.map(([k,n])=>S.out.filter(o=>o.dest===k).map(o=>{let ctl;
+    if(!S.bsDone&&o.st==='proposed')ctl=`<button class="ghost" data-act="odrop" data-id="${o.id}">Drop</button>`;
+    else if(!S.bsDone&&o.st==='dropped')ctl=`<button class="ghost" data-act="odrop" data-id="${o.id}">Keep</button>`;
+    else ctl=`<span class="chip ${o.st==='applied'?'ok':o.st==='accepted'?'info':''}">${o.st==='applied'?'Applied':o.st==='accepted'?'Accepted':'Dropped'}</span>`;
+    return `<div class="ocard ${o.st}${hlc(o.id)}" data-ref="${o.id}"><div style="min-width:0;display:flex;flex-direction:column;gap:4px"><div class="row"><span class="dest ${k}">${n}</span><span class="mono faint" style="font-size:11px">${o.id}</span></div><div class="otext">${esc(o.text)}</div>
+     <div class="links"><span class="faint" style="font-size:11px">From</span>${o.from.map(refChip).join('')}${o.where?`<span class="chip ok mono">${esc(o.where)}</span>`:''}</div></div><div>${ctl}</div></div>`}).join('')).join('')}
+const outW=outCards;
+function discussion(){
+  if(!S.agenda.length)return '<div class="empty">Press Play. The agent opens with the questions it wants to settle before writing a spec.</div>';
+  let h=`<div class="agenda" aria-label="Question agenda">${S.agenda.map((a,i)=>{const q=S.qs.find(x=>x.id===a.q);const c=!q?'':q.st==='answered'?'done':q.st==='parked'?'park':'open';return `<button class="ag ${c}" data-act="${q&&q.heavy?'openws':'hl'}" data-ref="${a.q}" data-q="${a.q}"><span class="n">${c==='done'?'✓':i+1}</span>${esc(a.t)}${c==='park'?' <span class="spin" aria-label="waiting on research"></span>':''}</button>`}).join('')}</div>`;
+  if(UI.ws){const wq=S.qs.find(x=>x.id===UI.ws);if(wq)return h+wsHTML(wq)}
+  if(UI.bsMode==='tree')return h+treeHTML()+summaryHTML();
+  S.agenda.forEach((a,i)=>{const q=S.qs.find(x=>x.id===a.q);
+    if(!q){h+=`<div class="thq next"><div class="row"><span class="qn">Q${i+1}</span><span>${esc(a.t)}</span><span style="flex:1"></span><span style="font-size:11px">Up next</span></div></div>`;return}
+    h+=threadCard(q)});
+  return h+summaryHTML()}
+const QST={discuss:['In discussion','warn'],parked:['Parked: waiting on research','sub'],open:['Waiting for you','warn'],answered:['Answered','ok']};
+const evOf=q=>S.evid.filter(e=>e.q===q.id);
+function weight(q){const ev=evOf(q);const n=t=>ev.filter(e=>e.type===t).length;return [q.rounds?q.rounds.length+' rounds':'',n('research')?n('research')+' research':'',(n('diagram')+n('doc'))?(n('diagram')+n('doc'))+' docs':'',(q.subq||[]).length?(q.subq.length)+' sub-question':''].filter(Boolean)}
+function heavyCard(q,noId){const [sn,sc]=QST[q.st];const sub=S.qs.find(x=>x.parent===q.id&&x.st!=='answered');const dec=q.dec&&S.dec.find(d=>d.id===q.dec);
+  return `<div class="thq ${q.st==='open'||sub?'open':''}${hlc(q.id)}" ${noId?'':`id="q-${q.id}"`} data-ref="${q.id}"><div class="row" style="flex-wrap:wrap"><span class="qn">Q${q.n}</span><b style="font-weight:600">${esc(q.title)}</b><span style="flex:1"></span><span class="chip ${sc}">${sn}</span><span class="faint mono" style="font-size:11px">${tm(q.t)}</span></div>
+   <div class="sum2">${esc(q.sum)}</div><div class="links">${weight(q).map(w=>`<span class="chip">${w}</span>`).join('')}<span style="flex:1"></span><button class="${q.st==='open'||sub?'pri':''}" data-act="openws" data-q="${q.id}">${sub?'Answer Q'+sub.n+' in workspace':q.st==='open'?'Open workspace to decide':'Open workspace'}</button></div>
+   ${dec?`<div class="links"><span class="faint" style="font-size:11px">Led to</span>${refChip(dec.id)}<span style="font-size:12px">${esc(dec.text)}</span>${outsOf(dec.id).map(o=>refChip(o.id)).join('')}</div>`:''}</div>`}
+function evCard(e){const used=S.dec.filter(d=>(d.basis||[]).includes(e.id));const locked=S.qs.find(x=>x.id===e.q).st==='answered';
+  const tag={research:['Research','sub'],diagram:['Diagram','info'],doc:['Doc',''],note:['Your note','ok']}[e.type];let body='';
+  if(e.type==='research'){const s=sub(e.sub);body=`<div class="muted">${esc(e.text)}</div>${e.st==='running'&&s?`<div class="prog" style="width:100%;margin-top:6px"><i style="width:${Math.min(95,20+s.log.length*25)}%"></i></div><div class="faint" style="font-size:11px;margin-top:3px">${esc((s.log[s.log.length-1]||{text:'Starting'}).text)}</div>`:''}`}
+  else if(e.type==='diagram')body=`<svg viewBox="0 0 300 50" role="img" style="width:100%;height:auto;margin-top:4px"><title>Write path</title><desc>Callback writes one row to login_attempts, then creates the session</desc><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>${N(2,11,80,'callback')}${N(110,11,96,'attempts','hot')}${N(234,11,64,'session')}${Ln(82,25,108,25)}${Ln(206,25,232,25)}</svg><div class="muted">${esc(e.text)}</div>`;
+  else if(e.type==='doc')body=`<div style="overflow-x:auto"><table class="mini"><thead><tr><th></th><th>Store</th><th>Cookie</th><th>Redis</th></tr></thead><tbody><tr><th>Latency</th><td>+2 ms</td><td>0</td><td>+1 ms</td></tr><tr><th>Revocation</th><td>Yes</td><td>No</td><td>Yes</td></tr><tr><th>Fails when</th><td>DB down</td><td>Key leak</td><td>Redis down</td></tr><tr><th>Ops cost</th><td>None new</td><td>Key rotation</td><td>New service</td></tr></tbody></table></div>`;
+  else body=`<div class="muted">“${esc(e.text)}”</div>`;
+  return `<div class="evc${hlc(e.id)}" data-ref="${e.id}"><div class="row"><span class="chip ${tag[1]}">${tag[0]}</span><b style="font-weight:500" class="ell">${esc(e.title)}</b><span class="mono faint" style="font-size:11px">${e.id}</span><span style="flex:1"></span>${used.length?`<span class="chip ok">Basis of ${used.map(d=>d.id).join(', ')}</span>`:locked?'<span class="faint" style="font-size:11px">Not used</span>':`<button class="pinb ${e.pinned?'on':''}" data-act="pin" data-id="${e.id}" aria-pressed="${e.pinned}">${e.pinned?'Pinned':'Pin'}</button>`}</div>${body}</div>`}
+function wsHTML(q){const [sn,sc]=QST[q.st];const subs=S.qs.filter(x=>x.parent===q.id);const ev=evOf(q);const spent=(q.at||S.t)-q.t;
+  let left=`<div class="lbl" style="margin-bottom:4px">Where we are · kept up to date by the agent</div><div class="sum2" style="margin-bottom:12px">${esc(q.sum)}</div><div class="lbl" style="margin-bottom:6px">Rounds</div>`;
+  (q.rounds||[]).forEach((r,i)=>{left+=`<div class="rnd ${r.who}"><div class="row"><span class="mono faint" style="font-size:11px">${i+1}</span><b style="font-weight:500">${esc(r.title)}</b><span style="flex:1"></span><span class="mono faint" style="font-size:11px">${tm(r.t)}</span></div><div class="muted">${esc(r.text)}</div></div>`;
+    if(r.title.startsWith('A concern'))subs.forEach(s=>{left+=`<div class="subq${hlc(s.id)}" data-ref="${s.id}"><div class="row"><span class="qn">Q${s.n}</span><b style="font-weight:500">${esc(s.title)}</b><span style="flex:1"></span><span class="chip ${s.st==='answered'?'ok':'warn'}">${s.st==='answered'?'Answered':'Waiting for you'}</span></div><div>${esc(s.text)}</div>${s.st==='answered'?`<div class="bub you" style="align-self:flex-start"><span class="who">You</span>${esc(s.shown)}</div>`:qForm(s)}</div>`})});
+  let decide='';
+  if(q.st!=='answered'){const pinned=ev.filter(e=>e.pinned).length;
+    decide=`<div class="decide ${q.st==='open'?'ready':''}"><div class="row" style="flex-wrap:wrap"><b style="font-weight:600">${esc(q.text)}</b><span style="flex:1"></span><span class="faint" style="font-size:11.5px">${pinned?pinned+' pinned item'+(pinned>1?'s':'')+' become the basis of the decision':'Pin evidence on the right to record what the decision rests on'}</span></div>${q.st==='open'?'':`<div class="faint" style="font-size:12px">${q.st==='parked'?'Research is still running. You can decide now, or wait for it.':'The agent is still gathering what it needs.'}</div>`}${qForm(q)}</div>`}
+  else{const d=S.dec.find(x=>x.id===q.dec);decide=`<div class="decide done"><div class="opts sm">${q.opts.map(o=>`<div class="opt ${q.answer===o.k?'picked':'dim'}"><h4>${o.k}. ${esc(o.t)}</h4><p>${esc(o.d)}</p></div>`).join('')}</div>${q.follow?`<div class="bub agent"><span class="who">Agent</span>${esc(q.follow)}</div>`:''}${d?`<div class="links"><span class="faint" style="font-size:11px">Led to</span>${refChip(d.id)}${outsOf(d.id).map(o=>refChip(o.id)).join('')}${(d.basis||[]).length?`<span class="faint" style="font-size:11px">based on</span>${d.basis.map(refChip).join('')}`:'<span class="faint" style="font-size:11px">no evidence pinned</span>'}</div>`:''}</div>`}
+  return `<div class="ws" data-ref="${q.id}"><div class="wsh"><button class="ghost" data-act="closews">‹ All questions</button><span class="qn">Q${q.n}</span><b style="font-weight:600">${esc(q.title)}</b><span class="chip ${sc}">${sn}</span><span class="chip">${(q.rounds||[]).length} rounds</span><span class="chip mono">${tm(spent)}</span></div>
+   <div class="wsc"><div class="wsl">${left}</div><div class="wsr"><div class="lbl" style="margin-bottom:6px">Evidence board · ${ev.length} item${ev.length===1?'':'s'}</div>${ev.length?ev.map(evCard).join(''):'<div class="empty">Research, diagrams, docs and your notes for this question collect here.</div>'}</div></div>${decide}</div>`}
+function threadCard(q,noId){if(q.heavy)return heavyCard(q,noId);let h='';const open=q.st==='open';
+    h+=`<div class="thq ${open?'open':''}${hlc(q.id)}" ${noId?'':`id="q-${q.id}"`} data-ref="${q.id}"><div class="row"><span class="qn">Q${q.n}</span><b style="font-weight:600">${esc(q.title)}</b><span style="flex:1"></span><span class="chip ${open?'warn':'ok'}">${open?'Waiting for you':'Answered'}</span><span class="faint mono" style="font-size:11px">${tm(q.t)}</span></div>
+     <div class="bub agent"><span class="who">Agent</span>${esc(q.pre)}</div>${q.ev?`<div class="ev"><b>From the ${esc(q.ev[0])} sub-agent:</b> ${esc(q.ev[1])}</div>`:''}
+     <div style="font-weight:600">${esc(q.text)}</div>`;
+    if(open)h+=qForm(q);
+    else{if(q.kind==='options')h+=`<div class="opts sm">${q.opts.map(o=>`<div class="opt ${q.answer===o.k?'picked':'dim'}"><h4>${o.k}. ${esc(o.t)}</h4><p>${esc(o.d)}</p>${q.answer===o.k?'<span class="chip info" style="align-self:flex-start">Your pick</span>':''}</div>`).join('')}</div>`;
+      else h+=`<div class="bub you"><span class="who">You</span>${esc(q.shown)}</div>`;
+      if(q.follow)h+=`<div class="bub agent"><span class="who">Agent</span>${esc(q.follow)}</div>`;
+      if(q.dec)h+=`<div class="links"><span class="faint" style="font-size:11px">Led to</span>${refChip(q.dec)}<span style="font-size:12px">${esc(S.dec.find(d=>d.id===q.dec).text)}</span>${outsOf(q.dec).map(o=>refChip(o.id)).join('')}</div>`}
+    h+='</div>';return h}
+function summaryHTML(){let h='';
+  const qo=S.qs.find(q=>q.id==='qO');
+  if(qo){const acc=S.out.filter(o=>o.st!=='dropped');const by=DORDER.map(([k,n])=>{const c=acc.filter(o=>o.dest===k).length;return c?c+' '+(k==='Plan'?'plan task':k==='Backlog'?'backlog item':k+' change')+(c>1?'s':''):''}).filter(Boolean).join(', ');
+    h+=`<div class="summary${hlc('qO')}" id="q-qO"><div class="row"><b style="font-weight:600">Brainstorm summary</b><span style="flex:1"></span><span class="chip ${qo.st==='open'?'warn':'ok'}">${qo.st==='open'?'Waiting for you':'Accepted'}</span></div>
+     <div class="muted">${S.agenda.length} questions, ${S.dec.filter(d=>d.q).length} decisions, ${acc.length} outcomes: ${by}.</div>
+     ${qo.st==='open'?`<div>${esc(qo.text)}</div><div class="row" style="flex-wrap:wrap"><button class="pri" data-act="acceptout">Accept outcomes and start planning</button><span class="faint" style="font-size:12px">Drop items in the Outcomes panel first if you don’t want them.</span></div>`
+      :`<div class="muted">Accepted at <span class="mono">${tm(qo.t)}</span>. ${S.bsDone&&S.out.some(o=>o.st==='applied')?'Planning has applied them; see where each one landed in Outcomes.':'Planning will apply each outcome to the PRD, the spec, the plan or the backlog.'}</div>`}</div>`}
+  return h}
+/* tree mode: same questions, drawn as branches with a state per option */
+const TST={chosen:['Chosen','ok'],ruled:['Ruled out',''],blocked:['Blocked','bad'],parked:['Parked','warn'],pending:['Open','warn'],reopened:['Reopened','info'],subq:['Sub-question','warn'],research:['Research running','sub'],evidence:['Evidence','sub']};
+function branches(q){if(!q)return [];let L=[];
+  if(q.kind==='options')L=q.opts.map(o=>{const s=q.st!=='answered'?'pending':q.answer===o.k?'chosen':o.block?(o.unblocked?'reopened':'blocked'):'ruled';
+    return {id:q.id+':'+o.k,label:o.k+'. '+o.t,state:s,note:s==='chosen'?o.pro:s==='blocked'?'Blocked: '+o.block.short:s==='reopened'?'Blocker resolved':s==='pending'?o.d:o.rej,o}});
+  else{const qs=q.quick||[];const ans=q.st!=='open'?q.answer:null;const all=ans&&!qs.includes(ans)?[...qs,ans]:qs;
+    L=all.map((v,i)=>({id:q.id+':'+i,label:v,state:q.st==='open'?'pending':v===ans?'chosen':'ruled',note:v===ans?'Your answer':q.st==='open'?'Quick reply':'Not chosen'}))}
+  if(q.dec)S.out.filter(o=>o.dest==='Backlog'&&o.from.includes(q.dec)&&!String(o.tag).startsWith('rv-')).forEach(o=>L.push({id:q.id+':'+o.id,label:o.text,state:'parked',note:'Parked in backlog as '+o.id,out:o}));
+  (q.subq||[]).map(id=>S.qs.find(x=>x.id===id)).filter(Boolean).reverse().forEach(s=>L.unshift({id:s.id,label:'Q'+s.n+' '+s.title,state:'subq',note:s.st==='answered'?s.shown:'Waiting for you'}));
+  evOf(q).filter(e=>e.type==='research').forEach(e=>L.push({id:q.id+':'+e.id,label:'Research: '+e.title,state:e.st==='running'?'research':'evidence',note:e.st==='running'?'Running…':'Back with findings',ev:e}));
+  return L}
+function treeHTML(){
+  const rows=S.agenda.map((a,i)=>{const q=S.qs.find(x=>x.id===a.q);let L=branches(q);if(!UI.tRuled)L=L.filter(b=>b.state!=='ruled');return {a,i,q,L}});
+  const RH=30,GAP=16;let y=10;rows.forEach(r=>{r.y0=y;r.h=Math.max(r.L.length,1)*RH;r.cy=y+r.h/2;y+=r.h+GAP});const H=Math.max(y,120),rootY=H/2;
+  const cls=b=>'tn '+b.state+(UI.tsel===b.id?' sel':'');const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+  let svg=`<svg viewBox="0 0 640 ${H}" role="img" aria-label="Brainstorm decision tree"><g fill="none">`;
+  rows.forEach(r=>{svg+=`<path class="te" d="M112 ${rootY} C126 ${rootY} 126 ${r.cy} 140 ${r.cy}"/>`;
+    r.L.forEach((b,j)=>{const ly=r.y0+j*RH+RH/2;svg+=`<path class="te ${b.state}" d="M272 ${r.cy} C286 ${r.cy} 286 ${ly} 300 ${ly}"/>`})});
+  svg+=`</g><g class="tn root"><rect x="4" y="${rootY-15}" width="108" height="30" rx="6"/><text x="58" y="${rootY+4}" text-anchor="middle" style="font-weight:600">OAuth login</text></g>`;
+  rows.forEach(r=>{const q=r.q;const st=!q?'next':q.st==='parked'?'parked':(q.st==='open'||q.st==='discuss')?'open':'';const sel=UI.tsel===(q&&q.id)?' sel':'';
+    if(q&&q.heavy)svg+=`<text class="tbadge" x="146" y="${r.cy+28}">${esc(weight(q).slice(0,2).join(' · '))}</text>${q.st==='parked'?`<text class="tbadge park" x="146" y="${r.cy+41}">parked, waiting on research</text>`:''}`;
+    svg+=`<g class="tn q ${st}${sel}${q?hlc(q.id):''}" ${q?`data-act="tsel" data-id="${q.id}" role="button" tabindex="0" aria-label="Question ${r.i+1}: ${esc(r.a.t)}"`:''}><rect x="140" y="${r.cy-14}" width="132" height="28" rx="5"/><text x="150" y="${r.cy+4}"><tspan class="tq">Q${r.i+1}</tspan> ${esc(cut(r.a.t,17))}</text></g>`;
+    if(!q)svg+=`<text class="tnote" x="300" y="${r.cy+4}">Up next</text>`;
+    r.L.forEach((b,j)=>{const ly=r.y0+j*RH+RH/2;
+      svg+=`<g class="${cls(b)}" data-act="tsel" data-id="${esc(b.id)}" role="button" tabindex="0" aria-label="${esc(b.label)}, ${TST[b.state][0]}"><rect x="300" y="${ly-12}" width="160" height="24" rx="4"/><text x="310" y="${ly+4}">${esc(cut(b.label,22))}</text></g><text class="tnote ${b.state}" x="470" y="${ly+4}">${esc(cut(b.note||'',28))}</text>`})});
+  svg+='</svg>';
+  const all=rows.flatMap(r=>branches(r.q));const cnt=s=>all.filter(b=>b.state===s).length;
+  return `<div class="tree">${svg}</div><div class="legend" style="margin-top:4px"><span><i class="lg chosen"></i>Chosen ${cnt('chosen')}</span><span><i class="lg ruled"></i>Ruled out ${cnt('ruled')}</span><span><i class="lg blocked"></i>Blocked ${cnt('blocked')}</span><span><i class="lg parked"></i>Parked ${cnt('parked')}</span>${cnt('reopened')?`<span><i class="lg reopened"></i>Reopened ${cnt('reopened')}</span>`:''}
+    <label class="row" style="margin-left:auto;gap:5px"><input type="checkbox" id="truled" ${UI.tRuled?'checked':''}> Show ruled-out branches</label></div>${treeDetail()}`}
+function treeDetail(){
+  const openQ=S.qs.find(q=>q.bs&&q.st==='open'&&q.kind!=='outcomes');const sel=UI.tsel||(openQ&&openQ.id);
+  if(!sel)return `<div class="tdet empty">Click a question to see the discussion behind it, or a branch to see why it was chosen, ruled out, blocked or parked.</div>`;
+  const [qid,k]=sel.split(':');const q=S.qs.find(x=>x.id===qid);if(!q)return '';
+  if(!k)return `<div class="tdet">${threadCard(q,true)}</div>`;
+  const b=branches(q).find(x=>x.id===sel);if(!b)return '';const [sn,sc]=TST[b.state];const o=b.o;
+  if(b.ev)return `<div class="tdet">${evCard(b.ev)}<div style="margin-top:6px"><button data-act="openws" data-q="${q.id}">Open the Q${q.n} workspace</button></div></div>`;
+  let h=`<div class="tdet"><div class="thq"><div class="row" style="flex-wrap:wrap"><span class="qn">Q${q.n} · ${esc(q.title)}</span><span style="flex:1"></span><span class="chip ${sc}">${sn}</span></div><b style="font-weight:600">${esc(b.label)}</b>${o?`<div class="muted">${esc(o.d)}</div>`:''}`;
+  if(b.state==='chosen')h+=`<div class="links"><span class="faint" style="font-size:11px">Led to</span>${refChip(q.dec)}${outsOf(q.dec).map(x=>refChip(x.id)).join('')}</div>`;
+  if(b.state==='ruled')h+=`<div class="note"><b style="font-weight:500">Why it was ruled out:</b> ${esc(b.note)}</div>`;
+  if(b.state==='parked')h+=`<div class="note" style="background:var(--warn-bg);color:var(--warn)">Kept for later as backlog item ${refChip(b.out.id)}</div>`;
+  if(o&&o.block&&(b.state==='blocked'||b.state==='reopened')){h+=`<div class="note" style="background:var(--bad-bg);color:var(--bad)"><b style="font-weight:500">Blocker:</b> ${esc(o.block.text)}</div><div class="ev"><b>Evidence:</b> ${esc(o.block.ev)}</div><div class="muted"><b style="font-weight:500">Revisit when:</b> ${esc(o.block.revisit)}${o.rv?` · tracked as ${refChip(o.rv)}`:''}</div>`;
+    h+=b.state==='blocked'?`<div><button data-act="unblock" data-id="${esc(sel)}">Mark blocker as resolved</button> <span class="faint" style="font-size:11.5px">Simulates the blocker going away later</span></div>`:`<div class="note" style="background:var(--accent-bg);color:var(--accent)">Blocker resolved. The agent will bring this branch back up the next time this area changes.</div>`}
+  h+=`<div><button class="ghost" data-act="tothread" data-q="${q.id}">Show in thread</button></div></div></div>`;return h}
+function boardHTML(){const nq=S.qs.filter(q=>q.bs&&q.kind!=='outcomes'&&!q.parent);const ans=nq.filter(q=>q.st==='answered').length;
+  return `<section class="panel"><header><h2>Discussion</h2><span class="muted" style="font-size:12px">${S.agenda.length?ans+' of '+S.agenda.length+' answered':''}</span><span style="flex:1"></span><span class="seg" role="group" aria-label="Discussion view"><button class="${UI.bsMode!=='tree'?'on':''}" data-act="bsmode" data-m="thread" aria-pressed="${UI.bsMode!=='tree'}">Thread</button><button class="${UI.bsMode==='tree'?'on':''}" data-act="bsmode" data-m="tree" aria-pressed="${UI.bsMode==='tree'}">Tree</button></span></header><div class="pb">${discussion()}</div></section>
+  <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><section class="panel"><header><h2>Decisions</h2><span class="muted" style="font-size:12px">${S.dec.length}</span></header><div class="pb">${decCards()}</div></section>
+  <section class="panel"><header><h2>Outcomes</h2><span class="muted" style="font-size:12px">${S.out.filter(o=>o.st!=='dropped').length}</span><span style="flex:1"></span><span class="faint" style="font-size:11px">Become PRD, spec and plan items</span></header><div class="pb">${outCards()}</div></section></div>`}
+function needsHTML(){const open=S.qs.filter(q=>q.st==='open');if(!open.length)return '';
+  return `<section class="needs" aria-label="Needs you"><header><span class="pulse" aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:var(--warn)"></span>Needs you</header><div class="pb" style="display:flex;flex-direction:column;gap:10px">${open.map(q=>q.bs?
+    `<div class="row" style="flex-wrap:wrap"><span>Brainstorm is waiting on ${q.n?'question '+q.n:'the outcomes'}.</span><button data-act="gobs" data-q="${q.id}">Open discussion</button></div>`:
+    `<div class="q open" id="q-${q.id}"><div class="row" style="flex-wrap:wrap"><span class="chip warn">${q.from==='main'?'Agent · paused':esc(whoName(q.from))+' · waiting, main agent continues'}</span><span class="faint mono" style="font-size:11px">${tm(q.t)}</span></div><div style="font-weight:500">${esc(q.text)}</div>${qForm(q)}</div>`).join('')}</div></section>`}
+const RST={pending:['To review',''],approved:['Approved','ok'],commented:['Comment sent','warn'],updated:['Updated','info']};
+function rvW(){if(!S.rv.length)return '<div class="empty">No diffs yet. Each edited file lands here for review.</div>';
+  const n=S.rv.filter(r=>r.st==='pending'||r.st==='updated').length;
+  return `<div class="muted" style="margin-bottom:8px">${n} of ${S.rv.length} files waiting for you</div>`+S.rv.map((r,i)=>{const [sn,sc]=RST[r.st];const op=UI.rvOpen===i;
+   return `<div class="rv"><button class="rvh" data-act="rvopen" data-i="${i}" aria-expanded="${op}"><span class="mono ell" style="flex:1">${esc(r.f)}</span>${r.who!=='main'?`<span class="chip sub">${esc(whoName(r.who))}</span>`:''}<span class="add">+${r.add}</span><span class="del">−${r.del}</span><span class="chip ${sc}">${sn}</span></button>${op?`<div class="diff">${(DIFFS[r.f]||['+describe("session refresh", () => {','+  it("rotates before checking expiry", async () => {']).map(l=>`<div class="${l[0]==='+'?'p':'m'}">${esc(l)}</div>`).join('')}<div class="faint">…</div></div>
+   <div style="padding:8px;display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line)"><textarea id="d-rv${i}" data-draft="rv${i}" rows="2" placeholder="Use the existing logger here instead of console.warn">${esc(UI.drafts['rv'+i]||'')}</textarea>${UI.errs['rv'+i]?`<div class="err">${UI.errs['rv'+i]}</div>`:''}<div class="row"><button class="pri" data-act="rvok" data-i="${i}">Approve</button><button data-act="rvcm" data-i="${i}">Send comment to agent</button></div></div>`:''}</div>`}).join('')}
+function testsW(){if(!S.tests.length)return '<div class="empty">No test runs yet.</div>';const l=S.tests[S.tests.length-1],tt=l.pass+l.fail;
+  return `<div class="row"><span style="font-size:22px;font-weight:600;font-variant-numeric:tabular-nums">${l.pass}/${tt}</span><span class="chip ${l.fail?'bad':'ok'}">${l.fail?l.fail+' failing':'All passing'}</span><span class="faint mono" style="margin-left:auto;font-size:11px">run ${S.tests.length} · ${tm(l.t)}</span></div>
+  <div class="tbar"><i style="width:${l.pass/tt*100}%;background:var(--ok)"></i><i style="width:${l.fail/tt*100}%;background:var(--bad)"></i></div>
+  ${l.failed.map(f=>`<div class="log" style="color:var(--bad)">✕ ${esc(f)}</div>`).join('')}
+  <div class="lbl" style="margin:10px 0 4px">History</div>${S.tests.map((r,i)=>`<div class="row" style="font-size:12px"><span class="mono faint">${tm(r.t)}</span><span>Run ${i+1}</span><span class="chip ${r.fail?'bad':'ok'}">${r.pass} passed${r.fail?', '+r.fail+' failed':''}</span></div>`).join('')}`}
+function termW(){return S.term.length?`<div class="term">${S.term.map(c=>`<div><span class="c">${c.who!=='main'?esc(whoName(c.who))+' ':''}$ ${esc(c.cmd)}</span></div><div class="o">${esc(c.out)}</div>`).join('')}</div>`:'<div class="empty">No commands yet.</div>'}
+function notesW(){const pr=S.pr?`<div class="lbl" style="margin-bottom:4px">PR draft from the agent</div><div class="note" style="margin-bottom:10px"><b style="font-weight:600">Add OAuth login with Google and GitHub</b><ul style="margin:6px 0 0;padding-left:18px">${S.dec.map(d=>`<li>${esc(d.text)}</li>`).join('')}</ul><div class="muted" style="margin-top:6px">${S.rv.length} files changed · ${S.tests.length?S.tests[S.tests.length-1].pass+' tests passing':''}</div></div>`:'';
+  return pr+`<label class="lbl" for="notes">Your notes</label><textarea id="notes" data-notes="1" rows="5" style="margin-top:4px" placeholder="Ask about token storage in the security review">${esc(UI.notes)}</textarea>`}
+const BODY={diagram,activity:actW,plan:planW,subagents:subsW,questions:qsW,options:optsW,decisions:decW,outcomes:outW,review:rvW,tests:testsW,context:ctxHTML,terminal:termW,notes:notesW};
+function key(w){switch(w.k){
+  case 'diagram':return w.d+'|'+Object.keys(S.files).length+'|'+S.last+'|'+S.rv.length+'|'+S.tests.length+'|'+S.done;
+  case 'activity':return S.act.length+UI.actF;
+  case 'plan':return S.plan.map(p=>p.st).join()+'|'+UI.hl;
+  case 'outcomes':return S.out.map(o=>o.st).join()+'|'+UI.hl+'|'+S.bsDone;
+  case 'subagents':return S.subs.map(s=>s.st+s.log.length).join()+'|'+(S.subs.some(s=>s.st==='run')?Math.floor(S.t):'')+'|'+UI.subSel+'|'+S.qs.filter(q=>q.st==='open').length+'|'+UI.errs[S.qs.find(q=>q.st==='open'&&q.from!=='main')?.id||''];
+  case 'questions':return S.qs.map(q=>q.st).join()+'|'+JSON.stringify(UI.errs);
+  case 'options':return S.qs.filter(q=>q.kind==='options').map(q=>q.st).join();
+  case 'decisions':return S.dec.length+'|'+S.out.length+'|'+UI.hl;
+  case 'review':return S.rv.map(r=>r.st+r.add).join()+'|'+UI.rvOpen+'|'+JSON.stringify(UI.errs);
+  case 'tests':return S.tests.length;
+  case 'context':return S.ctx.length+'|'+UI.ctxSel;
+  case 'terminal':return S.term.length;
+  case 'notes':return String(!!S.pr)+S.dec.length;
+}}
+
+/* ---------- canvas ---------- */
+let gridKey='';const bodyKeys={};
+function curList(){return [...LAY.pins.map(w=>Object.assign(w,{pinned:1})),...LAY.L[UI.view]]}
+function renderGrid(force){
+  const list=curList();const gk=UI.view+'|'+list.map(w=>w.id+w.s+w.d+w.p+w.u).join();
+  if(force||gk!==gridKey){gridKey=gk;for(const k in bodyKeys)delete bodyKeys[k];
+    $('grid').innerHTML=list.map(w=>`<article class="w s${w.s}" data-wid="${w.id}"><div class="wh"><span class="kd" style="background:${kc(w.k)}"></span><span class="t">${WK[w.k].n}</span>${w.k==='diagram'?`<select data-dtype="${w.id}" aria-label="Diagram type" style="padding:1px 4px;font-size:11.5px">${DTYPES.map(([v,n])=>`<option value="${v}" ${w.d===v?'selected':''}>${n}</option>`).join('')}</select>`:''}${w.pinned?'<span class="pin">all phases</span>':''}<span class="sp"></span><span class="faint" style="font-size:11px">${w.u}</span><button class="ghost" data-act="wedit" data-id="${w.id}" aria-label="Edit widget">Edit</button><button class="ghost" data-act="wdel" data-id="${w.id}" aria-label="Remove widget">×</button></div><div class="wi" title="${esc(w.p)}">${esc(w.p)}</div><div class="wb ${w.k==='diagram'?'dg':''}" id="b-${w.id}"></div></article>`).join('')||'<div class="empty" style="grid-column:1/-1;padding:40px;text-align:center;border:1px dashed var(--line-2);border-radius:10px">This phase has no widgets. Drag one in from the palette.</div>'}
+  list.forEach(w=>{if(w.u==='When I ask'&&bodyKeys[w.id]&&!w._refresh)return;w._refresh=0;const k=key(w);if(bodyKeys[w.id]!==k){bodyKeys[w.id]=k;const el=$('b-'+w.id);if(el)el.innerHTML=BODY[w.k](w)}})}
+function render(force){renderTop();if(UI.ctxOpen){const ck=S.ctx.length+'|'+UI.ctxSel;if(force||$('ctxpanel').dataset.k!==ck){$('ctxpanel').dataset.k=ck;$('ctxpanel').innerHTML=ctxHTML()}}
+  const bd=$('board');if(UI.view===0){bd.className='board'+(UI.ws?' wsmode':'');const bk=UI.ws+'|'+S.evid.map(e=>e.st+(e.pinned?1:0)).join('')+'|'+S.qs.map(q=>(q.rounds||[]).length).join('')+'|'+(S.evid.some(e=>e.st==='running')?S.subs.map(s=>s.log.length).join():'')+'|'+(UI.ws?Math.floor(S.t/3):'')+'|'+S.qs.map(q=>q.id+q.st).join()+'|'+S.dec.length+'|'+S.out.map(o=>o.st).join()+'|'+UI.hl+'|'+JSON.stringify(UI.errs)+'|'+S.agenda.length+'|'+S.bsDone+'|'+UI.bsMode+UI.tsel+UI.tRuled+S.qs.map(q=>(q.opts||[]).map(o=>o.unblocked?1:0).join('')).join();if(force||bd.dataset.k!==bk){bd.dataset.k=bk;bd.innerHTML=boardHTML()}}else{bd.className='';bd.innerHTML='';bd.dataset.k=''}
+  const nd=$('needs');if(UI.view!==0){const nk=S.qs.filter(q=>q.st==='open').map(q=>q.id).join()+'|'+JSON.stringify(UI.errs);if(force||nd.dataset.k!==nk){nd.dataset.k=nk;nd.innerHTML=needsHTML()}}else{nd.innerHTML='';nd.dataset.k=''}
+  renderGrid(force)}
+
+/* ---------- palette & dialog ---------- */
+$('pal').insertAdjacentHTML('beforeend',Object.entries(WK).map(([k,v])=>`<button class="pi" draggable="true" data-act="add" data-k="${k}"><b><span class="kd" style="background:var(${v.c})"></span>${v.n}</b><span>${v.d}</span></button>`).join(''));
+let dlgCtx=null;
+function openDlg(k,id){const w=id?[...LAY.pins,...LAY.L.flat()].find(x=>x.id===id):null;k=w?w.k:k;dlgCtx={k,id};
+  const pinned=w?LAY.pins.includes(w):false;
+  $('dlg').innerHTML=`<form class="dlg" id="dlgf" role="dialog" aria-modal="true" aria-labelledby="dlgt"><h2 id="dlgt">${w?'Edit':'Add'} ${WK[k].n.toLowerCase()}</h2>${w?'':`<div class="faint" style="font-size:12px;margin-top:-6px">Goes into the ${PH[UI.view].n} layout</div>`}
+   ${k==='diagram'?`<label for="f-d">Diagram type<select id="f-d">${DTYPES.map(([v,n])=>`<option value="${v}" ${w&&w.d===v?'selected':''}>${n}</option>`).join('')}</select></label>`:''}
+   <label for="f-p">Instruction for the agent<textarea id="f-p" rows="3">${esc(w?w.p:(k==='diagram'?'Use Architecture map to show ':WK[k].def))}</textarea></label><div class="err" id="f-err" hidden>Write an instruction first.</div>
+   <div class="two"><label for="f-u">Updates<select id="f-u">${['Live','On each step','When I ask'].map(v=>`<option ${w&&w.u===v?'selected':''}>${v}</option>`).join('')}</select></label>
+   <label for="f-s">Size<select id="f-s">${[[1,'Small'],[2,'Wide'],[3,'Full width']].map(([v,n])=>`<option value="${v}" ${(w?w.s:(k==='diagram'?2:1))==v?'selected':''}>${n}</option>`).join('')}</select></label></div>
+   <label style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="f-pin" ${pinned?'checked':''}> Show in all phases</label>
+   <div class="row" style="justify-content:flex-end"><button type="button" data-act="dlgx">Cancel</button><button type="submit" class="pri">${w?'Save':'Add widget'}</button></div></form>`;
+  $('dlg').hidden=false;const fd=$('f-d');if(fd)fd.onchange=()=>{const p=$('f-p'),n=DTYPES.find(x=>x[0]===fd.value)[1];p.value=/^Use .+? to show /.test(p.value)?p.value.replace(/^Use .+? to show /,'Use '+n+' to show '):'Use '+n+' to show '+p.value};
+  $('f-p').oninput=()=>$('f-err').hidden=true;$('f-p').focus();
+  $('dlgf').onsubmit=e=>{e.preventDefault();const p=$('f-p').value.trim();if(!p||/to show\s*$/.test(p)){$('f-err').hidden=false;return}
+    const o={k,s:+$('f-s').value,p,u:$('f-u').value,d:fd?fd.value:'arch'};const pin=$('f-pin').checked;
+    let ww;if(w){[LAY.pins,...LAY.L].forEach(l=>{const i=l.indexOf(w);if(i>=0)l.splice(i,1)});ww=Object.assign(w,o);delete ww.pinned}else ww=Object.assign(W(k,o.s),o);
+    (pin?LAY.pins:LAY.L[UI.view]).push(ww);closeDlg();render()}}
+function closeDlg(){$('dlg').hidden=true;$('dlg').innerHTML=''}
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden)closeDlg()});
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i,q=b.dataset.q;
+  switch(a){
+   case 'view':UI.view=i;UI.follow=i===S.phase;break;
+   case 'ctxsel':UI.ctxSel=UI.ctxSel===i?null:i;break;
+   case 'actf':UI.actF=b.dataset.f;break;
+   case 'subsel':UI.subSel=b.dataset.id;break;
+   case 'pick':answer(q,b.dataset.v);return;
+   case 'quick':answer(q,b.dataset.v);return;
+   case 'approve':answer(q,'approve');return;
+   case 'changes':case 'send':{const v=(UI.drafts[q]||'').trim();if(!v){UI.errs[q]=a==='send'?'Write an answer or pick a quick reply.':'Describe the change you want.';render();return}delete UI.errs[q];delete UI.drafts[q];answer(q,a==='send'?v:'changes',v);return}
+   case 'rvopen':UI.rvOpen=UI.rvOpen===i?null:i;break;
+   case 'rvok':S.rv[i].st='approved';act('you','answer','Approved '+S.rv[i].f);UI.rvOpen=null;break;
+   case 'rvcm':{const v=(UI.drafts['rv'+i]||'').trim();if(!v){UI.errs['rv'+i]='Write a comment first.';break}delete UI.errs['rv'+i];delete UI.drafts['rv'+i];const r=S.rv[i];r.st='commented';r.cm=v;act('you','answer','Comment on '+r.f+': '+v);addCtx('you','Review comment',40,'f',v);
+     later(4,()=>{act('main','say','Applying your comment on '+r.f);ed(r.f,250,3,2)});if(!S.playing&&!S.gate&&S.t>=END){/* allow a short tail */S.playing=true}UI.rvOpen=null;break}
+   case 'wedit':openDlg(null,b.dataset.id);return;
+   case 'wdel':{const id=b.dataset.id;[LAY.pins,...LAY.L].forEach(l=>{const j=l.findIndex(w=>w.id===id);if(j>=0)l.splice(j,1)});break}
+   case 'add':openDlg(b.dataset.k);return;
+   case 'dlgx':closeDlg();return;
+   case 'gotoq':case 'gobs':{const oq=q?S.qs.find(x=>x.id===q):(S.qs.find(x=>x.st==='open'&&x.from==='main')||S.qs.find(x=>x.st==='open'));if(!oq)break;
+     if(oq.bs){UI.view=0;UI.ws=oq.parent||(oq.heavy?oq.id:null)}else if(UI.view===0){UI.view=S.phase||1}UI.follow=UI.view===S.phase;render(true);const el=document.getElementById('q-'+oq.id)||document.querySelector(`[data-ref="${oq.id}"]:not(button)`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
+   case 'openws':UI.ws=q;UI.view=0;UI.follow=S.phase===0;render(true);{const el=$('board');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}return;
+   case 'closews':UI.ws=null;break;
+   case 'pin':{const e=S.evid.find(x=>x.id===b.dataset.id);if(e)e.pinned=!e.pinned;break}
+   case 'hl':{const r=b.dataset.ref;if(r[0]==='E'){const e=S.evid.find(x=>x.id===r);if(e){UI.ws=e.q;UI.view=0}}UI.hl=UI.hl===r?null:r;render();if(!UI.hl)return;let el=document.querySelector(`[data-ref="${r}"]:not(button)`);
+     if(!el&&UI.view===0&&UI.ws&&r[0]!=='E'){UI.ws=null;render(true);el=document.querySelector(`[data-ref="${r}"]:not(button)`)}
+     if(!el&&UI.view!==0){UI.view=0;UI.follow=S.phase===0;render(true);el=document.querySelector(`[data-ref="${r}"]:not(button)`)}
+     if(el&&!b.closest(`[data-ref="${r}"]`))el.scrollIntoView({behavior:'smooth',block:'center'});return}
+   case 'bsmode':UI.bsMode=b.dataset.m;break;
+   case 'tsel':UI.tsel=UI.tsel===b.dataset.id?null:b.dataset.id;break;
+   case 'unblock':{const [qid,k]=b.dataset.id.split(':');const o=S.qs.find(x=>x.id===qid).opts.find(x=>x.k===k);o.unblocked=true;act('main','say','Blocker resolved for "'+o.t+'". Branch reopened.');break}
+   case 'tothread':{UI.bsMode='thread';UI.hl=q;render(true);const el=document.getElementById('q-'+q);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
+   case 'odrop':{const o=S.out.find(x=>x.id===b.dataset.id);if(o&&!S.bsDone)o.st=o.st==='dropped'?'proposed':'dropped';break}
+   case 'acceptout':answer('qO','accept');return;
+  }
+  render()});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.draft){UI.drafts[t.dataset.draft]=t.value;if(UI.errs[t.dataset.draft]){delete UI.errs[t.dataset.draft];const n=t.parentElement.querySelector('.err');if(n)n.remove()}}
+  if(t.dataset.notes){UI.notes=t.value;try{localStorage.setItem('lookout.notes',t.value)}catch(_){}}});
+document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('g[data-act]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='truled'){UI.tRuled=t.checked;render();return}if(t.dataset.dtype){const w=curList().find(x=>x.id===t.dataset.dtype);w.d=t.value;const n=DTYPES.find(x=>x[0]===t.value)[1];w.p=/^Use .+? to show /.test(w.p)?w.p.replace(/^Use .+? to show /,'Use '+n+' to show '):w.p;render()}});
+$('ctxmini').onclick=()=>{UI.ctxOpen=!UI.ctxOpen;$('ctxpanel').hidden=!UI.ctxOpen;$('ctxpanel').dataset.k='';render()};
+$('play').onclick=()=>{if(S.t>=END&&!dyn.length){init();S.playing=true;render(true);return}S.playing=!S.playing;render()};
+$('restart').onclick=()=>{init();UI.follow=true;UI.view=0;render(true)};
+$('speed').onchange=e=>{S.speed=+e.target.value};
+$('follow').onchange=e=>{UI.follow=e.target.checked;if(UI.follow)UI.view=S.phase;render()};
+$('resetlayout').onclick=()=>{LAY=presets();render(true)};
+document.addEventListener('dragstart',e=>{const p=e.target.closest&&e.target.closest('.pi');if(p)e.dataTransfer.setData('text/plain',p.dataset.k)});
+const grid=$('grid');grid.addEventListener('dragover',e=>{e.preventDefault();grid.classList.add('drop')});grid.addEventListener('dragleave',e=>{if(!grid.contains(e.relatedTarget))grid.classList.remove('drop')});
+grid.addEventListener('drop',e=>{e.preventDefault();grid.classList.remove('drop');const k=e.dataTransfer.getData('text/plain');if(WK[k])openDlg(k)});
+
+init();
+/* open on a realistic working state: fast-forward to mid-implementation, then let the viewer press Play */
+const FF={q1:'A',q2a:'About 40 per second around 9am',q2:'A',q3:'B',q4:'Keep both',qO:'accept',qP:'approve'};
+S.playing=true;let guard=0;while(S.t<96&&!S.done&&guard++<5000){step();if(S.gate){if(S.gate==='q2')S.evid.filter(e=>e.q==='q2'&&(e.type==='research'||e.type==='doc')).forEach(e=>e.pinned=true);answer(S.gate,FF[S.gate])}}
+S.playing=false;UI.view=0;UI.follow=false;UI.ws=null;render(true);
+setInterval(()=>{if(S.playing&&!S.gate){step();render()}},250);
+})();
+</script>
+
+</body>
+</html>

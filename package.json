@@ -1,0 +1,12 @@
+{
+  "name": "lookout",
+  "private": true,
+  "description": "Companion UI for working with coding agents. Clickable prototype.",
+  "scripts": {
+    "check": "node tools/check.js",
+    "serve": "npx serve prototype"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}
