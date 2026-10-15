@@ -25,6 +25,7 @@ Claude Code ──hooks (type: "http")──▶ Lookout local server ──WebSo
 | Docs section | `attach_evidence` for diagrams, comparisons and research; `PostToolUse` on `Write`/`Edit` of `PRD.md`, `spec.md`, `plan.md`; `SubagentStart`/`SubagentStop` for sub-agent reports ("Writing…" until it stops, then `last_assistant_message`) |
 | Visual section | Screens the agent pushes to the superpowers visual companion (HTML files in its `screen_dir`, URL in `state_dir/server-info`). Plugin-only, not part of the base harness: hide the section when there's no `server-info`. |
 | Worktree, branch, commit per agent | `cwd` in each hook payload (a sub-agent in its own worktree reports that path); branch and HEAD from `git -C <cwd> rev-parse --abbrev-ref HEAD` / `--short HEAD`; uncommitted count from `git status --porcelain`. |
+| Agent families and ↔ links | Parent from `SubagentStart` (the spawning agent's `agent_id`); ↔ links from `SendMessage` tool calls whose recipient is another agent's ListAgents name, counted per pair. |
 | Sub-agent lanes | `SubagentStart` opens a lane; tool events with that `agent_id` feed it; `SubagentStop` closes it, and its `last_assistant_message` is the returned summary |
 | Worktree isolation | `WorktreeCreate` / `WorktreeRemove` |
 | Plan board tasks | `TaskCreated` / `TaskCompleted` (when the agent uses its task tools) |

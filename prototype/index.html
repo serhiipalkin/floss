@@ -337,7 +337,24 @@ table.mini th{color:var(--faint);font-weight:500}
 
 /* flow mode: the main agent and each sub-agent as a box, laid out like the board's other panels */
 .lu{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+.fpc{cursor:pointer}
+@media (max-width:720px){.fsubs{grid-template-columns:minmax(0,1fr)!important}.fcolsw{display:none!important}}
+.fsubs{display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px;margin:0 14px 14px;padding-top:12px;border-top:1px dashed var(--line-2)}
+.fmini{border-radius:9px;background:var(--surface-2)}
+.fmini .fhead{padding:8px 10px;gap:8px;background:transparent;border-bottom:0}
+.fmini .fav{width:24px;height:24px;border-radius:6px} .fmini .fhead b{font-size:12.5px} .fmini .fhead small{font-size:11px}
+.fmini .fsum{padding:0 10px 8px;font-size:12px;-webkit-line-clamp:2}
+.fmini .ffoot{padding:6px 8px 6px 10px;font-size:11.5px;gap:6px} .fmini .ffoot .ell{flex:1;min-width:0}
+.fcon{padding:2px 6px;display:inline-flex}
+.fchips{display:flex;flex-wrap:wrap;gap:4px;padding:0 10px 8px}
+.fpc > .fchips{padding:0 16px 10px}
+.flk,.fgk{display:inline-flex;align-items:center;gap:5px;font-size:11px;border-radius:999px;padding:1px 8px;background:var(--surface);max-width:100%}
+.flk{border:1px dashed var(--accent);color:var(--accent)} .fgk{border:1px solid var(--line-2);color:var(--fg)}
+.fgk{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fst{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;background:var(--ok)} .fst.run{background:var(--accent)} .fst.wait{background:var(--warn)}
+#board [data-rel]{transition:opacity .15s,box-shadow .15s}
+.fdim{opacity:.35} .frel{box-shadow:0 0 0 2px var(--accent)!important} .fme{box-shadow:0 0 0 2px var(--fg)!important}
+.fflash{animation:fflash .9s} @keyframes fflash{30%{box-shadow:0 0 0 3px var(--warn)}}
 .fbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;cursor:pointer}
 .fbox:hover{border-color:var(--muted)} .fbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .fsum{padding:12px 16px;font-size:12.5px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1}
@@ -480,7 +497,7 @@ function presets(){return {
     [W('review',2),W('decisions',1),W('diagram',1,{d:'impact',p:'Use Change impact to show what the diff can break',u:'When I ask'}),W('context',2)],
     [W('notes',2,{p:'Draft the PR description from the decision log'}),W('decisions',1)]
   ]};}
-const UI={view:0,sb:new Set(['docs','dec','out']),seen:{},follow:true,ctxOpen:false,ctxSel:null,subSel:null,actF:'all',rvOpen:null,drafts:{},notes:'',errs:{},hl:null,bsMode:'tree',tRuled:true,tsel:null,fmodel:{},chats:['main'],chatFocus:0,chatCols:2,nsel:{model:'Sonnet',effort:'medium'}};
+const UI={view:0,sb:new Set(['docs','dec','out']),seen:{},follow:true,ctxOpen:false,ctxSel:null,subSel:null,actF:'all',rvOpen:null,drafts:{},notes:'',errs:{},hl:null,bsMode:'tree',tRuled:true,tsel:null,fmodel:{},chats:['main'],chatFocus:0,chatCols:2,fcols:4,nsel:{model:'Sonnet',effort:'medium'}};
 try{UI.notes=localStorage.getItem('lookout.notes')||''}catch(e){}
 try{const v=JSON.parse(localStorage.getItem('lookout.sidebar'));if(Array.isArray(v))UI.sb=new Set(v)}catch(e){}
 let LAY=presets();
@@ -488,7 +505,7 @@ let LAY=presets();
 /* ---------- replay engine ---------- */
 let S, ptr, dyn, ANS, Q2OPTS;
 function init(){
-  S={t:0,phase:0,playing:false,speed:+document.getElementById('speed').value,gate:null,act:[],files:{},ctx:[],subs:[],plan:[],dec:[],qs:[],rv:[],tests:[],term:[],pr:null,last:null,done:false,agenda:[],out:[],bsDone:false,evid:[],docs:[],vis:[]};UI.seen={};UI.hl=null;UI.ws=null;UI.tsel=null;UI.doc=null;UI.chats=['main'];UI.chatFocus=0;
+  S={t:0,phase:0,playing:false,speed:+document.getElementById('speed').value,gate:null,act:[],files:{},ctx:[],subs:[],plan:[],dec:[],qs:[],rv:[],tests:[],term:[],pr:null,last:null,done:false,agenda:[],out:[],bsDone:false,evid:[],docs:[],vis:[],links:[]};UI.seen={};UI.hl=null;UI.ws=null;UI.tsel=null;UI.doc=null;UI.chats=['main'];UI.chatFocus=0;
   ptr=0;dyn=[];ANS={};
   [['sys','System prompt',4200,'h','Core instructions. Always loaded first.'],['sys','Environment info',280,'h','Working directory, OS, git status.'],
    ['md','MEMORY.md',680,'h','Notes the agent kept from earlier sessions.'],['md','~/.claude/CLAUDE.md',320,'h','Your global preferences.'],
@@ -632,6 +649,7 @@ const RAW2=[
  [62,()=>{ed('auth/config.ts',300,42,0);planSet(0,'done');planSet(1,'run')}],
  [68,()=>{ed('auth/pkce.ts',350,58,0);planSet(1,'done');planSet(2,'run')}],
  [72,()=>spawn('s3','Plan','Plan the Account table migration','Opus')],
+ [74,()=>S.links.push({from:'s3',to:'s1',n:2})],
  [75,()=>rd('routes/index.ts',900)],
  [78,()=>st('s3','read','Read db/schema.sql',1600,'db/schema.sql')],
  [82,()=>ed('routes/callback.ts',500,96,3)],
@@ -928,17 +946,28 @@ function mainConv(){let h='',ts=[];const flush=()=>{if(ts.length)h+=toolCard(ts)
     else if(a.kind==='spawn'){const s=S.subs.find(x=>'Spawned '+x.type+': '+x.task===a.text);h+=`<button class="fspawn" data-act="fgo" data-id="${s?s.id:''}">${I('branch')}<span>${esc(a.text.replace(/^Spawned/,'Started'))}</span>${s?`<span class="mono" style="margin-left:auto;font-size:11px">${aid(s.id)}</span>`:''}</button>`}
     else if(a.kind==='phase'||a.kind==='decision')h+=`<div class="fsys">${esc(a.text)}</div>`});
   flush();return h}
-function mainBox(){const n=S.subs.filter(s=>!s.parent).length;
-  return `<article class="fbox${UI.chats.includes('main')?' sel':''}" data-box="main" data-act="chat" data-id="main" tabindex="0" aria-label="Main agent. Open in chat"><div class="fhead"><button class="fav" data-act="git" data-id="main" aria-label="Worktree, branch and commit for the main agent" title="Worktree, branch and commit">${I('terminal')}</button><span style="flex:1;min-width:0"><b class="ell">Add OAuth login</b><small>Main agent · feature/oauth-login</small></span></div>
-   <div class="fsum">${esc(threadInfo('main').last)}</div><div class="ffoot">${I('branch')}${n} connected agent${n===1?'':'s'}<button class="pri2" data-act="fconnect" data-id="main">${I('plus')}Connect another agent</button></div></article>`}
+/* flow mode: a top-level agent is a card that holds its sub-agents as mini cards; deeper agents are chips in their sub-agent, and agents that messaged each other by name get link chips */
+const kidsOf=id=>S.subs.filter(s=>(s.parent||'main')===id);
+const descOf=id=>kidsOf(id).flatMap(k=>[k,...descOf(k.id)]);
+const fst=st=>`<span class="fst ${st}" title="${st==='run'?'Working':st==='wait'?'Waiting for you':'Idle'}"></span>`;
+const flinks=id=>S.links.filter(l=>l.from===id||l.to===id).map(l=>{const o=l.from===id?l.to:l.from,os=sub(o);return `<button class="flk" data-act="fjump" data-id="${o}" title="${l.from===id?'Sent':'Received'} ${l.n} message${l.n>1?'s':''} by name">↔ ${esc(os?aname(os):'main')} · ${l.n}</button>`}).join('');
+function relOf(id){const r=new Set(),s=sub(id);if(s)r.add(s.parent||'main');kidsOf(id).forEach(k=>r.add(k.id));S.links.forEach(l=>{if(l.from===id)r.add(l.to);if(l.to===id)r.add(l.from)});return r}
+function mainBox(){const n=kidsOf('main').length,lk=flinks('main');
+  return `<article class="fbox fpc${UI.chats.includes('main')?' sel':''}" data-box="main" data-rel="main" data-act="chat" data-id="main" tabindex="0" aria-label="Main agent. Open in chat"><div class="fhead"><button class="fav" data-act="git" data-id="main" aria-label="Worktree, branch and commit for the main agent" title="Worktree, branch and commit">${I('terminal')}</button><span style="flex:1;min-width:0"><b class="ell">Add OAuth login</b><small>Main agent · feature/oauth-login</small></span>${fst(S.done?'done':'run')}</div>
+   <div class="fsum">${esc(threadInfo('main').last)}</div>${lk?`<div class="fchips">${lk}</div>`:''}
+   <div class="fsubs" style="--n:${UI.fcols}">${kidsOf('main').map(subBox).join('')||'<div class="empty">Sub-agents the main agent starts show up here.</div>'}</div>
+   <div class="ffoot">${I('branch')}${n} sub-agent${n===1?'':'s'}<button class="pri2" data-act="fconnect" data-id="main">${I('plus')}Connect another agent</button></div></article>`}
 function subConv(s){const run=s.st==='run',wait=s.st==='wait';const par=s.parent&&sub(s.parent);const logs=s.log.filter(l=>l.kind!=='stop');
   return `<div class="fctx">${I('link')}<span>${par?'Result from':'Task prompt from'} <b>${esc(par?par.task:'Add OAuth login')}</b></span></div><p style="margin:0">${esc(s.task)}.</p>
    ${logs.length?toolCard(logs,run):''}${s.st==='done'?fmsg('Returned to '+(par?par.type:'the main agent'),s.sum,s.e):''}
    ${wait?`<div class="note warn">Waiting for you: ${esc(s.q||'')} <button data-act="gotoq">Answer</button></div>`:''}${(s.fu||[]).map(m=>fmsg(m.who==='you'?'You':s.type,m.text,m.t)).join('')}`}
-function subBox(s){const run=s.st==='run',wait=s.st==='wait';
-  return `<article class="fbox${UI.chats.includes(s.id)?' sel':''}" data-box="${s.id}" data-act="chat" data-id="${s.id}" tabindex="0" aria-label="${esc(s.type)} sub-agent: ${esc(s.task)}. Open in chat"><div class="fhead"><button class="fav" data-act="git" data-id="${s.id}" aria-label="Worktree, branch and commit for ${esc(aname(s))}" title="Worktree, branch and commit">${I('branch')}</button><span style="min-width:0;flex:1"><b class="ell">${esc(s.task)}</b><small class="ell" style="display:block">Sub-agent · ${esc(s.type)} · ${esc(s.model)}${s.effort?' · '+esc(s.effort):''}${s.iso?' · own worktree':''}</small></span><button class="fid" data-act="agent" data-id="${s.id}" aria-label="Agent details for ${esc(aname(s))}">${I('info')}${aid(s.id)}</button></div>
-   <div class="fsum">${esc(threadInfo(s.id).last)}</div><div class="ffoot">${run?'<span class="spin" aria-hidden="true"></span>Working':wait?'Needs your answer':'Ready for a follow-up'}<button class="pri2" data-act="fconnect" data-id="${s.id}">${I('plus')}Connect agent</button></div></article>`}
-function flowHTML(){return `<div class="fgrid">${mainBox()}${S.subs.map(subBox).join('')}</div>`}
+function subBox(s){const d=descOf(s.id),lk=flinks(s.id);
+  return `<article class="fbox fmini${UI.chats.includes(s.id)?' sel':''}" data-box="${s.id}" data-rel="${s.id}" data-act="chat" data-id="${s.id}" tabindex="0" aria-label="${esc(s.type)} sub-agent: ${esc(s.task)}. Open in chat"><div class="fhead"><button class="fav" data-act="git" data-id="${s.id}" aria-label="Worktree, branch and commit for ${esc(aname(s))}" title="Worktree, branch and commit">${I('branch')}</button><span style="min-width:0;flex:1"><b class="ell">${esc(s.task)}</b><small class="ell" style="display:block">${esc(s.type)} · ${esc(s.model)}${s.effort?' · '+esc(s.effort):''}${s.iso?' · own worktree':''}</small></span>${fst(s.st)}</div>
+   <div class="fsum">${esc(threadInfo(s.id).last)}</div>
+   ${d.length||lk?`<div class="fchips">${d.map(k=>`<button class="fgk" data-act="chat" data-id="${k.id}" data-rel="${k.id}" title="Sub-agent of ${esc(sub(k.parent).task)}">${fst(k.st)}${k.parent!==s.id?'↳ ':''}${esc(k.task)}</button>`).join('')}${lk}</div>`:''}
+   <div class="ffoot"><button class="fid" data-act="agent" data-id="${s.id}" aria-label="Agent details for ${esc(aname(s))}">${I('info')}${aid(s.id)}</button><span class="ell">${s.st==='run'?'Working':s.st==='wait'?'Needs your answer':'Ready for a follow-up'}</span><button class="ghost fcon" data-act="fconnect" data-id="${s.id}" aria-label="Connect an agent to ${esc(s.task)}" title="Connect an agent">${I('plus')}</button></div></article>`}
+function flowHTML(){return mainBox()}
+function flowJump(id){const el=document.querySelector(`#board [data-rel="${id}"]`);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.remove('fflash');void el.offsetWidth;el.classList.add('fflash')}
 /* chat: every agent conversation is a thread; clicking its box in Discussion opens it in one of up to two chat columns */
 const threads=()=>['main',...S.subs.map(s=>s.id)];
 function threadInfo(id){if(id==='main'){const l=S.act.filter(a=>a.who==='main'&&a.kind==='say').pop();return {ic:'terminal',t:'Add OAuth login',sub:'Main agent',st:S.done?'Done':S.gate?'Waiting for you':'Working',last:l?l.text:'Starting'}}
@@ -1032,7 +1061,7 @@ function openGit(id,at){const g=gitInfo(id),s=id==='main'?null:sub(id);const row
    <div><dl>${row('Worktree',`<span class="mono">${esc(g.wt)}</span>`)}${row('Branch',`<span class="mono">${esc(g.branch)}</span>`)}${row('Commit',`<span class="mono">${g.head}</span>`)}${row('Uncommitted',g.ch?g.ch+' file'+(g.ch>1?'s':''):'None')}
    ${row('Isolation',g.iso?'Own worktree; merged back when it finishes':g.shared?'Shares the main agent’s worktree':'Main worktree')}</dl></div></div>`)}
 /* agent details: name, ref and status as the harness's agent list reports them; SendMessage addresses the agent by name */
-const aname=s=>s.task.toLowerCase().replace(/[^a-z0-9 ]/g,'').split(/\s+/).filter(w=>w.length>2).slice(0,2).join('-')||s.id;
+const aname=s=>s.task.toLowerCase().replace(/[^a-z0-9 ]/g,'').split(/\s+/).filter(w=>w.length>2&&!['the','and','for','with','how'].includes(w)).slice(0,2).join('-')||s.id;
 function openAgent(id,at){const s=sub(id);if(!s)return;const par=s.parent&&sub(s.parent);const n=aname(s),r=aid(s.id);
   const stt=s.st==='run'?['info','Working']:s.st==='wait'?['warn','Waiting for your answer']:['ok','Idle · ready for a follow-up'];
   const row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
@@ -1081,7 +1110,7 @@ function stageHTML(d,an){const [kn,kc2]=DKIND[d.kind];const sibs=S.docs.filter(x
    <div class="doc">${docBody(d)}</div>${ev}</div></section>`}
 function boardHTML(){const nq=S.qs.filter(q=>q.bs&&q.kind!=='outcomes'&&!q.parent);const ans=nq.filter(q=>q.st==='answered').length;
   const cur=UI.doc&&S.docs.find(d=>d.id===UI.doc);const an=UI.anim;UI.anim=0;
-  return `${cur?stageHTML(cur,an):`<section class="panel stage${an?' enter':''}"><header><h2>Discussion</h2><span class="muted" style="font-size:12px">${UI.bsMode==='flow'&&!UI.ws?(S.subs.length+1)+' box'+(S.subs.length?'es':'')+' · '+S.subs.length+' connection'+(S.subs.length===1?'':'s'):S.agenda.length?ans+' of '+S.agenda.length+' answered':''}</span><span style="flex:1"></span><span class="seg" role="group" aria-label="Discussion view">${[['thread','Thread'],['tree','Tree'],['flow','Flow']].map(([m,n])=>`<button class="${UI.bsMode===m?'on':''}" data-act="bsmode" data-m="${m}" aria-pressed="${UI.bsMode===m}">${n}</button>`).join('')}</span></header><div class="pb">${discussion()}</div></section>`}`}
+  return `${cur?stageHTML(cur,an):`<section class="panel stage${an?' enter':''}"><header><h2>Discussion</h2><span class="muted" style="font-size:12px">${UI.bsMode==='flow'&&!UI.ws?(S.subs.length+1)+' box'+(S.subs.length?'es':'')+' · '+S.subs.length+' connection'+(S.subs.length===1?'':'s'):S.agenda.length?ans+' of '+S.agenda.length+' answered':''}</span><span style="flex:1"></span>${UI.bsMode==='flow'&&!UI.ws?`<span class="faint fcolsw" style="font-size:11.5px">Per row</span><span class="seg fcolsw" role="group" aria-label="Sub-agents per row">${[2,3,4,5,6].map(c=>`<button class="${UI.fcols===c?'on':''}" data-act="fcols" data-n="${c}" aria-pressed="${UI.fcols===c}">${c}</button>`).join('')}</span>`:''}<span class="seg" role="group" aria-label="Discussion view">${[['thread','Thread'],['tree','Tree'],['flow','Flow']].map(([m,n])=>`<button class="${UI.bsMode===m?'on':''}" data-act="bsmode" data-m="${m}" aria-pressed="${UI.bsMode===m}">${n}</button>`).join('')}</span></header><div class="pb">${discussion()}</div></section>`}`}
 function needsHTML(){const open=S.qs.filter(q=>q.st==='open');if(!open.length)return '';
   return `<section class="needs" aria-label="Needs you"><header><span class="pulse" aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:var(--warn)"></span>Needs you</header><div class="pb" style="display:flex;flex-direction:column;gap:10px">${open.map(q=>q.bs?
     `<div class="row" style="flex-wrap:wrap"><span>Brainstorm is waiting on ${q.n?'question '+q.n:'the outcomes'}.</span><button data-act="gobs" data-q="${q.id}">Open discussion</button></div>`:
@@ -1132,7 +1161,7 @@ function swapHTML(el,html){const ae=document.activeElement,dk=el.contains(ae)&&a
   el.querySelectorAll('[data-box]').forEach(b=>{const c=b.querySelector('.fconv');if(c&&!(cs[b.dataset.box]>40))c.scrollTop=c.scrollHeight});
   if(dk){const n=el.querySelector(`[data-draft="${dk}"]`);if(n){n.focus();try{n.setSelectionRange(cur,cur)}catch(_){}}}}
 function render(force){renderTop();document.querySelector('.main').classList.toggle('bs',UI.view===0);if(UI.ctxOpen){const ck=S.ctx.length+'|'+UI.ctxSel;if(force||$('ctxpanel').dataset.k!==ck){$('ctxpanel').dataset.k=ck;$('ctxpanel').innerHTML=ctxHTML()}}
-  const bd=$('board');if(UI.view===0){bd.className='board';const bk=UI.ws+'|'+S.evid.map(e=>e.st+(e.pinned?1:0)).join('')+'|'+S.qs.map(q=>(q.rounds||[]).length).join('')+'|'+(S.evid.some(e=>e.st==='running')?S.subs.map(s=>s.log.length).join():'')+'|'+(UI.ws?Math.floor(S.t/3):'')+'|'+S.qs.map(q=>q.id+q.st).join()+'|'+S.dec.length+'|'+S.out.map(o=>o.st).join()+'|'+UI.hl+'|'+JSON.stringify(UI.errs)+'|'+S.agenda.length+'|'+S.bsDone+'|'+UI.bsMode+UI.tsel+UI.tRuled+S.qs.map(q=>(q.opts||[]).map(o=>o.unblocked?1:0).join('')).join()+'|'+UI.doc+S.docs.map(d=>d.id+d.st).join()+(S.docs.some(d=>d.st==='gen')?S.subs.map(s=>s.log.length).join():'')+(UI.doc?S.plan.map(p=>p.st).join():'')+(UI.bsMode==='flow'?'|'+UI.chats.join()+S.act.length+S.subs.map(s=>s.st+s.log.length+(s.fu||[]).length+(s.parent||'')).join()+JSON.stringify(UI.errs):'');if(force||bd.dataset.k!==bk){bd.dataset.k=bk;
+  const bd=$('board');if(UI.view===0){bd.className='board';const bk=UI.ws+'|'+S.evid.map(e=>e.st+(e.pinned?1:0)).join('')+'|'+S.qs.map(q=>(q.rounds||[]).length).join('')+'|'+(S.evid.some(e=>e.st==='running')?S.subs.map(s=>s.log.length).join():'')+'|'+(UI.ws?Math.floor(S.t/3):'')+'|'+S.qs.map(q=>q.id+q.st).join()+'|'+S.dec.length+'|'+S.out.map(o=>o.st).join()+'|'+UI.hl+'|'+JSON.stringify(UI.errs)+'|'+S.agenda.length+'|'+S.bsDone+'|'+UI.bsMode+UI.fcols+UI.tsel+UI.tRuled+S.qs.map(q=>(q.opts||[]).map(o=>o.unblocked?1:0).join('')).join()+'|'+UI.doc+S.docs.map(d=>d.id+d.st).join()+(S.docs.some(d=>d.st==='gen')?S.subs.map(s=>s.log.length).join():'')+(UI.doc?S.plan.map(p=>p.st).join():'')+(UI.bsMode==='flow'?'|'+UI.chats.join()+S.links.map(l=>l.from+l.to+l.n).join()+S.act.length+S.subs.map(s=>s.st+s.log.length+(s.fu||[]).length+(s.parent||'')).join()+JSON.stringify(UI.errs):'');if(force||bd.dataset.k!==bk){bd.dataset.k=bk;
     swapHTML(bd,boardHTML())}}else{bd.className='';bd.innerHTML='';bd.dataset.k=''}
   const ch=$('chat');if(UI.view===0){const ck=Object.values(S.files).filter(f=>f.e).length+'|'+S.act.length+'|'+S.done+!!S.gate+'|'+S.subs.map(s=>s.id+s.st+s.log.length+(s.fu||[]).length).join()+'|'+UI.chats.join()+UI.chatFocus+UI.chatCols+'|'+JSON.stringify(UI.errs);if(force||ch.dataset.k!==ck){ch.dataset.k=ck;swapHTML(ch,chatHTML())}}else{ch.innerHTML='';ch.dataset.k=''}
   const sb=$('sbar'),sk=[...UI.sb].join()+'|'+S.docs.map(d=>d.id+d.st).join()+'|'+S.vis.map(v=>v.id+(VWIN[v.id]&&!VWIN[v.id].closed?1:0)).join()+'|'+S.dec.length+'|'+S.out.map(o=>o.st).join()+'|'+S.bsDone+'|'+UI.hl+'|'+(UI.view===0&&UI.doc)+'|'+JSON.stringify(UI.errs);if(force||sb.dataset.k!==sk){sb.dataset.k=sk;sb.innerHTML=sidebarHTML()}
@@ -1182,6 +1211,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
    case 'add':openDlg(b.dataset.k);return;
    case 'dlgx':if(b.closest('#pop'))closePop();else closeDlg();return;
    case 'agent':openAgent(b.dataset.id,b);return;
+   case 'fjump':flowJump(b.dataset.id);return;
+   case 'fcols':UI.fcols=+b.dataset.n;break;
    case 'git':openGit(b.dataset.id,b);return;
    case 'agcopy':{try{navigator.clipboard.writeText(b.dataset.v).catch(()=>{})}catch(_){}b.lastElementChild.textContent='Copied';return}
    case 'gotoq':case 'gobs':{const oq=q?S.qs.find(x=>x.id===q):(S.qs.find(x=>x.st==='open'&&x.from==='main')||S.qs.find(x=>x.st==='open'));if(!oq)break;
@@ -1217,6 +1248,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   render()});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.draft){UI.drafts[t.dataset.draft]=t.value;if(UI.errs[t.dataset.draft]){delete UI.errs[t.dataset.draft];const n=t.parentElement.querySelector('.err');if(n)n.remove()}}
   if(t.dataset.notes){UI.notes=t.value;try{localStorage.setItem('lookout.notes',t.value)}catch(_){}}});
+document.addEventListener('mouseover',e=>{const bd=$('board');if(UI.bsMode!=='flow'||!bd.contains(e.target))return;const t=e.target.closest('[data-rel]');const els=bd.querySelectorAll('[data-rel]');
+  if(!t||t.dataset.rel==='main'&&!e.target.closest('.fpc > .fhead,.fpc > .fsum,.fpc > .fchips')){els.forEach(x=>x.classList.remove('fdim','frel','fme'));return}const id=t.dataset.rel,r=relOf(id);
+  els.forEach(x=>{x.classList.remove('fdim','frel','fme');x.classList.add(x.dataset.rel===id?'fme':r.has(x.dataset.rel)?'frel':'fdim')})});
 document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.chcol');if(!c||UI.chats.length<2)return;UI.chatFocus=+c.dataset.i;document.querySelectorAll('.chcol').forEach(x=>x.classList.toggle('on',x===c))});
 document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&!e.shiftKey&&t.dataset&&t.dataset.draft&&t.dataset.draft.startsWith('f-')){e.preventDefault();if(t.dataset.draft==='f-new')startNew();else flowSend(t.dataset.draft.slice(2));render()}});
 document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('g[data-act],article[data-act]');if(g&&e.target===g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});

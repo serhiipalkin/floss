@@ -21,6 +21,7 @@ In the order they were made. The owner's own words are paraphrased in quotes whe
 17. **One sidebar on every phase: stacked sections with a rail.** Docs, Visual, Decisions and Outcomes moved out of the Brainstorm board into a right sidebar ("a mix of B and C"). Rail toggles open sections, several can be open, close them all and only the rail stays. Discussion now takes the board's full width.
 18. **Visuals open in their own window.** The agent can explain things with long write-ups, animations and interactive elements, so a visual is listed in the Visual section and pops out into its own window ("pop-out works better at the moment"). Split view and focus mode were shown and set aside for now.
 19. **Git context per agent.** Each chat column ends with the agent's branch, commit, worktree and uncommitted count. In Discussion, the icon at the top left of an agent's box opens the same details.
+20. **Agent families in Discussion (option A3).** The main agent is a card that holds its sub-agents as mini cards; agents connected to a sub-agent show as chips inside it. Agents that messaged each other by name get ↔ link chips that jump to the other agent, and hovering an agent highlights its parent, sub-agents and linked agents. A "Per row" switch sets how many sub-agent cards fit in a row.
 
 ## Rejected or deferred
 
