@@ -1,0 +1,1 @@
+{"event": "predicted", "ts": "2026-10-13T08:58:26Z", "pre_eval_id": "2026-10-13T085826Z-don-t-send-me-walls-of-text-i-ll-ask-you-if-i-need-something-b327", "decision": "FULL_PIPELINE", "difficulty_band": "unknown", "impact_band": "unknown", "taxonomy_sha": null, "localization": {"resolved_paths": [], "fan_out": 0, "flags": []}, "tier": "FULL"}

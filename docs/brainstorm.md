@@ -1,6 +1,8 @@
 # Brainstorm model
 
-The Brainstorm phase is a fixed board, not a widget layout. It has three panels: **Discussion**, **Decisions** and **Outcomes**. Its job is to make it obvious, later, what was discussed, what was decided, why, and what that turned into.
+> **Current state:** the board is cleared (see decision 14 in `decisions.md`). Nothing below is rendered right now; questions are answered in "Needs you". The renderers remain in `index.html`, and this document describes them for the rebuild.
+
+The Brainstorm phase is a fixed board, not a widget layout. It shows no widgets: the palette, canvas and layout controls are hidden in this phase. It has three panels: **Discussion**, **Decisions** and **Outcomes**. Its job is to make it obvious, later, what was discussed, what was decided, why, and what that turned into.
 
 ## Entities and IDs
 
@@ -53,6 +55,14 @@ Feature at the root, questions next, options as branches, each with a short reas
 | Sub-question / research | Parts of a long discussion | amber / purple |
 
 Blocked branches automatically create a backlog outcome ("Revisit X when Y"). "Show ruled-out branches" hides faded ones. Clicking a question node shows its card; clicking a branch explains its state. Why a tree: it keeps rejected and blocked legs visible so nobody re-litigates them without new information, and blocked legs can come back when circumstances change.
+
+## Funnel
+
+Two views, switched with **Flow / Funnel** in the panel header. **Funnel** (the default) is a narrow vertical panel on the left, like an analytics goal funnel: Considered, Viable, Chosen and Outcomes top to bottom, each with a bar of what went on and what dropped out. Clicking a stage opens its own panel to the right of the funnel (options per question, ruled-out, blocked and open options, decisions, outcomes by destination). Several can be open; × closes one, Clear closes all. Click a row in a panel to highlight its chain on the board. **Flow** is the horizontal view described below; there, stage and destination panels open under the graph.
+
+A panel across the top of the board, styled like an analytics behavior flow. Questions feed in on the left; options narrow through Considered, Viable and Chosen into Outcomes, then split into PRD, Spec, Plan task and Backlog. Band width is the number of options or outcomes. Ruled-out options drop into a grey "Ruled out" node, open ones into "Still open", and blocked ones loop in red to the Backlog.
+
+Click a question or a stage to highlight the bands that run through it, list its options or outcomes under the funnel, and highlight the linked questions, decisions and outcomes in the panels below. Clicking a Q, D or O tag elsewhere highlights that question's bands. Clicking PRD, Spec, Plan task or Backlog also opens a details card under the funnel: each item, where it landed, its status and the decision and question it came from. Several cards can be open side by side; × closes one, "Clear selection" closes all. The funnel is hidden while a workspace is open.
 
 ## Long questions: the workspace
 

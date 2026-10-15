@@ -31,6 +31,7 @@ Search for these comment markers:
 - `/* ---------- replay engine ---------- */` session state, event helpers, the scripted timeline (`RAW1`, `RAW2`)
 - `/* traceability: question -> decision -> outcome -> plan step */` Q/D/O/E links and highlighting
 - `/* tree mode: ...` the decision-tree view of the brainstorm
+- `/* funnel: ...` the funnel panel at the top of the brainstorm board
 - `/* ---------- widgets ---------- */` widget renderers and their re-render keys
 - `/* ---------- canvas ---------- */` layout and per-phase presets
 - `/* ---------- events ---------- */` all click handling (event delegation on `data-act`)

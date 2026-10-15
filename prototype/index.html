@@ -85,6 +85,8 @@ textarea{width:100%;resize:vertical;line-height:1.4}
 .ctxpanel{background:var(--surface);border-bottom:1px solid var(--line);padding:12px 16px}
 
 .main{display:grid;grid-template-columns:200px minmax(0,1fr);flex:1;min-height:0}
+/* Brainstorm is a fixed board: no widget palette, canvas or layout controls */
+.main.bs{grid-template-columns:minmax(0,1fr)} .main.bs .pal,.main.bs #grid,.main.bs #resetlayout,.main.bs .canvas > p.faint{display:none}
 .pal{border-right:1px solid var(--line);padding:14px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface-2)}
 .pi{display:block;text-align:left;width:100%;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:7px 9px;cursor:grab}
 .pi b{font-weight:500;font-size:12px;display:flex;align-items:center;gap:6px}
@@ -220,7 +222,7 @@ textarea{width:100%;resize:vertical;line-height:1.4}
 .ref{font-family:var(--mono);font-size:11px;border:1px solid var(--line-2);border-radius:999px;padding:1px 8px;background:var(--surface);color:var(--fg)}
 .ref.d{border-color:var(--k3)} .ref.o{border-color:var(--k4)} .ref.q{border-color:var(--warn)}
 .ref:hover{background:var(--surface-2)}
-.hl{border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--accent-bg),0 0 0 3px var(--accent)}
+.hl:not(.vf-r){border-color:var(--accent)!important;box-shadow:0 0 0 2px var(--accent-bg),0 0 0 3px var(--accent)}
 .dcard{border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:5px;transition:box-shadow .2s}
 .dcard + .dcard{margin-top:8px}
 .dcard .id{font-family:var(--mono);font-size:11px;color:var(--k3);font-weight:500}
@@ -258,6 +260,51 @@ g.tn[data-act]{cursor:pointer} g.tn[data-act]:hover rect{stroke-width:2} g.tn[da
 .lg{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin-right:4px;border:1px solid var(--line-2)}
 .lg.chosen{background:var(--ok-bg);border-color:var(--ok)} .lg.ruled{border-style:dashed} .lg.blocked{background:var(--bad-bg);border-color:var(--bad)} .lg.parked{background:var(--warn-bg);border-color:var(--warn);border-style:dashed} .lg.reopened{background:var(--accent-bg);border-color:var(--accent)}
 .tdet{margin-top:12px}
+.funnel{grid-column:1/-1}
+.fsvg{overflow-x:auto}
+.fsvg svg{width:100%;max-width:1240px;min-width:640px;height:auto;display:block}
+.fb{fill:var(--line-2);opacity:.6;transition:opacity .15s}
+.fb.cr{opacity:.35} .fb.vp{fill:var(--warn);opacity:.3}
+.floop{fill:none;stroke:var(--bad);opacity:.35;transition:opacity .15s}
+.fon .fb.off,.fon .floop.off{opacity:.1}
+.fb.on{fill:var(--accent);opacity:.5} .floop.on{opacity:.7}
+g.fn rect{fill:var(--ok-bg);stroke:var(--ok);stroke-width:1.2}
+g.fn.src rect{fill:var(--surface);stroke:var(--line-2)}
+g.fn.src.next rect{fill:transparent;stroke-dasharray:4 3} g.fn.src.next text{fill:var(--faint)}
+g.fn.src.open rect{fill:var(--warn-bg);stroke:var(--warn)}
+g.fn.ruled rect{fill:var(--surface-2);stroke:var(--line-2);stroke-dasharray:3 3}
+g.fn.open rect{fill:var(--warn-bg);stroke:var(--warn);stroke-dasharray:2 3}
+g.fn.PRD rect{fill:var(--accent-bg);stroke:var(--accent)} g.fn.Spec rect{fill:var(--sub-bg);stroke:var(--sub)} g.fn.Backlog rect{fill:var(--warn-bg);stroke:var(--warn)}
+g.fn text{fill:var(--fg);font-family:var(--sans);font-size:11.5px;font-weight:600} g.fn text.fm{fill:var(--muted);font-weight:400;font-size:10.5px}
+g.fn[data-act]{cursor:pointer} g.fn[data-act]:hover rect{stroke-width:2} g.fn.sel rect{stroke:var(--accent);stroke-width:2.5}
+g.fn:focus{outline:none} g.fn:focus-visible rect{stroke:var(--accent);stroke-width:3}
+.fmark{fill:var(--faint)} .fmark.bad{fill:var(--bad)}
+.fwrap{display:flex;flex-direction:column;gap:12px}
+.fcards{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+.fcards > .fpanel{flex:1 1 260px;max-width:420px;min-width:0}
+.ftop{grid-column:1/-1;display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.ftop > .vfp{flex:0 0 280px} .ftop > .fpanel{flex:1 1 300px;max-width:520px;min-width:0}
+.ftop > .fhint{flex:1 1 200px;align-self:center;text-align:center}
+@media (max-width:700px){.ftop > .vfp{flex:1 1 100%}}
+.vcol{display:flex;flex-direction:column} .vcol .vf-conn{height:70px} .vcol .vf-conn .lbl2{padding-top:16px}
+.fci{display:flex;flex-direction:column;gap:4px;padding:8px 0;border-bottom:1px solid var(--line)} .fci:last-child{border-bottom:0}
+.fsec{margin:2px 0 10px} .fsec:last-child{margin-bottom:0} .fsec .lbl{margin-bottom:4px}
+.vf-tab{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface)}
+.vf-tab .h{display:flex;gap:8px;align-items:baseline;padding:4px 8px;background:var(--surface-2);color:var(--muted);font-size:11px}
+.vf-tab .h b{font-size:15px;color:var(--fg)} .vf-tab .h .arr{color:var(--ok)} .vf-tab .h .arr.bad{color:var(--bad)}
+.vf-r{display:flex;gap:6px;width:100%;border:0;border-top:1px solid var(--line);border-radius:0;background:var(--surface);padding:4px 8px;text-align:left;font:inherit;color:var(--fg);align-items:baseline;cursor:pointer}
+.vf-r:hover{background:var(--surface-2)} .vf-r.hl{background:var(--accent-bg);box-shadow:inset 3px 0 0 var(--accent)}
+.vf-r .ref{flex:none} .vf-r .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .vf-r .nt{color:var(--muted);font-size:11px;white-space:nowrap}
+.vf-box{border:1px solid var(--line-2);border-radius:6px;background:var(--surface);text-align:center;padding:6px 12px 8px;cursor:pointer;font:inherit;color:var(--fg);width:100%}
+.vf-box:hover{border-color:var(--accent)} .vf-box.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-bg)}
+.vf-box .t{font-size:13px} .vf-box .n{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.vf-bar{display:flex;height:6px;margin-top:5px;border-radius:3px;overflow:hidden;background:var(--surface-2)} .vf-bar i{display:block} .vf-bar .ok{background:var(--ok)} .vf-bar .bad{background:var(--bad)}
+.vf-conn{position:relative;height:84px;text-align:center}
+.vf-conn svg{position:absolute;inset:0;width:100%;height:100%} .vf-conn path{fill:var(--ok);opacity:.35}
+.vf-conn .lbl2{position:relative;padding-top:22px;font-size:12px} .vf-conn .lbl2 b{font-size:14px}
+.funnel > header{flex-wrap:wrap}
+.fdet{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:12.5px}
+.frow{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
 .tn.q.parked rect{fill:var(--sub-bg);stroke:var(--sub);stroke-dasharray:4 3}
 .tn.subq rect{fill:var(--surface);stroke:var(--warn)} .tn.research rect,.tn.evidence rect{fill:var(--sub-bg);stroke:var(--sub)} .tn.research rect{stroke-dasharray:3 2}
 .te.subq{stroke:var(--warn)} .te.research,.te.evidence{stroke:var(--sub);stroke-dasharray:3 2}
@@ -368,21 +415,21 @@ let wid=0; const W=(k,s,o={})=>({id:'w'+(++wid),k,s,p:o.p||WK[k].def,u:o.u||'Liv
 function presets(){return {
   pins:[],
   L:[
-    [W('diagram',2,{d:'arch',p:'Use Architecture map to show modules this feature touches'}),W('subagents',1)],
+    [],
     [W('plan',2,{p:'Break the spec into steps and link each to its outcome'}),W('outcomes',1),W('diagram',1,{d:'seq',p:'Use Sequence diagram to show the planned auth flow'}),W('subagents',2)],
     [W('diagram',2,{d:'arch',p:'Use Architecture map to show where the agent is working'}),W('activity',1),W('subagents',2),W('plan',1)],
     [W('tests',2),W('terminal',1),W('diagram',3,{d:'impact',p:'Use Change impact to show which tests cover the edits',u:'Live'})],
     [W('review',2),W('decisions',1),W('diagram',1,{d:'impact',p:'Use Change impact to show what the diff can break',u:'When I ask'}),W('context',2)],
     [W('notes',2,{p:'Draft the PR description from the decision log'}),W('decisions',1)]
   ]};}
-const UI={view:0,follow:true,ctxOpen:false,ctxSel:null,subSel:null,actF:'all',rvOpen:null,drafts:{},notes:'',errs:{},hl:null,bsMode:'tree',tRuled:true,tsel:null};
+const UI={view:0,follow:true,ctxOpen:false,ctxSel:null,subSel:null,actF:'all',rvOpen:null,drafts:{},notes:'',errs:{},hl:null,bsMode:'tree',tRuled:true,tsel:null,fsel:null,fcards:[],fview:'vertical'};
 try{UI.notes=localStorage.getItem('lookout.notes')||''}catch(e){}
 let LAY=presets();
 
 /* ---------- replay engine ---------- */
 let S, ptr, dyn, ANS, Q2OPTS;
 function init(){
-  S={t:0,phase:0,playing:false,speed:+document.getElementById('speed').value,gate:null,act:[],files:{},ctx:[],subs:[],plan:[],dec:[],qs:[],rv:[],tests:[],term:[],pr:null,last:null,done:false,agenda:[],out:[],bsDone:false,evid:[]};UI.hl=null;UI.ws=null;UI.tsel=null;
+  S={t:0,phase:0,playing:false,speed:+document.getElementById('speed').value,gate:null,act:[],files:{},ctx:[],subs:[],plan:[],dec:[],qs:[],rv:[],tests:[],term:[],pr:null,last:null,done:false,agenda:[],out:[],bsDone:false,evid:[]};UI.hl=null;UI.ws=null;UI.tsel=null;UI.fsel=null;UI.fcards=[];
   ptr=0;dyn=[];ANS={};
   [['sys','System prompt',4200,'h','Core instructions. Always loaded first.'],['sys','Environment info',280,'h','Working directory, OS, git status.'],
    ['md','MEMORY.md',680,'h','Notes the agent kept from earlier sessions.'],['md','~/.claude/CLAUDE.md',320,'h','Your global preferences.'],
@@ -681,7 +728,7 @@ function rel(id){const s=new Set();if(!id)return s;s.add(id);const dq=d=>S.dec.f
   if(id[0]==='E'){S.dec.filter(d=>(d.basis||[]).includes(id)).forEach(d=>{s.add(d.id);if(d.q)s.add(d.q);S.out.filter(o=>o.from.includes(d.id)).forEach(o=>s.add(o.id))})}
   if(id[0]==='O'){const o=S.out.find(x=>x.id===id);if(o)o.from.forEach(f=>{s.add(f);const d=dq(f);if(d&&d.q)s.add(d.q)})}
   return s}
-const hlc=id=>rel(UI.hl).has(id)?' hl':'';
+const hlc=id=>(rel(UI.hl).has(id)||FIDS.has(id))?' hl':'';
 const refChip=id=>{if(!id)return '';const c=id[0]==='D'?'d':id[0]==='O'?'o':id[0]==='E'?'e':'q';const q=c==='q'&&S.qs.find(x=>x.id===id);return `<button class="ref ${c}" data-act="hl" data-ref="${id}" title="Show the linked question, decision and outcomes">${c==='q'?'Q'+(q&&q.n||''):id}</button>`};
 const outsOf=d=>S.out.filter(o=>o.from.includes(d));
 function decCards(){return S.dec.length?S.dec.slice().reverse().map(d=>`<div class="dcard${hlc(d.id)}" data-ref="${d.id}"><div class="row" style="align-items:baseline"><span class="id">${d.id}</span><b style="font-weight:500">${esc(d.text)}</b></div><div class="muted" style="font-size:12px">${esc(d.why)}</div>
@@ -791,13 +838,123 @@ function treeDetail(){
   if(o&&o.block&&(b.state==='blocked'||b.state==='reopened')){h+=`<div class="note" style="background:var(--bad-bg);color:var(--bad)"><b style="font-weight:500">Blocker:</b> ${esc(o.block.text)}</div><div class="ev"><b>Evidence:</b> ${esc(o.block.ev)}</div><div class="muted"><b style="font-weight:500">Revisit when:</b> ${esc(o.block.revisit)}${o.rv?` · tracked as ${refChip(o.rv)}`:''}</div>`;
     h+=b.state==='blocked'?`<div><button data-act="unblock" data-id="${esc(sel)}">Mark blocker as resolved</button> <span class="faint" style="font-size:11.5px">Simulates the blocker going away later</span></div>`:`<div class="note" style="background:var(--accent-bg);color:var(--accent)">Blocker resolved. The agent will bring this branch back up the next time this area changes.</div>`}
   h+=`<div><button class="ghost" data-act="tothread" data-q="${q.id}">Show in thread</button></div></div></div>`;return h}
-function boardHTML(){const nq=S.qs.filter(q=>q.bs&&q.kind!=='outcomes'&&!q.parent);const ans=nq.filter(q=>q.st==='answered').length;
-  return `<section class="panel"><header><h2>Discussion</h2><span class="muted" style="font-size:12px">${S.agenda.length?ans+' of '+S.agenda.length+' answered':''}</span><span style="flex:1"></span><span class="seg" role="group" aria-label="Discussion view"><button class="${UI.bsMode!=='tree'?'on':''}" data-act="bsmode" data-m="thread" aria-pressed="${UI.bsMode!=='tree'}">Thread</button><button class="${UI.bsMode==='tree'?'on':''}" data-act="bsmode" data-m="tree" aria-pressed="${UI.bsMode==='tree'}">Tree</button></span></header><div class="pb">${discussion()}</div></section>
+/* funnel: options narrowing from questions to outcomes, like an analytics flow */
+const FU=12;let FD=[];let FIDS=new Set();
+const isRv=o=>String(o.tag).startsWith('rv-');
+function funnelData(){return S.agenda.map((a,i)=>{const q=S.qs.find(x=>x.id===a.q);
+  const L=q?branches(q).filter(b=>['chosen','ruled','blocked','reopened','pending'].includes(b.state)):[];const n=s=>L.filter(b=>s.includes(b.state)).length;
+  const outs=q&&q.dec?S.out.filter(o=>o.st!=='dropped'&&o.from.includes(q.dec)):[];const od={};DORDER.forEach(([k])=>od[k]=outs.filter(o=>!isRv(o)&&o.dest===k).length);
+  const r={a,i,q,id:a.q,L,c:n(['chosen']),r:n(['ruled']),b:n(['blocked','reopened']),p:n(['pending']),rv:outs.filter(isRv),outs:outs.filter(o=>!isRv(o)),od};r.v=r.c+r.b+r.p;return r})}
+/* which bands a selection runs through: k = band kind, d = destination */
+const FPATH={via:['sv','cv','vc','vb','vp','co','od'],cho:['sv','cv','vc','co','od'],out:['sv','cv','vc','co','od'],ruled:['sr','cr'],open:['sv','cv','vp']};
+function fOn(t){const s=UI.fsel;if(!s)return UI.hl?rel(UI.hl).has(t.q):null;const [k,v]=s.split(':');
+  if(k==='q')return t.q===v;
+  if(k==='n')return v==='cons'?true:FPATH[v].includes(t.k);
+  const r=FD.find(x=>x.id===t.q);if(!r)return false;const viaOut=r.od[v]>0,viaLoop=v==='Backlog'&&r.rv.length>0;
+  if(t.k==='od')return t.d===v;if(t.k==='vb')return viaLoop;if(t.k==='sv'||t.k==='cv')return viaOut||viaLoop;if(t.k==='vc'||t.k==='co')return viaOut;return false}
+function funnelHTML(){if(!S.agenda.length)return '';const R=funnelData();FD=R;
+  const X={src:0,cons:240,via:430,cho:620,out:810,dest:1000},NW=100,SW=170,DW=120,T=8,sz=n=>n*FU,cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
+  const sum=f=>R.reduce((s,r)=>s+f(r),0);const N={cons:sum(r=>r.v+r.r),via:sum(r=>r.v),cho:sum(r=>r.c),out:sum(r=>r.outs.length),ruled:sum(r=>r.r),open:sum(r=>r.p)};
+  const stack=(top,items)=>{const m={};let y=top;items.forEach(([k,n])=>{m[k]=[y,y+sz(n)];y+=sz(n)});return m};
+  const boxH=n=>Math.max(sz(n),32);
+  /* slots: where each question's share sits inside a node */
+  let y=T;const src={};R.forEach(r=>{const h=Math.max(sz(r.v+r.r),34);const top=y+(h-sz(r.v+r.r))/2;src[r.id]={y,h,...stack(top,[['v',r.v],['r',r.r]])};y+=h+8});let bottom=y;
+  const cons=stack(T,[...R.map(r=>['v'+r.id,r.v]),...R.map(r=>['r'+r.id,r.r])]);
+  const via=stack(T,R.flatMap(r=>[['all'+r.id,0],['c'+r.id,r.c],['p'+r.id,r.p],['b'+r.id,r.b]]));R.forEach(r=>via['all'+r.id]=[via['c'+r.id][0],via['b'+r.id][1]]);
+  const cho=stack(T,R.map(r=>['c'+r.id,r.c]));
+  const out=stack(T,R.flatMap(r=>DORDER.map(([k])=>[k+r.id,r.od[k]])));R.forEach(r=>out['all'+r.id]=[out[DORDER[0][0]+r.id][0],out['Backlog'+r.id][1]]);
+  const ruledTop=T+boxH(N.via)+26,ruled=stack(ruledTop,R.map(r=>['r'+r.id,r.r]));
+  const openTop=T+boxH(N.cho)+26,open=stack(openTop,R.map(r=>['p'+r.id,r.p]));
+  const dest={};let dy=T;DORDER.forEach(([k])=>{const n=sum(r=>r.od[k])+(k==='Backlog'?sum(r=>r.rv.length):0);if(!n)return;
+    dest[k]={y:dy,n,...stack(dy,[...R.map(r=>['o'+r.id,r.od[k]]),...(k==='Backlog'?R.map(r=>['rv'+r.id,r.rv.length]):[])])};dy+=boxH(n)+12});
+  bottom=Math.max(bottom,T+boxH(N.cons),N.ruled?ruledTop+boxH(N.ruled):0,N.open?openTop+boxH(N.open):0,dy);
+  /* bands */
+  const B=[];const band=(x1,[t1,b1],x2,[t2,b2],t,title)=>{if(b1-t1<=0&&b2-t2<=0)return;const xm=(x1+x2)/2;B.push({p:`<path d="M${x1} ${t1} C${xm} ${t1} ${xm} ${t2} ${x2} ${t2} L${x2} ${b2} C${xm} ${b2} ${xm} ${b1} ${x1} ${b1} Z"`,t,title})};
+  let lane=bottom+14;const loops=[];
+  R.forEach(r=>{const q=r.id,nm=r.q?'Q'+(r.i+1):'';
+    band(SW,src[q].v,X.cons,cons['v'+q],{q,k:'sv'},`${nm}: ${r.v} still in play`);band(SW,src[q].r,X.cons,cons['r'+q],{q,k:'sr'},`${nm}: ${r.r} ruled out`);
+    band(X.cons+NW,cons['v'+q],X.via,via['all'+q],{q,k:'cv'},`${nm}: ${r.v} viable`);band(X.cons+NW,cons['r'+q],X.via,ruled['r'+q],{q,k:'cr'},`${nm}: ${r.r} ruled out`);
+    band(X.via+NW,via['c'+q],X.cho,cho['c'+q],{q,k:'vc'},`${nm}: chosen`);band(X.via+NW,via['p'+q],X.cho,open['p'+q],{q,k:'vp'},`${nm}: ${r.p} waiting for you`);
+    if(r.outs.length)band(X.cho+NW,cho['c'+q],X.out,out['all'+q],{q,k:'co'},`${nm}: ${r.outs.length} outcome${r.outs.length>1?'s':''}`);
+    DORDER.forEach(([k])=>{if(r.od[k])band(X.out+NW,out[k+q],X.dest,dest[k]['o'+q],{q,k:'od',d:k},`${nm}: ${r.od[k]} to ${k}`)});
+    if(r.b&&r.rv.length){const [t0,b0]=via['b'+q],[t1,b1]=dest.Backlog['rv'+q],w=b0-t0,y0=(t0+b0)/2,y1=(t1+b1)/2,ln=lane+w/2,x0=X.via+NW,x1=X.dest;lane+=w+6;
+      loops.push({p:`<path d="M${x0} ${y0} C${x0+45} ${y0} ${x0+25} ${ln} ${x0+70} ${ln} L${x1-70} ${ln} C${x1-25} ${ln} ${x1-45} ${y1} ${x1} ${y1}" stroke-width="${w}"`,t:{q,k:'vb'},title:`${nm}: ${r.b} blocked, kept in the backlog to revisit`})}});
+  const H=Math.max(lane,bottom)+8;const all=[...B,...loops];const ons=all.map(b=>fOn(b.t));const dim=ons.some(o=>o===true);
+  const cls=i=>dim?(ons[i]?' on':' off'):'';
+  let svg=`<svg viewBox="0 0 ${X.dest+DW} ${H}" role="img" aria-label="Brainstorm funnel: options narrowing from questions to outcomes"><g class="${dim?'fon':''}">`;
+  B.forEach((b,i)=>{svg+=`${b.p} class="fb ${b.t.k}${cls(i)}"><title>${esc(b.title)}</title></path>`});
+  loops.forEach((b,j)=>{svg+=`${b.p} class="floop${cls(B.length+j)}"><title>${esc(b.title)}</title></path>`});svg+='</g>';
+  const sel=id=>UI.fsel===id?' sel':'';
+  const node=(id,c,x,top,w,h,label,sub,aria)=>`<g class="fn ${c}${sel(id)}" data-act="fsel" data-id="${id}" role="button" tabindex="0" aria-label="${esc(aria||label+', '+sub)}"><rect x="${x}" y="${top}" width="${w}" height="${h}" rx="4"/><text x="${x+7}" y="${top+14}">${esc(label)}</text>${sub?`<text class="fm" x="${x+7}" y="${top+27}">${esc(sub)}</text>`:''}</g>`;
+  R.forEach(r=>{const s=src[r.id],q=r.q;const st=!q?'next':(q.st==='open'||q.st==='discuss'||q.st==='parked')?'open':'';
+    const sub=!q?'Up next':q.st==='parked'?'Parked, waiting on research':q.st!=='answered'?'Waiting for you':`${r.c} of ${r.v+r.r} chosen`;
+    svg+=q?node('q:'+r.id,'src '+st,X.src,s.y,SW,s.h,`Q${r.i+1} ${cut(r.a.t,20)}`,sub,`Question ${r.i+1}: ${r.a.t}, ${sub}`):`<g class="fn src next"><rect x="${X.src}" y="${s.y}" width="${SW}" height="${s.h}" rx="4"/><text x="7" y="${s.y+14}">Q${r.i+1} ${esc(cut(r.a.t,20))}</text><text class="fm" x="7" y="${s.y+27}">Up next</text></g>`});
+  const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+  svg+=node('n:cons','',X.cons,T,NW,boxH(N.cons),'Considered',pl(N.cons,'option'));
+  if(N.ruled)svg+=`<rect class="fmark" x="${X.cons+NW-3}" y="${cons['r'+R.find(r=>r.r).id][0]}" width="3" height="${sz(N.ruled)}"/>`;
+  svg+=node('n:via','',X.via,T,NW,boxH(N.via),'Viable',pl(N.via,'option'));
+  R.filter(r=>r.b).forEach(r=>{svg+=`<rect class="fmark bad" x="${X.via+NW-3}" y="${via['b'+r.id][0]}" width="3" height="${sz(r.b)}"/>`});
+  if(N.ruled)svg+=node('n:ruled','ruled',X.via,ruledTop,NW,boxH(N.ruled),'Ruled out',pl(N.ruled,'option'));
+  if(N.cho)svg+=node('n:cho','',X.cho,T,NW,boxH(N.cho),'Chosen',pl(N.cho,'decision'));
+  if(N.open)svg+=node('n:open','open',X.cho,openTop,NW,boxH(N.open),'Still open',pl(N.open,'option'));
+  if(N.out)svg+=node('n:out','',X.out,T,NW,boxH(N.out),'Outcomes',pl(N.out,'item'));
+  DORDER.forEach(([k,n])=>{const d=dest[k];if(d)svg+=node('d:'+k,k,X.dest,d.y,DW,boxH(d.n),n,pl(d.n,'item'))});
+  svg+='</svg>';
+  const [rows,ids]=funnelSel(R);FIDS=ids;const vert=UI.fview!=='flow';
+  const head=`<header><h2>Funnel</h2>${vert?'':`<span class="muted" style="font-size:12px">${pl(N.cons,'option')} considered, ${N.cho} chosen, ${pl(N.out+sum(r=>r.rv.length),'outcome')}</span>`}<span style="flex:1"></span><span class="seg" role="group" aria-label="Funnel view"><button class="${!vert?'on':''}" data-act="fview" data-m="flow" aria-pressed="${!vert}">Flow</button><button class="${vert?'on':''}" data-act="fview" data-m="vertical" aria-pressed="${vert}">Funnel</button></span>${UI.fsel||UI.fcards.length?'<button class="ghost" data-act="fsel" data-id="">Clear</button>':''}</header>`;
+  const panels=UI.fcards.map(id=>fpanelHTML(id,R)).join('');
+  if(vert)return `<div class="ftop"><section class="panel funnel vfp">${head}<div class="pb">${vfunnelHTML(R,N)}</div></section>${panels||'<div class="fhint faint">Click a stage to open its details here.</div>'}</div>`;
+  return `<section class="panel funnel">${head}<div class="pb"><div class="fwrap"><div class="fsvg">${svg}</div>${panels?`<div class="fcards">${panels}</div>`:''}</div>${rows}</div></section>`}
+/* funnel detail panels: one per clicked stage or destination, shown beside or under the funnel */
+const FST={proposed:['Proposed',''],accepted:['Accepted','info'],applied:['Applied','ok'],dropped:['Dropped','']};
+const fchip=id=>{const c=id[0]==='D'?'d':id[0]==='O'?'o':'q';const q=c==='q'&&S.qs.find(x=>x.id===id);return `<span class="ref ${c}">${c==='q'?'Q'+(q&&q.n||''):id}</span>`};
+const frow=(ref,tx,nt)=>`<button class="vf-r${hlc(ref)}" data-act="hl" data-ref="${ref}"><span>${fchip(ref)}</span><span class="tx">${esc(tx)}</span>${nt?`<span class="nt">${esc(nt)}</span>`:''}</button>`;
+const fsec=(label,rows)=>rows.length?`<div class="fsec"><div class="lbl">${label} · ${rows.length}</div><div class="vf-tab">${rows.join('')}</div></div>`:'';
+function destItem(o){const [sn,sc]=FST[o.st];const i=o.dest==='Plan'?S.plan.findIndex(p=>(p.from||[]).includes(o.id)):-1;const ps=i>=0?S.plan[i]:null;
+  return `<div class="fci${hlc(o.id)}" data-ref="${o.id}"><div class="row" style="flex-wrap:wrap"><span class="mono faint" style="font-size:11px">${o.where?esc(o.where):'Not applied yet'}</span><span style="flex:1"></span><span class="chip ${sc}">${sn}</span></div>
+   <b style="font-weight:500">${esc(o.text)}</b>${ps?`<div class="row" style="font-size:11.5px"><span class="ps ${ps.st}" aria-label="${ps.st}"></span><span class="mono faint ell">${esc(ps.file)}</span></div>`:''}
+   <div class="links">${refChip(o.id)}<span class="faint" style="font-size:11px">from</span>${o.from.map(f=>{const d=S.dec.find(x=>x.id===f);return refChip(f)+(d?`<span class="muted" style="font-size:11.5px">${esc(d.text)}</span>`:'')+(d&&d.q?refChip(d.q):'')}).join('')}</div></div>`}
+function fpanelHTML(id,R){const [k,v]=id.split(':');const R2=R.filter(r=>r.q);let title,n,body;
+  const br=st=>R2.flatMap(r=>r.L.filter(b=>st.includes(b.state)).map(b=>frow(r.id,b.label,b.state==='reopened'?'Blocker resolved':b.state==='blocked'&&b.o&&b.o.block?b.o.block.short:b.state==='pending'?'Open':b.note)));
+  if(k==='d'){const os=S.out.filter(o=>o.dest===v&&o.st!=='dropped');title=`<span class="dest ${v}">${DORDER.find(x=>x[0]===v)[1]}</span>`;n=os.length;body=os.map(destItem).join('')}
+  else if(v==='cons'){title='Considered';n=R2.reduce((s,r)=>s+r.v+r.r,0);body=fsec('Options from each question',R2.map(r=>frow(r.id,r.a.t,(r.v+r.r)+' options')))+fsec('Ruled out',br(['ruled']))}
+  else if(v==='via'){title='Viable';n=R2.reduce((s,r)=>s+r.v,0);body=fsec('Chosen',br(['chosen']))+fsec('Blocked, kept in the backlog',br(['blocked','reopened']))+fsec('Waiting for you',br(['pending']))}
+  else if(v==='cho'){title='Chosen';const ds=R2.filter(r=>r.q.dec).map(r=>S.dec.find(x=>x.id===r.q.dec));n=ds.length;body=fsec('Decisions',ds.map(d=>frow(d.id,d.text,d.why)))}
+  else if(v==='out'){title='Outcomes';const os=R2.flatMap(r=>[...r.outs,...r.rv]);n=os.length;body=DORDER.map(([d,nm])=>fsec(nm,os.filter(o=>o.dest===d).map(o=>frow(o.id,o.text,o.where||'')))).join('')}
+  else{title=v==='ruled'?'Ruled out':'Still open';const rows=br([v==='ruled'?'ruled':'pending']);n=rows.length;body=fsec('Options',rows)}
+  return `<section class="panel fpanel"><header><h2>${title}</h2><span class="muted" style="font-size:12px">${n}</span><span style="flex:1"></span><button class="ghost" data-act="fcard" data-id="${id}" aria-label="Close">×</button></header><div class="pb">${body||'<div class="empty">Nothing here yet.</div>'}</div></section>`}
+/* vertical funnel: the stages top to bottom, each sized by how many options got through */
+function vfunnelHTML(R,N){const nOut=R.reduce((s,r)=>s+r.outs.length+r.rv.length,0);const pc=(a,b)=>b?Math.round(a/b*100)+'%':'0%';
+  const box=(id,t,n,ok,bad)=>`<button class="vf-box${UI.fsel===id?' sel':''}" data-act="fsel" data-id="${id}" aria-pressed="${UI.fcards.includes(id)}"><div class="t">${t}</div><div class="n">${n}</div>${ok+bad?`<div class="vf-bar"><i class="ok" style="width:${ok/(ok+bad)*100}%"></i><i class="bad" style="width:${bad/(ok+bad)*100}%"></i></div>`:''}</button>`;
+  const shape=(a,b)=>{const w=n=>Math.max(14,n/Math.max(N.cons,1)*200);const t=w(a),bt=w(b);return `<svg viewBox="0 0 230 70" preserveAspectRatio="none" aria-hidden="true"><path d="M${115-t/2} 0 L${115+t/2} 0 L${115+bt/2} 46 L${115+bt/2+8} 46 L115 68 L${115-bt/2-8} 46 L${115-bt/2} 46 Z"/></svg>`};
+  const conn=(a,b,big,txt)=>`<div class="vf-conn">${shape(a,b)}<div class="lbl2"><b>${big}</b><div class="muted" style="font-size:11px">${txt}</div></div></div>`;
+  let h='<div class="vcol" role="group" aria-label="Brainstorm funnel, top to bottom">'+box('n:cons','Considered',N.cons,N.via,N.ruled)+conn(N.cons,N.via,N.via+' ('+pc(N.via,N.cons)+')','still in play, '+N.ruled+' ruled out')
+    +box('n:via','Viable',N.via,N.cho,N.via-N.cho)+conn(N.via,N.cho,N.cho+' ('+pc(N.cho,N.via)+')','chosen');
+  h+=box('n:cho','Chosen',N.cho,N.cho,0);
+  if(N.cho)h+=conn(N.cho,N.cho,nOut+' outcomes','from '+N.cho+' decision'+(N.cho>1?'s':''))+box('n:out','Outcomes',nOut,0,0);
+  return h+`<div class="faint" style="text-align:center;font-size:11.5px;margin-top:8px">${N.cho} of ${N.cons} options chosen (${pc(N.cho,N.cons)})</div></div>`}
+/* what a funnel selection reveals: a list under the funnel, plus highlights in the panels below */
+function funnelSel(R){const s=UI.fsel;const ids=new Set();if(!s)return ['',ids];const [k,v]=s.split(':');
+  const bRow=(r,b)=>{ids.add(r.id);if(b.state==='chosen'&&r.q.dec){ids.add(r.q.dec);outsOf(r.q.dec).forEach(o=>ids.add(o.id))}const [sn,sc]=TST[b.state];
+    return `<div class="frow"><span class="chip ${sc}">${sn}</span>${refChip(r.id)}<b style="font-weight:500">${esc(b.label)}</b><span class="muted">${esc(b.note||'')}</span>${b.state==='chosen'&&r.q.dec?refChip(r.q.dec):''}</div>`};
+  const oRow=o=>{ids.add(o.id);o.from.forEach(f=>{ids.add(f);const d=S.dec.find(x=>x.id===f);if(d&&d.q)ids.add(d.q)});
+    return `<div class="frow"><span class="dest ${o.dest}">${DORDER.find(x=>x[0]===o.dest)[1]}</span>${refChip(o.id)}<span>${esc(o.text)}</span><span class="faint" style="font-size:11px">from</span>${o.from.map(refChip).join('')}</div>`};
+  const R2=R.filter(r=>r.q);let h='';
+  if(k==='q'){const r=R2.find(x=>x.id===v);if(!r)return ['',ids];h=r.L.map(b=>bRow(r,b)).join('')+[...r.outs,...r.rv].map(oRow).join('')}
+  else if(k==='n'&&v==='out'){R2.flatMap(r=>[...r.outs,...r.rv]).forEach(oRow);return ['',ids]}
+  else if(k==='n'){const keep={cons:null,via:['chosen','blocked','reopened','pending'],cho:['chosen'],ruled:['ruled'],open:['pending']}[v];
+    R2.forEach(r=>r.L.filter(b=>!keep||keep.includes(b.state)).forEach(b=>bRow(r,b)));return ['',ids]}
+  else if(k==='d'){R2.flatMap(r=>[...r.outs,...(v==='Backlog'?r.rv:[])]).filter(o=>o.dest===v).forEach(oRow);return ['',ids]}
+  return [`<div class="fdet">${h||'<div class="faint">Nothing here yet.</div>'}</div>`,ids]}
+/* The board is a blank slate for now (owner's call); its renderers above are kept to rebuild from. */
+function boardHTML(){return ''}
+function boardHTMLPrev(){const nq=S.qs.filter(q=>q.bs&&q.kind!=='outcomes'&&!q.parent);const ans=nq.filter(q=>q.st==='answered').length;
+  return `${UI.ws?'':funnelHTML()}<section class="panel"><header><h2>Discussion</h2><span class="muted" style="font-size:12px">${S.agenda.length?ans+' of '+S.agenda.length+' answered':''}</span><span style="flex:1"></span><span class="seg" role="group" aria-label="Discussion view"><button class="${UI.bsMode!=='tree'?'on':''}" data-act="bsmode" data-m="thread" aria-pressed="${UI.bsMode!=='tree'}">Thread</button><button class="${UI.bsMode==='tree'?'on':''}" data-act="bsmode" data-m="tree" aria-pressed="${UI.bsMode==='tree'}">Tree</button></span></header><div class="pb">${discussion()}</div></section>
   <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><section class="panel"><header><h2>Decisions</h2><span class="muted" style="font-size:12px">${S.dec.length}</span></header><div class="pb">${decCards()}</div></section>
   <section class="panel"><header><h2>Outcomes</h2><span class="muted" style="font-size:12px">${S.out.filter(o=>o.st!=='dropped').length}</span><span style="flex:1"></span><span class="faint" style="font-size:11px">Become PRD, spec and plan items</span></header><div class="pb">${outCards()}</div></section></div>`}
 function needsHTML(){const open=S.qs.filter(q=>q.st==='open');if(!open.length)return '';
-  return `<section class="needs" aria-label="Needs you"><header><span class="pulse" aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:var(--warn)"></span>Needs you</header><div class="pb" style="display:flex;flex-direction:column;gap:10px">${open.map(q=>q.bs?
-    `<div class="row" style="flex-wrap:wrap"><span>Brainstorm is waiting on ${q.n?'question '+q.n:'the outcomes'}.</span><button data-act="gobs" data-q="${q.id}">Open discussion</button></div>`:
+  return `<section class="needs" aria-label="Needs you"><header><span class="pulse" aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:var(--warn)"></span>Needs you</header><div class="pb" style="display:flex;flex-direction:column;gap:10px">${open.map(q=>q.kind==='outcomes'?
+    `<div class="q open" id="q-${q.id}"><div style="font-weight:500">${esc(q.text)}</div><div><button class="pri" data-act="acceptout">Accept outcomes and start planning</button></div></div>`:
     `<div class="q open" id="q-${q.id}"><div class="row" style="flex-wrap:wrap"><span class="chip warn">${q.from==='main'?'Agent · paused':esc(whoName(q.from))+' · waiting, main agent continues'}</span><span class="faint mono" style="font-size:11px">${tm(q.t)}</span></div><div style="font-weight:500">${esc(q.text)}</div>${qForm(q)}</div>`).join('')}</div></section>`}
 const RST={pending:['To review',''],approved:['Approved','ok'],commented:['Comment sent','warn'],updated:['Updated','info']};
 function rvW(){if(!S.rv.length)return '<div class="empty">No diffs yet. Each edited file lands here for review.</div>';
@@ -838,9 +995,9 @@ function renderGrid(force){
   if(force||gk!==gridKey){gridKey=gk;for(const k in bodyKeys)delete bodyKeys[k];
     $('grid').innerHTML=list.map(w=>`<article class="w s${w.s}" data-wid="${w.id}"><div class="wh"><span class="kd" style="background:${kc(w.k)}"></span><span class="t">${WK[w.k].n}</span>${w.k==='diagram'?`<select data-dtype="${w.id}" aria-label="Diagram type" style="padding:1px 4px;font-size:11.5px">${DTYPES.map(([v,n])=>`<option value="${v}" ${w.d===v?'selected':''}>${n}</option>`).join('')}</select>`:''}${w.pinned?'<span class="pin">all phases</span>':''}<span class="sp"></span><span class="faint" style="font-size:11px">${w.u}</span><button class="ghost" data-act="wedit" data-id="${w.id}" aria-label="Edit widget">Edit</button><button class="ghost" data-act="wdel" data-id="${w.id}" aria-label="Remove widget">×</button></div><div class="wi" title="${esc(w.p)}">${esc(w.p)}</div><div class="wb ${w.k==='diagram'?'dg':''}" id="b-${w.id}"></div></article>`).join('')||'<div class="empty" style="grid-column:1/-1;padding:40px;text-align:center;border:1px dashed var(--line-2);border-radius:10px">This phase has no widgets. Drag one in from the palette.</div>'}
   list.forEach(w=>{if(w.u==='When I ask'&&bodyKeys[w.id]&&!w._refresh)return;w._refresh=0;const k=key(w);if(bodyKeys[w.id]!==k){bodyKeys[w.id]=k;const el=$('b-'+w.id);if(el)el.innerHTML=BODY[w.k](w)}})}
-function render(force){renderTop();if(UI.ctxOpen){const ck=S.ctx.length+'|'+UI.ctxSel;if(force||$('ctxpanel').dataset.k!==ck){$('ctxpanel').dataset.k=ck;$('ctxpanel').innerHTML=ctxHTML()}}
-  const bd=$('board');if(UI.view===0){bd.className='board'+(UI.ws?' wsmode':'');const bk=UI.ws+'|'+S.evid.map(e=>e.st+(e.pinned?1:0)).join('')+'|'+S.qs.map(q=>(q.rounds||[]).length).join('')+'|'+(S.evid.some(e=>e.st==='running')?S.subs.map(s=>s.log.length).join():'')+'|'+(UI.ws?Math.floor(S.t/3):'')+'|'+S.qs.map(q=>q.id+q.st).join()+'|'+S.dec.length+'|'+S.out.map(o=>o.st).join()+'|'+UI.hl+'|'+JSON.stringify(UI.errs)+'|'+S.agenda.length+'|'+S.bsDone+'|'+UI.bsMode+UI.tsel+UI.tRuled+S.qs.map(q=>(q.opts||[]).map(o=>o.unblocked?1:0).join('')).join();if(force||bd.dataset.k!==bk){bd.dataset.k=bk;bd.innerHTML=boardHTML()}}else{bd.className='';bd.innerHTML='';bd.dataset.k=''}
-  const nd=$('needs');if(UI.view!==0){const nk=S.qs.filter(q=>q.st==='open').map(q=>q.id).join()+'|'+JSON.stringify(UI.errs);if(force||nd.dataset.k!==nk){nd.dataset.k=nk;nd.innerHTML=needsHTML()}}else{nd.innerHTML='';nd.dataset.k=''}
+function render(force){renderTop();document.querySelector('.main').classList.toggle('bs',UI.view===0);if(UI.ctxOpen){const ck=S.ctx.length+'|'+UI.ctxSel;if(force||$('ctxpanel').dataset.k!==ck){$('ctxpanel').dataset.k=ck;$('ctxpanel').innerHTML=ctxHTML()}}
+  const bd=$('board');if(UI.view===0){bd.className='board'+(UI.ws?' wsmode':'');const bk=UI.ws+'|'+S.evid.map(e=>e.st+(e.pinned?1:0)).join('')+'|'+S.qs.map(q=>(q.rounds||[]).length).join('')+'|'+(S.evid.some(e=>e.st==='running')?S.subs.map(s=>s.log.length).join():'')+'|'+(UI.ws?Math.floor(S.t/3):'')+'|'+S.qs.map(q=>q.id+q.st).join()+'|'+S.dec.length+'|'+S.out.map(o=>o.st).join()+'|'+UI.hl+'|'+JSON.stringify(UI.errs)+'|'+S.agenda.length+'|'+S.bsDone+'|'+UI.bsMode+UI.tsel+UI.tRuled+'|'+UI.fsel+UI.fcards.join()+UI.fview+S.qs.map(q=>(q.opts||[]).map(o=>o.unblocked?1:0).join('')).join();if(force||bd.dataset.k!==bk){bd.dataset.k=bk;bd.innerHTML=boardHTML()}}else{bd.className='';bd.innerHTML='';bd.dataset.k=''}
+  const nd=$('needs');{const nk=S.qs.filter(q=>q.st==='open').map(q=>q.id).join()+'|'+JSON.stringify(UI.errs);if(force||nd.dataset.k!==nk){nd.dataset.k=nk;nd.innerHTML=needsHTML()}}
   renderGrid(force)}
 
 /* ---------- palette & dialog ---------- */
@@ -889,11 +1046,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
    case 'openws':UI.ws=q;UI.view=0;UI.follow=S.phase===0;render(true);{const el=$('board');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}return;
    case 'closews':UI.ws=null;break;
    case 'pin':{const e=S.evid.find(x=>x.id===b.dataset.id);if(e)e.pinned=!e.pinned;break}
-   case 'hl':{const r=b.dataset.ref;if(r[0]==='E'){const e=S.evid.find(x=>x.id===r);if(e){UI.ws=e.q;UI.view=0}}UI.hl=UI.hl===r?null:r;render();if(!UI.hl)return;let el=document.querySelector(`[data-ref="${r}"]:not(button)`);
+   case 'hl':{const r=b.dataset.ref;if(r[0]==='E'){const e=S.evid.find(x=>x.id===r);if(e){UI.ws=e.q;UI.view=0}}UI.fsel=null;UI.hl=UI.hl===r?null:r;render();if(!UI.hl)return;let el=document.querySelector(`[data-ref="${r}"]:not(button)`);
      if(!el&&UI.view===0&&UI.ws&&r[0]!=='E'){UI.ws=null;render(true);el=document.querySelector(`[data-ref="${r}"]:not(button)`)}
      if(!el&&UI.view!==0){UI.view=0;UI.follow=S.phase===0;render(true);el=document.querySelector(`[data-ref="${r}"]:not(button)`)}
      if(el&&!b.closest(`[data-ref="${r}"]`))el.scrollIntoView({behavior:'smooth',block:'center'});return}
    case 'bsmode':UI.bsMode=b.dataset.m;break;
+   case 'fsel':{const id=b.dataset.id;if(!id)UI.fcards=[];else if(id[0]==='d'||id[0]==='n'){if(!UI.fcards.includes(id))UI.fcards.push(id);else if(UI.fsel===id)UI.fcards=UI.fcards.filter(x=>x!==id)}UI.fsel=!id||UI.fsel===id?null:id;UI.hl=null;break}
+   case 'fview':UI.fview=b.dataset.m;break;
+   case 'fcard':{const k=b.dataset.id;UI.fcards=UI.fcards.filter(x=>x!==k);if(UI.fsel===k)UI.fsel=null;break}
    case 'tsel':UI.tsel=UI.tsel===b.dataset.id?null:b.dataset.id;break;
    case 'unblock':{const [qid,k]=b.dataset.id.split(':');const o=S.qs.find(x=>x.id===qid).opts.find(x=>x.k===k);o.unblocked=true;act('main','say','Blocker resolved for "'+o.t+'". Branch reopened.');break}
    case 'tothread':{UI.bsMode='thread';UI.hl=q;render(true);const el=document.getElementById('q-'+q);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}

@@ -25,12 +25,7 @@ const click = (sel) => {
 const fail = (msg) => { console.error('FAIL: ' + msg); process.exit(1); };
 
 setTimeout(() => {
-  if (!d.querySelector('.tree svg')) fail('Brainstorm tree did not render');
-  click('[data-act="openws"][data-q="q2"]');
-  if (!d.querySelector('.ws')) fail('Q2 workspace did not open');
-  click('[data-act="closews"]');
-  click('[data-act="bsmode"][data-m="thread"]');
-  if (d.querySelectorAll('.thq').length < 4) fail('Thread view is missing question cards');
+  if (d.querySelector('#board').children.length) fail('Brainstorm board should be empty');
   click('#ctxmini');
   if (d.querySelector('#ctxpanel').hidden) fail('Context panel did not open');
   click('#ctxmini');
