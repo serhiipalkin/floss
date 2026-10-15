@@ -29,6 +29,11 @@ setTimeout(() => {
   click('[data-act="openws"][data-q="q2"]');
   if (!d.querySelector('.ws')) fail('Q2 workspace did not open');
   click('[data-act="closews"]');
+  if (d.querySelectorAll('.strip [data-act="doc"]').length < 3) fail('Docs strip is missing doc stacks');
+  click('.strip [data-act="doc"]');
+  if (!d.querySelector('.stage .doc')) fail('Clicking a doc stack did not put the doc on stage');
+  click('.strip [data-act="unstage"]');
+  if (d.querySelector('.stage .doc') || !d.querySelector('.tree svg')) fail('Discussion did not come back on stage');
   click('[data-act="bsmode"][data-m="thread"]');
   if (d.querySelectorAll('.thq').length < 4) fail('Thread view is missing question cards');
   click('#ctxmini');

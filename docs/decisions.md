@@ -14,6 +14,7 @@ In the order they were made. The owner's own words are paraphrased in quotes whe
 10. **The questioning session must be visible afterwards**, with all questions, the decisions made along the way, which discussion led to which decision, and an **outcomes block** (for example, update the PRD) whose items later become spec and plan tasks.
 11. **Thread and tree modes.** A mind-map idea was refined into a decision tree, to track legs with less potential and legs abandoned because of a blocker. Both modes stay available with a switch.
 12. **Long questions get a workspace:** rounds, a running summary, sub-questions, research, diagrams and docs as pinnable evidence, and parking while research runs.
+13. **Docs work like macOS Stage Manager.** On the right of the Brainstorm view there's a strip of tilted doc stacks, one stack per source (a question's evidence, a sub-agent's report, the project docs). Clicking a stack puts its newest doc on the main stage and moves the Discussion into the strip until you click it back. Taken from the Docs shelf in the "Connected boxes canvas" Figma frame.
 
 ## Rejected or deferred
 

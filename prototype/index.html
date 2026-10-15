@@ -21,6 +21,7 @@
   --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --r:8px;
+  --shadow:0 4px 14px rgba(22,33,42,.16);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0E1418; --surface:#151D23; --surface-2:#1C252C; --line:#2A3740; --line-2:#3A4954;
@@ -29,6 +30,7 @@
   --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
   --sub:#A594F2; --sub-bg:#262044;
   --term-bg:#0A0F12; --term-fg:#CFDAE0;
+  --shadow:0 4px 14px rgba(0,0,0,.55);
   --k1:#8E9AA6; --k2:#5AA3D6; --k3:#D9A649; --k4:#D57AA0; --k5:#78B862; --k6:#5E6C76; --k7:#7F8F9A; --k8:#E8875A; --k9:#9E89EE;
   color-scheme:dark}}
 :root[data-theme="dark"]{
@@ -38,6 +40,7 @@
   --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
   --sub:#A594F2; --sub-bg:#262044;
   --term-bg:#0A0F12; --term-fg:#CFDAE0;
+  --shadow:0 4px 14px rgba(0,0,0,.55);
   --k1:#8E9AA6; --k2:#5AA3D6; --k3:#D9A649; --k4:#D57AA0; --k5:#78B862; --k6:#5E6C76; --k7:#7F8F9A; --k8:#E8875A; --k9:#9E89EE;
   color-scheme:dark}
 *{box-sizing:border-box}
@@ -194,7 +197,7 @@ textarea{width:100%;resize:vertical;line-height:1.4}
 .mb i{display:block;height:100%}
 
 /* brainstorm board */
-.board{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;margin-bottom:12px;align-items:start}
+.board{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) 136px;gap:12px;margin-bottom:12px;align-items:start}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
 .panel > header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
 .panel > header h2{font-size:13px;font-weight:600;margin:0}
@@ -267,8 +270,8 @@ g.tn[data-act]{cursor:pointer} g.tn[data-act]:hover rect{stroke-width:2} g.tn[da
 .spin{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;border-top-color:transparent;animation:spin 1s linear infinite;vertical-align:-1px}
 .ref.e{border-color:var(--sub)}
 .sum2{background:var(--accent-bg);color:var(--fg);border-radius:8px;padding:8px 10px;line-height:1.5;font-size:12.5px}
-.board.wsmode{grid-template-columns:1fr}
-.board.wsmode > div:last-child{display:grid!important;grid-template-columns:1fr 1fr;align-items:start}
+.board.wsmode{grid-template-columns:minmax(0,1fr) 136px}
+.board.wsmode > .side{grid-column:1;display:grid!important;grid-template-columns:1fr 1fr;align-items:start}
 .ws{display:flex;flex-direction:column;gap:12px}
 .wsh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .wsc{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
@@ -286,8 +289,51 @@ table.mini th,table.mini td{padding:3px 6px;border-bottom:1px solid var(--line);
 table.mini th{color:var(--faint);font-weight:500}
 .decide{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .decide.ready{border-color:var(--warn);background:var(--surface)}
-@media (max-width:980px){.board.wsmode > div:last-child,.wsc{grid-template-columns:1fr}}
-@media (max-width:980px){.board{grid-template-columns:1fr}}
+
+/* docs strip: Stage Manager-style stacks on the right of the brainstorm board; a click puts the doc on stage */
+.board > .strip{grid-column:3;grid-row:1 / span 2}
+.board.wsmode > .strip{grid-column:2}
+.strip{position:sticky;top:60px;align-self:start;display:flex;flex-direction:column;align-items:stretch;gap:10px;max-height:calc(100vh - 76px);overflow-y:auto;overflow-x:hidden;padding:2px 0 8px;perspective:640px}
+.strip > .lbl{padding:0 4px}
+.strip .empty{font-size:11.5px;padding:0 4px}
+.stk{display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent;border:0;border-radius:10px;padding:12px 4px 6px;width:100%;color:inherit}
+.stk:hover{background:var(--surface-2)}
+.thumb{position:relative;width:104px;height:70px}
+.pile{position:absolute;inset:0;transform:rotateY(-30deg);transform-origin:100% 50%;transform-style:preserve-3d;transition:transform .25s ease}
+.stk:hover .pile,.stk:focus-visible .pile{transform:rotateY(-6deg) scale(1.05)}
+.sheet{position:absolute;inset:0;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;box-shadow:var(--shadow);overflow:hidden;padding:6px 7px;display:flex;flex-direction:column;gap:3px;text-align:left}
+.sheet.b1{transform:translate(-9px,-7px) scale(.94)} .sheet.b2{transform:translate(-17px,-13px) scale(.88)}
+.sheet.b1,.sheet.b2{background:var(--surface-2)}
+.sheet.gen{border-style:dashed;background:var(--surface-2)}
+.sheet b{font-size:7.5px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px}
+.tl{display:block;height:3px;border-radius:2px;background:var(--line);flex:none}
+.ta-d{display:flex;gap:5px;align-items:center;margin:4px 0}.ta-d i{flex:1;height:11px;border:1px solid var(--line-2);border-radius:2px;background:var(--surface-2)}.ta-d i.hot{border-color:var(--accent);background:var(--accent-bg)}
+.ta-t{display:grid;grid-template-columns:repeat(4,1fr);gap:2px}.ta-t i{height:6px;background:var(--surface-2);border:1px solid var(--line)}
+.ta-c{display:flex;align-items:center;gap:3px}.ta-c i{width:5px;height:5px;border-radius:50%;border:1px solid var(--line-2);flex:none}.ta-c i.done{background:var(--ok);border-color:var(--ok)}
+.ta-a{display:flex;gap:3px;margin:2px 0 3px}.ta-a i{width:8px;height:8px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line-2)}.ta-a i.done{background:var(--ok);border-color:var(--ok)}.ta-a i.open{background:var(--warn);border-color:var(--warn)}.ta-a i.park{background:var(--sub);border-color:var(--sub)}
+.ico{position:absolute;left:-8px;bottom:-8px;min-width:22px;height:22px;padding:0 4px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;font-family:var(--mono);color:var(--surface);box-shadow:var(--shadow)}
+.stk .nm{font-size:11.5px;font-weight:500;line-height:1.25;text-align:center;margin-top:8px;max-width:124px}
+.stk .st{font-size:11px;color:var(--faint);display:inline-flex;align-items:center;gap:4px}
+.stage{animation:none}
+.stage.enter{animation:stagein .28s ease-out}
+@keyframes stagein{from{opacity:0;transform:translateX(28px) scale(.98)}}
+.stage > header{flex-wrap:wrap}
+.doc{max-width:72ch;font-size:13px;line-height:1.55}
+.doc p{margin:0 0 10px}
+.doc h3{font-size:13px;font-weight:600;margin:14px 0 4px}
+.doc h3:first-child{margin-top:0}
+.doc ul,.doc ol{margin:4px 0 12px;padding-left:20px}
+.doc li{margin:4px 0}
+.dsrc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted);padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+@media (max-width:980px){.board.wsmode > .side,.wsc{grid-template-columns:1fr}}
+@media (max-width:980px){
+  .board,.board.wsmode{grid-template-columns:minmax(0,1fr)}
+  .board > .strip,.board.wsmode > .strip{grid-column:1;grid-row:1;position:static;flex-direction:row;align-items:flex-start;max-height:none;overflow-x:auto;overflow-y:hidden;padding:2px 2px 4px 10px}
+  .board.wsmode > .side{grid-column:1}
+  .strip > .lbl{align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);padding:0;flex:none}
+  .stk{width:132px;flex:none}
+  .pile{transform:rotateY(-14deg)}
+}
 
 /* dialog */
 .scrim{position:fixed;inset:0;background:rgba(10,16,20,.45);display:flex;align-items:flex-start;justify-content:center;padding:64px 16px;z-index:20}
@@ -382,7 +428,7 @@ let LAY=presets();
 /* ---------- replay engine ---------- */
 let S, ptr, dyn, ANS, Q2OPTS;
 function init(){
-  S={t:0,phase:0,playing:false,speed:+document.getElementById('speed').value,gate:null,act:[],files:{},ctx:[],subs:[],plan:[],dec:[],qs:[],rv:[],tests:[],term:[],pr:null,last:null,done:false,agenda:[],out:[],bsDone:false,evid:[]};UI.hl=null;UI.ws=null;UI.tsel=null;
+  S={t:0,phase:0,playing:false,speed:+document.getElementById('speed').value,gate:null,act:[],files:{},ctx:[],subs:[],plan:[],dec:[],qs:[],rv:[],tests:[],term:[],pr:null,last:null,done:false,agenda:[],out:[],bsDone:false,evid:[],docs:[]};UI.hl=null;UI.ws=null;UI.tsel=null;UI.doc=null;
   ptr=0;dyn=[];ANS={};
   [['sys','System prompt',4200,'h','Core instructions. Always loaded first.'],['sys','Environment info',280,'h','Working directory, OS, git status.'],
    ['md','MEMORY.md',680,'h','Notes the agent kept from earlier sessions.'],['md','~/.claude/CLAUDE.md',320,'h','Your global preferences.'],
@@ -417,12 +463,17 @@ function st(id,kind,text,tok,path){const s=sub(id);s.log.push({t:S.t,kind,text})
 function stop(id,ret,sum){const s=sub(id);s.st='done';s.e=S.t;s.ret=ret;s.sum=sum;s.log.push({t:S.t,kind:'stop',text:'Returned summary'});act(id,'stop',s.type+' finished');addCtx('sub',s.type+' summary',ret,'b','Only this summary entered your context. The sub-agent read '+fmtk(s.read)+' tokens in its own.',{saved:s.read})}
 function round(q,who,title,text){(q.rounds||(q.rounds=[])).push({t:S.t,who,title,text})}
 function addEv(q,type,title,text,x){const id='E'+(S.evid.length+1);S.evid.push(Object.assign({id,q:q.id,type,title,text,t:S.t,pinned:false,st:'done'},x||{}));return id}
-function autoGate(){if(S.gate)return;const q=S.qs.find(x=>x.waitGate&&x.st==='open');if(q){S.gate=q.id;q.waitGate=0;if(UI.follow){UI.view=0;if(q.heavy)UI.ws=q.id}}}
+function autoGate(){if(S.gate)return;const q=S.qs.find(x=>x.waitGate&&x.st==='open');if(q){S.gate=q.id;q.waitGate=0;if(UI.follow){UI.view=0;UI.doc=null;if(q.heavy)UI.ws=q.id}}}
 function decide(text,why,src,q){const id='D'+(S.dec.length+1);const basis=q?S.evid.filter(e=>e.q===q&&e.pinned).map(e=>e.id):[];S.dec.push({id,t:S.t,text,why,src,q:q||null,basis});act('main','decision',id+': '+text);const qq=q&&S.qs.find(x=>x.id===q);if(qq)qq.dec=id;return id}
 function outcome(dest,text,from,tag){const id='O'+(S.out.length+1);S.out.push({id,dest,text,from,tag,st:'proposed',where:null});return id}
 function agentSay(q,text){q.follow=text;addCtx('claude','Agent reply',160,'f',text);act('main','say',text)}
-function ask(q){q.t=S.t;q.st='open';S.qs.push(q);if(UI.follow&&q.bs){UI.ws=q.parent||null}act(q.from,'question',q.from==='main'?'Asks: '+q.text:'Sub-agent asks: '+q.text);if(q.from==='main')S.gate=q.id;else{sub(q.from).st='wait';sub(q.from).q=q.text}}
+function ask(q){q.t=S.t;q.st='open';S.qs.push(q);if(UI.follow&&q.bs){UI.ws=q.parent||null;UI.doc=null}act(q.from,'question',q.from==='main'?'Asks: '+q.text:'Sub-agent asks: '+q.text);if(q.from==='main')S.gate=q.id;else{sub(q.from).st='wait';sub(q.from).q=q.text}}
 function planSet(i,s){const p=S.plan[i];if(p)p.st=s}
+/* docs: what the agent writes for you to read (evidence, sub-agent reports, PRD, spec, plan), grouped by where it came from */
+const DG={explore:{n:'Explore report',ic:'Ex',c:'--sub'},q2:{n:'Q2 · Login state',ic:'Q2',c:'--warn'},pkce:{n:'PKCE research',ic:'Re',c:'--sub'},project:{n:'Project docs',ic:'md',c:'--k4'}};
+const DKIND={report:['Sub-agent report','sub'],research:['Research','sub'],diagram:['Diagram','info'],comparison:['Comparison',''],prd:['PRD','info'],spec:['Spec','sub'],plan:['Plan','ok']};
+function mkDoc(g,kind,key,title,o){S.docs.push(Object.assign({id:'doc'+(S.docs.length+1),g,kind,key,title,t:S.t,st:'ready',meta:'',src:'main'},o||{}))}
+function docUp(key,x){const d=S.docs.find(d=>d.key===key);if(d)Object.assign(d,{t:S.t},x)}
 
 const RAW1=[
  [0,()=>{phase(0);act('you','prompt','Add OAuth login with Google and GitHub');addCtx('you','Your prompt',40,'f','"Add OAuth login with Google and GitHub"')}],
@@ -437,13 +488,13 @@ const RAW1=[
    ANS.q1=v=>{const q=S.qs.find(x=>x.id==='q1');const o=q.opts.find(o=>o.k===v);const d=decide('Providers in v1: '+o.t,o.pro+'. Trade-off: '+o.con.toLowerCase()+'.','Brainstorm','q1');
      agentSay(q,v==='A'?'Good, two providers. I’ll keep the provider list in one config so a third is a small change later.':v==='B'?'Google only for v1. I’ll note GitHub as a follow-up so it isn’t lost.':'Three providers. Microsoft needs a tenant setting, which I’ll add as its own plan task.');
      outcome('PRD','Login methods: '+o.t,[d],'providers');if(v==='B')outcome('Backlog','Add GitHub login after launch',[d],'gh');if(v==='C')outcome('Plan','Configure the Microsoft Entra tenant',[d],'ms')}}],
- [4,()=>spawn('s1','Explore','Find existing auth patterns','Haiku')],
+ [4,()=>{spawn('s1','Explore','Find existing auth patterns','Haiku');mkDoc('explore','report','explore','Auth code overview',{st:'gen',sub:'s1',src:'s1'})}],
  [6,()=>st('s1','search','Glob src/**/auth*',300)],
  [9,()=>st('s1','read','Read auth/session.ts',2400,'auth/session.ts')],
  [12,()=>st('s1','read','Read middleware.ts',1800,'middleware.ts')],
  [15,()=>st('s1','search','Grep "passport"',500)],
  [18,()=>st('s1','read','Read legacy/passport.ts',1100,'legacy/passport.ts')],
- [22,()=>stop('s1',420,'Auth lives in auth/ and middleware.ts. Sessions are signed cookies. legacy/passport.ts is unused and can be ignored.')],
+ [22,()=>{stop('s1',420,'Auth lives in auth/ and middleware.ts. Sessions are signed cookies. legacy/passport.ts is unused and can be ignored.');docUp('explore',{st:'ready',meta:'1 page · 3 files read'})}],
  [25,()=>{const q={id:'q2',from:'main',kind:'options',bs:1,n:2,title:'Where login state lives',t:S.t,st:'discuss',heavy:1,subq:['q2a'],
    pre:'Between the redirect and the callback we have to keep the PKCE verifier and the state param somewhere.',
    ev:['Explore','Sessions are signed cookies; auth lives in auth/ and middleware.ts. legacy/passport.ts is unused.'],
@@ -453,15 +504,17 @@ const RAW1=[
    round(q,'agent','A concern before you pick','The server-side store adds a database write per login. Before recommending it, I need to know your peak load, so I split that off as Q2.1.');
    ask({id:'q2a',from:'main',kind:'text',bs:1,parent:'q2',n:'2.1',title:'Peak login rate',pre:'Sub-question of Q2. The answer decides whether one write per login is a problem.',text:'Roughly how many logins per second do you see at peak?',quick:['About 40 per second around 9am','Not sure, check the metrics']});
    ANS.q2a=v=>{round(q,'you','Your answer to Q2.1',v);addEv(q,'note','Your answer on peak load',v);
-     spawn('s6','general-purpose','Research login load at peak','Sonnet');addEv(q,'research','Login load at peak','Sub-agent is reading the metrics dashboards and the sessions table indexes.',{sub:'s6',st:'running'});
-     addEv(q,'diagram','Write path per login','The callback inserts one row into login_attempts, then creates the session.');
-     addEv(q,'doc','Comparison: store, cookie, Redis','Latency, revocation, failure mode and ops cost side by side.');
+     spawn('s6','general-purpose','Research login load at peak','Sonnet');const er=addEv(q,'research','Login load at peak','Sub-agent is reading the metrics dashboards and the sessions table indexes.',{sub:'s6',st:'running'});
+     const ed2=addEv(q,'diagram','Write path per login','The callback inserts one row into login_attempts, then creates the session.');
+     const ec=addEv(q,'doc','Comparison: store, cookie, Redis','Latency, revocation, failure mode and ops cost side by side.');
+     mkDoc('q2','diagram','path','Write path per login',{src:'q2',ev:ed2,meta:'1 diagram'});mkDoc('q2','comparison','cmp','Store, cookie or Redis',{src:'q2',ev:ec,meta:'1 table · 4 criteria'});
+     mkDoc('q2','research','load','Login load at peak',{src:'q2',ev:er,sub:'s6',st:'gen'});
      round(q,'agent','Research started, question parked','Started a research sub-agent on peak load, drew the write path and wrote a comparison. Parked Q2 and moved on to the next question.');
      if(q.st!=='answered'){q.st='parked';q.sum='Leaning toward the server-side store. Open: does one write per login hold up at your peak? Parked until the load research returns.'}
      act('main','say','Parked Q2 until the load research returns. Moving on.');
      later(1.2,()=>st('s6','search','Grep "login" in metrics dashboards',600));later(2.6,()=>st('s6','read','Read db/schema.sql indexes',1600,'db/schema.sql'));later(4,()=>st('s6','web','Read Postgres insert benchmarks',2400));
      later(5,()=>{stop('s6',460,'Peak is 38 logins per second. One indexed insert costs under 2 ms; the database already handles about 120 session writes per second.');
-       const e=S.evid.find(x=>x.sub==='s6');e.st='done';e.text='Peak is 38 logins per second. An indexed insert costs under 2 ms, and the database already handles about 120 session writes per second at that hour.';
+       const e=S.evid.find(x=>x.sub==='s6');e.st='done';docUp('load',{st:'ready',meta:'1 page · 3 sources'});e.text='Peak is 38 logins per second. An indexed insert costs under 2 ms, and the database already handles about 120 session writes per second at that hour.';
        if(q.st==='answered'){round(q,'research','Research arrived after the decision',e.text);return}
        round(q,'research','Research is back',e.text);round(q,'agent','Ready to decide','A write per login is fine at your peak. I recommend the server-side store. Pin the evidence you relied on, then pick.');
        q.sum='Research says a write per login is fine at peak, under 2 ms each. Recommendation: server-side store. Waiting for your pick.';q.st='open';q.waitGate=1;act('main','question','Q2 is back with new evidence')})};
@@ -493,23 +546,23 @@ const RAW1=[
    ask({id:'qO',from:'main',kind:'outcomes',bs:1,title:'Outcomes',text:'That covers my questions. Review the outcomes, drop anything you don’t want, then accept them to start planning.'});
    ANS.qO=()=>{S.out.forEach(o=>{if(o.st==='proposed')o.st='accepted'});S.bsDone=true;act('main','say','Outcomes accepted: '+S.out.filter(o=>o.st==='accepted').length+' items')}}],
  [38,()=>{phase(1);const acc=S.out.filter(o=>o.st==='accepted');const prd=acc.filter(o=>o.dest==='PRD');
-   if(prd.length){prd.forEach(o=>{o.st='applied';o.where='PRD.md › Login'});act('main','edit','Update PRD.md ('+prd.length+' changes)');addCtx('docs','PRD.md',900,'b','Product requirements, updated from the brainstorm outcomes.')}}],
+   if(prd.length){prd.forEach(o=>{o.st='applied';o.where='PRD.md › Login'});act('main','edit','Update PRD.md ('+prd.length+' changes)');mkDoc('project','prd','prd','PRD.md',{meta:prd.length+' changes from the brainstorm'});addCtx('docs','PRD.md',900,'b','Product requirements, updated from the brainstorm outcomes.')}}],
  [40,()=>{const acc=S.out.filter(o=>o.st==='accepted');acc.filter(o=>o.dest==='Spec').forEach(o=>{o.st='applied';o.where='spec.md › '+(o.tag==='state-spec'?'Login state':'Account linking')});
    const bl=acc.filter(o=>o.dest==='Backlog');bl.forEach(o=>{o.st='applied';o.where='Backlog'});if(bl.length)act('main','edit','Add '+bl.length+' backlog item'+(bl.length>1?'s':''));
-   act('main','edit','Write spec.md');addCtx('docs','spec.md',3200,'b','Feature spec built from the brainstorm decisions. Pinned, so it survives compaction.',{pin:1})}],
+   act('main','edit','Write spec.md');mkDoc('project','spec','spec','spec.md',{meta:acc.filter(o=>o.dest==='Spec').length+' sections from the brainstorm'});addCtx('docs','spec.md',3200,'b','Feature spec built from the brainstorm decisions. Pinned, so it survives compaction.',{pin:1})}],
  [42,()=>{const ot=tag=>S.out.find(o=>o.tag===tag&&o.st==='accepted');const ids=(...t)=>t.map(ot).filter(Boolean);
    const steps=[{text:'Add provider config',file:'auth/config.ts',o:ids('providers')},{text:'PKCE helpers',file:'auth/pkce.ts',o:[]},{text:'Callback route',file:'routes/callback.ts',o:[]},
      {text:ot('state')?'Migrations: accounts and login_attempts':'Migration: accounts table',file:'db/migrations/004_accounts.sql',o:ids('state')},{text:'Session middleware',file:'middleware.ts',o:[]},{text:'Tests',file:'auth/session.test.ts',o:[]}];
    [['state-x','auth/state.ts'],['linkstep','routes/link.ts'],['ms','auth/config.ts']].forEach(([tag,f])=>{const o=ot(tag);if(o)steps.push({text:o.text,file:f,o:[o]})});
    S.plan=steps.map((s,i)=>{s.o.forEach(o=>{o.st='applied';o.where='Plan step '+(i+1)});return {text:s.text,file:s.file,st:'todo',from:s.o.map(o=>o.id)}});
    act('main','say','Plan drafted: '+S.plan.length+' steps, '+S.plan.filter(p=>p.from.length).length+' traced to brainstorm outcomes.')}],
- [44,()=>spawn('s2','general-purpose','Research PKCE best practices','Sonnet')],
+ [44,()=>{spawn('s2','general-purpose','Research PKCE best practices','Sonnet');mkDoc('pkce','research','pkce','PKCE best practices',{st:'gen',sub:'s2',src:'s2'})}],
  [46,()=>st('s2','web','WebSearch "OAuth PKCE S256"',1200)],
  [51,()=>st('s2','web','WebFetch RFC 7636',4200)],
  [56,()=>st('s2','web','WebFetch Google OAuth docs',3900)],
- [61,()=>stop('s2',380,'Use the S256 challenge, keep the verifier server-side per login attempt, and rotate refresh tokens on every use.')],
+ [61,()=>{stop('s2',380,'Use the S256 challenge, keep the verifier server-side per login attempt, and rotate refresh tokens on every use.');docUp('pkce',{st:'ready',meta:'1 page · 3 sources'})}],
  [63,()=>decide('PKCE with S256 for every provider','RFC 7636 recommends it and the providers support it.','Sub-agent research')],
- [64,()=>{act('main','edit','Write plan.md');addCtx('docs','plan.md',2100,'b','Implementation plan. Pinned.',{pin:1})}],
+ [64,()=>{act('main','edit','Write plan.md');mkDoc('project','plan','plan','plan.md',{meta:S.plan.length+' steps'});addCtx('docs','plan.md',2100,'b','Implementation plan. Pinned.',{pin:1})}],
  [66,()=>{ask({id:'qP',from:'main',kind:'approve',text:'The plan has '+S.plan.length+' steps. Every brainstorm outcome is in the PRD, the spec, a plan step or the backlog. Approve it and start implementing?'});
    ANS.qP=(v,txt)=>{if(v==='changes'){act('main','say','Updating the plan: '+txt);addCtx('claude','Plan revision',300,'f',txt)}}}]
 ];
@@ -713,11 +766,13 @@ function heavyCard(q,noId){const [sn,sc]=QST[q.st];const sub=S.qs.find(x=>x.pare
   return `<div class="thq ${q.st==='open'||sub?'open':''}${hlc(q.id)}" ${noId?'':`id="q-${q.id}"`} data-ref="${q.id}"><div class="row" style="flex-wrap:wrap"><span class="qn">Q${q.n}</span><b style="font-weight:600">${esc(q.title)}</b><span style="flex:1"></span><span class="chip ${sc}">${sn}</span><span class="faint mono" style="font-size:11px">${tm(q.t)}</span></div>
    <div class="sum2">${esc(q.sum)}</div><div class="links">${weight(q).map(w=>`<span class="chip">${w}</span>`).join('')}<span style="flex:1"></span><button class="${q.st==='open'||sub?'pri':''}" data-act="openws" data-q="${q.id}">${sub?'Answer Q'+sub.n+' in workspace':q.st==='open'?'Open workspace to decide':'Open workspace'}</button></div>
    ${dec?`<div class="links"><span class="faint" style="font-size:11px">Led to</span>${refChip(dec.id)}<span style="font-size:12px">${esc(dec.text)}</span>${outsOf(dec.id).map(o=>refChip(o.id)).join('')}</div>`:''}</div>`}
+const writePath=()=>`<svg viewBox="0 0 300 50" role="img" style="width:100%;height:auto;margin-top:4px"><title>Write path</title><desc>Callback writes one row to login_attempts, then creates the session</desc><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>${N(2,11,80,'callback')}${N(110,11,96,'attempts','hot')}${N(234,11,64,'session')}${Ln(82,25,108,25)}${Ln(206,25,232,25)}</svg>`;
+const cmpTable=()=>`<div style="overflow-x:auto"><table class="mini"><thead><tr><th></th><th>Store</th><th>Cookie</th><th>Redis</th></tr></thead><tbody><tr><th>Latency</th><td>+2 ms</td><td>0</td><td>+1 ms</td></tr><tr><th>Revocation</th><td>Yes</td><td>No</td><td>Yes</td></tr><tr><th>Fails when</th><td>DB down</td><td>Key leak</td><td>Redis down</td></tr><tr><th>Ops cost</th><td>None new</td><td>Key rotation</td><td>New service</td></tr></tbody></table></div>`;
 function evCard(e){const used=S.dec.filter(d=>(d.basis||[]).includes(e.id));const locked=S.qs.find(x=>x.id===e.q).st==='answered';
   const tag={research:['Research','sub'],diagram:['Diagram','info'],doc:['Doc',''],note:['Your note','ok']}[e.type];let body='';
   if(e.type==='research'){const s=sub(e.sub);body=`<div class="muted">${esc(e.text)}</div>${e.st==='running'&&s?`<div class="prog" style="width:100%;margin-top:6px"><i style="width:${Math.min(95,20+s.log.length*25)}%"></i></div><div class="faint" style="font-size:11px;margin-top:3px">${esc((s.log[s.log.length-1]||{text:'Starting'}).text)}</div>`:''}`}
-  else if(e.type==='diagram')body=`<svg viewBox="0 0 300 50" role="img" style="width:100%;height:auto;margin-top:4px"><title>Write path</title><desc>Callback writes one row to login_attempts, then creates the session</desc><defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.5"/></marker></defs>${N(2,11,80,'callback')}${N(110,11,96,'attempts','hot')}${N(234,11,64,'session')}${Ln(82,25,108,25)}${Ln(206,25,232,25)}</svg><div class="muted">${esc(e.text)}</div>`;
-  else if(e.type==='doc')body=`<div style="overflow-x:auto"><table class="mini"><thead><tr><th></th><th>Store</th><th>Cookie</th><th>Redis</th></tr></thead><tbody><tr><th>Latency</th><td>+2 ms</td><td>0</td><td>+1 ms</td></tr><tr><th>Revocation</th><td>Yes</td><td>No</td><td>Yes</td></tr><tr><th>Fails when</th><td>DB down</td><td>Key leak</td><td>Redis down</td></tr><tr><th>Ops cost</th><td>None new</td><td>Key rotation</td><td>New service</td></tr></tbody></table></div>`;
+  else if(e.type==='diagram')body=writePath()+`<div class="muted">${esc(e.text)}</div>`;
+  else if(e.type==='doc')body=cmpTable();
   else body=`<div class="muted">“${esc(e.text)}”</div>`;
   return `<div class="evc${hlc(e.id)}" data-ref="${e.id}"><div class="row"><span class="chip ${tag[1]}">${tag[0]}</span><b style="font-weight:500" class="ell">${esc(e.title)}</b><span class="mono faint" style="font-size:11px">${e.id}</span><span style="flex:1"></span>${used.length?`<span class="chip ok">Basis of ${used.map(d=>d.id).join(', ')}</span>`:locked?'<span class="faint" style="font-size:11px">Not used</span>':`<button class="pinb ${e.pinned?'on':''}" data-act="pin" data-id="${e.id}" aria-pressed="${e.pinned}">${e.pinned?'Pinned':'Pin'}</button>`}</div>${body}</div>`}
 function wsHTML(q){const [sn,sc]=QST[q.st];const subs=S.qs.filter(x=>x.parent===q.id);const ev=evOf(q);const spent=(q.at||S.t)-q.t;
@@ -791,10 +846,48 @@ function treeDetail(){
   if(o&&o.block&&(b.state==='blocked'||b.state==='reopened')){h+=`<div class="note" style="background:var(--bad-bg);color:var(--bad)"><b style="font-weight:500">Blocker:</b> ${esc(o.block.text)}</div><div class="ev"><b>Evidence:</b> ${esc(o.block.ev)}</div><div class="muted"><b style="font-weight:500">Revisit when:</b> ${esc(o.block.revisit)}${o.rv?` · tracked as ${refChip(o.rv)}`:''}</div>`;
     h+=b.state==='blocked'?`<div><button data-act="unblock" data-id="${esc(sel)}">Mark blocker as resolved</button> <span class="faint" style="font-size:11.5px">Simulates the blocker going away later</span></div>`:`<div class="note" style="background:var(--accent-bg);color:var(--accent)">Blocker resolved. The agent will bring this branch back up the next time this area changes.</div>`}
   h+=`<div><button class="ghost" data-act="tothread" data-q="${q.id}">Show in thread</button></div></div></div>`;return h}
+/* docs strip (Stage Manager): stacks per source on the right; the discussion swaps into the strip while a doc is on stage */
+function thumbArt(d){const L=w=>`<i class="tl" style="width:${w}%"></i>`;
+  switch(d.kind){
+    case 'diagram':return `<span class="ta-d"><i></i><i class="hot"></i><i></i></span>`+L(85)+L(60);
+    case 'comparison':return `<span class="ta-t">${'<i></i>'.repeat(12)}</span>`;
+    case 'plan':return (S.plan.length?S.plan:[{},{},{},{}]).slice(0,5).map((p,i)=>`<span class="ta-c"><i class="${p.st==='done'?'done':''}"></i>${L([70,85,60,75,65][i])}</span>`).join('');
+    default:return L(92)+L(78)+L(86)+L(64)+L(80)}}
+const sheet=(d,c)=>`<span class="sheet ${c||''}${d.st==='gen'?' gen':''}"><b>${esc(d.title)}</b>${thumbArt(d)}</span>`;
+function stripHTML(cur){
+  const groups={};S.docs.forEach(d=>(groups[d.g]||(groups[d.g]=[])).push(d));
+  const list=Object.entries(groups).filter(([g])=>!cur||g!==cur.g).map(([g,ds])=>({g,ds:ds.slice().sort((a,b)=>b.t-a.t)})).sort((a,b)=>b.ds[0].t-a.ds[0].t);
+  let h=`<div class="lbl">Docs · ${S.docs.length}</div>`;
+  if(cur){const ans=S.agenda.filter(a=>{const q=S.qs.find(x=>x.id===a.q);return q&&q.st==='answered'}).length;const wait=S.qs.some(q=>q.bs&&q.st==='open');
+    h+=`<button class="stk" data-act="unstage" aria-label="Put the discussion back on stage"><span class="thumb"><span class="pile"><span class="sheet"><b>Discussion</b><span class="ta-a">${S.agenda.map(a=>{const q=S.qs.find(x=>x.id===a.q);return `<i class="${!q?'':q.st==='answered'?'done':q.st==='parked'?'park':'open'}"></i>`}).join('')}</span><i class="tl" style="width:88%"></i><i class="tl" style="width:70%"></i><i class="tl" style="width:80%"></i></span></span><span class="ico" style="background:var(--accent);color:var(--on-accent)">Q</span></span><span class="nm">Discussion</span><span class="st">${wait?'<span class="chip warn">Needs you</span>':S.agenda.length?ans+' of '+S.agenda.length+' answered':''}</span></button>`}
+  if(!list.length&&!cur)return h+'<div class="empty">Docs the agent writes for you land here: research, diagrams, comparisons, the PRD and the spec.</div>';
+  return h+list.map(({g,ds})=>{const G=DG[g];const gen=ds.filter(d=>d.st==='gen').length;const back=ds.slice(1,3);
+    return `<button class="stk" data-act="doc" data-id="${ds[0].id}" aria-label="Open ${esc(G.n)}: ${ds.length} doc${ds.length>1?'s':''}${gen?', '+gen+' still being written':''}"><span class="thumb"><span class="pile">${back.map((d,i)=>sheet(d,'b'+(i+1))).reverse().join('')}${sheet(ds[0])}</span><span class="ico" style="background:var(${G.c})">${G.ic}</span></span><span class="nm">${esc(G.n)}</span><span class="st">${gen?'<span class="spin" aria-hidden="true"></span>Writing…':ds.length+' doc'+(ds.length>1?'s':'')}</span></button>`}).join('')}
+function docBody(d){const s=d.sub&&sub(d.sub);const e=d.ev&&S.evid.find(x=>x.id===d.ev);
+  if(d.st==='gen')return `<p class="muted">The ${esc(s?s.type:'')} sub-agent is still writing this. It lands here when it returns.</p><div class="prog" style="width:100%"><i style="width:${Math.min(95,20+(s?s.log.length:0)*20)}%"></i></div><div class="faint" style="font-size:11px;margin-top:3px">${esc(s&&s.log.length?s.log[s.log.length-1].text:'Starting')}</div>`;
+  const srcs=()=>s?`<h3>Sources</h3><ul>${s.log.filter(l=>l.kind!=='stop').map(l=>`<li class="mono" style="font-size:12px">${esc(l.text)}</li>`).join('')}</ul>`:'';
+  switch(d.kind){
+    case 'report':return `<h3>Summary</h3><p>${esc(s.sum)}</p><h3>Files read</h3><ul>${Object.keys(S.files).filter(p=>S.files[p].by.has(d.sub)).map(p=>`<li class="mono" style="font-size:12px">${esc(p)}</li>`).join('')}</ul>${srcs()}`;
+    case 'research':return `<h3>Findings</h3><p>${esc(s?s.sum:e.text)}</p>${srcs()}`;
+    case 'diagram':return `<div style="max-width:520px">${writePath()}</div><p class="muted" style="margin-top:8px">${esc(e.text)}</p>`;
+    case 'comparison':return `<p class="muted">${esc(e.text)}</p>${cmpTable()}`;
+    case 'prd':return `<h3>Login</h3><ul>${S.out.filter(o=>o.dest==='PRD'&&o.st!=='dropped').map(o=>`<li>${esc(o.text)} ${refChip(o.id)}</li>`).join('')}</ul>`;
+    case 'spec':{const sec={};S.out.filter(o=>o.dest==='Spec'&&o.st==='applied').forEach(o=>{const k=(o.where||'').split('› ')[1]||'Notes';(sec[k]||(sec[k]=[])).push(o)});const pk=S.dec.find(x=>/PKCE/.test(x.text));
+      return Object.entries(sec).map(([k,os])=>`<h3>${esc(k)}</h3><ul>${os.map(o=>`<li>${esc(o.text.replace(/^[^:]+: /,''))} ${refChip(o.id)}</li>`).join('')}</ul>`).join('')+(pk?`<h3>Security</h3><ul><li>${esc(pk.text)}. ${esc(pk.why)} ${refChip(pk.id)}</li></ul>`:'')}
+    case 'plan':return `<ol>${S.plan.map(p=>`<li><span class="row" style="flex-wrap:wrap;gap:6px"><span>${esc(p.text)}</span><span class="mono faint" style="font-size:11.5px">${esc(p.file)}</span>${p.st!=='todo'?`<span class="chip ${p.st==='done'?'ok':'info'}">${p.st==='done'?'Done':'In progress'}</span>`:''}${p.from.map(refChip).join('')}</span></li>`).join('')}</ol>`;
+  }return ''}
+function stageHTML(d,an){const [kn,kc2]=DKIND[d.kind];const sibs=S.docs.filter(x=>x.g===d.g);const s=d.sub&&sub(d.sub);const q=d.src[0]==='q'&&S.qs.find(x=>x.id===d.src);const e=d.ev&&S.evid.find(x=>x.id===d.ev);
+  let ev='';if(e){const used=S.dec.filter(x=>(x.basis||[]).includes(e.id));const locked=S.qs.find(x=>x.id===e.q).st==='answered';
+    ev=`<div class="links" style="margin-top:14px;padding-top:10px;border-top:1px solid var(--line)"><span class="faint" style="font-size:12px">Evidence</span>${refChip(e.id)}<span class="faint" style="font-size:12px">on</span>${refChip(e.q)}<span style="flex:1"></span>${used.length?`<span class="chip ok">Basis of ${used.map(x=>x.id).join(', ')}</span>`:locked?'<span class="faint" style="font-size:12px">Not used in the decision</span>':`<button class="pinb ${e.pinned?'on':''}" data-act="pin" data-id="${e.id}" aria-pressed="${e.pinned}">${e.pinned?'Pinned as evidence':'Pin as evidence'}</button>`}</div>`}
+  return `<section class="panel stage${an?' enter':''}" aria-label="${esc(d.title)}"><header><button class="ghost" data-act="unstage">‹ Discussion</button><span class="chip ${kc2}">${kn}</span><h2 class="ell">${esc(d.title)}</h2><span style="flex:1"></span>${d.st==='gen'?'<span class="chip warn"><span class="spin" aria-hidden="true"></span>Writing…</span>':'<span class="chip ok">Ready</span>'}</header>
+   <div class="pb">${sibs.length>1?`<div class="filters" role="group" aria-label="Docs in ${esc(DG[d.g].n)}">${sibs.map(x=>`<button class="${x.id===d.id?'on':''}" data-act="doc" data-id="${x.id}" aria-pressed="${x.id===d.id}">${esc(x.title)}</button>`).join('')}</div>`:''}
+   <div class="dsrc">${q?`From ${refChip(q.id)} ${esc(q.title)}`:s?`From the ${esc(s.type)} sub-agent · ${esc(s.model)}`:'Written by the agent'}<span>·</span><span class="mono">${tm(d.t)}</span>${d.meta?`<span>·</span><span>${esc(d.meta)}</span>`:''}</div>
+   <div class="doc">${docBody(d)}</div>${ev}</div></section>`}
 function boardHTML(){const nq=S.qs.filter(q=>q.bs&&q.kind!=='outcomes'&&!q.parent);const ans=nq.filter(q=>q.st==='answered').length;
-  return `<section class="panel"><header><h2>Discussion</h2><span class="muted" style="font-size:12px">${S.agenda.length?ans+' of '+S.agenda.length+' answered':''}</span><span style="flex:1"></span><span class="seg" role="group" aria-label="Discussion view"><button class="${UI.bsMode!=='tree'?'on':''}" data-act="bsmode" data-m="thread" aria-pressed="${UI.bsMode!=='tree'}">Thread</button><button class="${UI.bsMode==='tree'?'on':''}" data-act="bsmode" data-m="tree" aria-pressed="${UI.bsMode==='tree'}">Tree</button></span></header><div class="pb">${discussion()}</div></section>
-  <div style="display:flex;flex-direction:column;gap:12px;min-width:0"><section class="panel"><header><h2>Decisions</h2><span class="muted" style="font-size:12px">${S.dec.length}</span></header><div class="pb">${decCards()}</div></section>
-  <section class="panel"><header><h2>Outcomes</h2><span class="muted" style="font-size:12px">${S.out.filter(o=>o.st!=='dropped').length}</span><span style="flex:1"></span><span class="faint" style="font-size:11px">Become PRD, spec and plan items</span></header><div class="pb">${outCards()}</div></section></div>`}
+  const cur=UI.doc&&S.docs.find(d=>d.id===UI.doc);const an=UI.anim;UI.anim=0;
+  return `${cur?stageHTML(cur,an):`<section class="panel stage${an?' enter':''}"><header><h2>Discussion</h2><span class="muted" style="font-size:12px">${S.agenda.length?ans+' of '+S.agenda.length+' answered':''}</span><span style="flex:1"></span><span class="seg" role="group" aria-label="Discussion view"><button class="${UI.bsMode!=='tree'?'on':''}" data-act="bsmode" data-m="thread" aria-pressed="${UI.bsMode!=='tree'}">Thread</button><button class="${UI.bsMode==='tree'?'on':''}" data-act="bsmode" data-m="tree" aria-pressed="${UI.bsMode==='tree'}">Tree</button></span></header><div class="pb">${discussion()}</div></section>`}
+  <div class="side" style="display:flex;flex-direction:column;gap:12px;min-width:0"><section class="panel"><header><h2>Decisions</h2><span class="muted" style="font-size:12px">${S.dec.length}</span></header><div class="pb">${decCards()}</div></section>
+  <section class="panel"><header><h2>Outcomes</h2><span class="muted" style="font-size:12px">${S.out.filter(o=>o.st!=='dropped').length}</span><span style="flex:1"></span><span class="faint" style="font-size:11px">Become PRD, spec and plan items</span></header><div class="pb">${outCards()}</div></section></div><aside class="strip" aria-label="Docs">${stripHTML(cur)}</aside>`}
 function needsHTML(){const open=S.qs.filter(q=>q.st==='open');if(!open.length)return '';
   return `<section class="needs" aria-label="Needs you"><header><span class="pulse" aria-hidden="true" style="width:8px;height:8px;border-radius:50%;background:var(--warn)"></span>Needs you</header><div class="pb" style="display:flex;flex-direction:column;gap:10px">${open.map(q=>q.bs?
     `<div class="row" style="flex-wrap:wrap"><span>Brainstorm is waiting on ${q.n?'question '+q.n:'the outcomes'}.</span><button data-act="gobs" data-q="${q.id}">Open discussion</button></div>`:
@@ -839,7 +932,7 @@ function renderGrid(force){
     $('grid').innerHTML=list.map(w=>`<article class="w s${w.s}" data-wid="${w.id}"><div class="wh"><span class="kd" style="background:${kc(w.k)}"></span><span class="t">${WK[w.k].n}</span>${w.k==='diagram'?`<select data-dtype="${w.id}" aria-label="Diagram type" style="padding:1px 4px;font-size:11.5px">${DTYPES.map(([v,n])=>`<option value="${v}" ${w.d===v?'selected':''}>${n}</option>`).join('')}</select>`:''}${w.pinned?'<span class="pin">all phases</span>':''}<span class="sp"></span><span class="faint" style="font-size:11px">${w.u}</span><button class="ghost" data-act="wedit" data-id="${w.id}" aria-label="Edit widget">Edit</button><button class="ghost" data-act="wdel" data-id="${w.id}" aria-label="Remove widget">×</button></div><div class="wi" title="${esc(w.p)}">${esc(w.p)}</div><div class="wb ${w.k==='diagram'?'dg':''}" id="b-${w.id}"></div></article>`).join('')||'<div class="empty" style="grid-column:1/-1;padding:40px;text-align:center;border:1px dashed var(--line-2);border-radius:10px">This phase has no widgets. Drag one in from the palette.</div>'}
   list.forEach(w=>{if(w.u==='When I ask'&&bodyKeys[w.id]&&!w._refresh)return;w._refresh=0;const k=key(w);if(bodyKeys[w.id]!==k){bodyKeys[w.id]=k;const el=$('b-'+w.id);if(el)el.innerHTML=BODY[w.k](w)}})}
 function render(force){renderTop();if(UI.ctxOpen){const ck=S.ctx.length+'|'+UI.ctxSel;if(force||$('ctxpanel').dataset.k!==ck){$('ctxpanel').dataset.k=ck;$('ctxpanel').innerHTML=ctxHTML()}}
-  const bd=$('board');if(UI.view===0){bd.className='board'+(UI.ws?' wsmode':'');const bk=UI.ws+'|'+S.evid.map(e=>e.st+(e.pinned?1:0)).join('')+'|'+S.qs.map(q=>(q.rounds||[]).length).join('')+'|'+(S.evid.some(e=>e.st==='running')?S.subs.map(s=>s.log.length).join():'')+'|'+(UI.ws?Math.floor(S.t/3):'')+'|'+S.qs.map(q=>q.id+q.st).join()+'|'+S.dec.length+'|'+S.out.map(o=>o.st).join()+'|'+UI.hl+'|'+JSON.stringify(UI.errs)+'|'+S.agenda.length+'|'+S.bsDone+'|'+UI.bsMode+UI.tsel+UI.tRuled+S.qs.map(q=>(q.opts||[]).map(o=>o.unblocked?1:0).join('')).join();if(force||bd.dataset.k!==bk){bd.dataset.k=bk;bd.innerHTML=boardHTML()}}else{bd.className='';bd.innerHTML='';bd.dataset.k=''}
+  const bd=$('board');if(UI.view===0){bd.className='board'+(UI.ws&&!UI.doc?' wsmode':'');const bk=UI.ws+'|'+S.evid.map(e=>e.st+(e.pinned?1:0)).join('')+'|'+S.qs.map(q=>(q.rounds||[]).length).join('')+'|'+(S.evid.some(e=>e.st==='running')?S.subs.map(s=>s.log.length).join():'')+'|'+(UI.ws?Math.floor(S.t/3):'')+'|'+S.qs.map(q=>q.id+q.st).join()+'|'+S.dec.length+'|'+S.out.map(o=>o.st).join()+'|'+UI.hl+'|'+JSON.stringify(UI.errs)+'|'+S.agenda.length+'|'+S.bsDone+'|'+UI.bsMode+UI.tsel+UI.tRuled+S.qs.map(q=>(q.opts||[]).map(o=>o.unblocked?1:0).join('')).join()+'|'+UI.doc+S.docs.map(d=>d.id+d.st).join()+(S.docs.some(d=>d.st==='gen')?S.subs.map(s=>s.log.length).join():'')+(UI.doc?S.plan.map(p=>p.st).join():'');if(force||bd.dataset.k!==bk){bd.dataset.k=bk;bd.innerHTML=boardHTML()}}else{bd.className='';bd.innerHTML='';bd.dataset.k=''}
   const nd=$('needs');if(UI.view!==0){const nk=S.qs.filter(q=>q.st==='open').map(q=>q.id).join()+'|'+JSON.stringify(UI.errs);if(force||nd.dataset.k!==nk){nd.dataset.k=nk;nd.innerHTML=needsHTML()}}else{nd.innerHTML='';nd.dataset.k=''}
   renderGrid(force)}
 
@@ -885,18 +978,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
    case 'add':openDlg(b.dataset.k);return;
    case 'dlgx':closeDlg();return;
    case 'gotoq':case 'gobs':{const oq=q?S.qs.find(x=>x.id===q):(S.qs.find(x=>x.st==='open'&&x.from==='main')||S.qs.find(x=>x.st==='open'));if(!oq)break;
-     if(oq.bs){UI.view=0;UI.ws=oq.parent||(oq.heavy?oq.id:null)}else if(UI.view===0){UI.view=S.phase||1}UI.follow=UI.view===S.phase;render(true);const el=document.getElementById('q-'+oq.id)||document.querySelector(`[data-ref="${oq.id}"]:not(button)`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
-   case 'openws':UI.ws=q;UI.view=0;UI.follow=S.phase===0;render(true);{const el=$('board');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}return;
+     if(oq.bs){UI.view=0;UI.doc=null;UI.ws=oq.parent||(oq.heavy?oq.id:null)}else if(UI.view===0){UI.view=S.phase||1}UI.follow=UI.view===S.phase;render(true);const el=document.getElementById('q-'+oq.id)||document.querySelector(`[data-ref="${oq.id}"]:not(button)`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
+   case 'openws':UI.ws=q;UI.view=0;UI.doc=null;UI.follow=S.phase===0;render(true);{const el=$('board');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}return;
    case 'closews':UI.ws=null;break;
+   case 'doc':UI.doc=b.dataset.id;UI.anim=1;break;
+   case 'unstage':UI.doc=null;UI.anim=1;break;
    case 'pin':{const e=S.evid.find(x=>x.id===b.dataset.id);if(e)e.pinned=!e.pinned;break}
    case 'hl':{const r=b.dataset.ref;if(r[0]==='E'){const e=S.evid.find(x=>x.id===r);if(e){UI.ws=e.q;UI.view=0}}UI.hl=UI.hl===r?null:r;render();if(!UI.hl)return;let el=document.querySelector(`[data-ref="${r}"]:not(button)`);
+     if(!el&&UI.view===0&&UI.doc){UI.doc=null;render(true);el=document.querySelector(`[data-ref="${r}"]:not(button)`)}
      if(!el&&UI.view===0&&UI.ws&&r[0]!=='E'){UI.ws=null;render(true);el=document.querySelector(`[data-ref="${r}"]:not(button)`)}
      if(!el&&UI.view!==0){UI.view=0;UI.follow=S.phase===0;render(true);el=document.querySelector(`[data-ref="${r}"]:not(button)`)}
      if(el&&!b.closest(`[data-ref="${r}"]`))el.scrollIntoView({behavior:'smooth',block:'center'});return}
    case 'bsmode':UI.bsMode=b.dataset.m;break;
    case 'tsel':UI.tsel=UI.tsel===b.dataset.id?null:b.dataset.id;break;
    case 'unblock':{const [qid,k]=b.dataset.id.split(':');const o=S.qs.find(x=>x.id===qid).opts.find(x=>x.k===k);o.unblocked=true;act('main','say','Blocker resolved for "'+o.t+'". Branch reopened.');break}
-   case 'tothread':{UI.bsMode='thread';UI.hl=q;render(true);const el=document.getElementById('q-'+q);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
+   case 'tothread':{UI.bsMode='thread';UI.doc=null;UI.hl=q;render(true);const el=document.getElementById('q-'+q);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
    case 'odrop':{const o=S.out.find(x=>x.id===b.dataset.id);if(o&&!S.bsDone)o.st=o.st==='dropped'?'proposed':'dropped';break}
    case 'acceptout':answer('qO','accept');return;
   }
