@@ -50,6 +50,13 @@ Defined on `:root` at the top of the style block, redefined for dark mode under 
 - A new main-agent question in follow mode, `openws`, `gobs`, `tothread` and refs that point into the discussion all clear `UI.doc`, so questions always come back to their fixed place.
 - At 980px and narrower the strip turns into a horizontal row above the board.
 
+## Flow mode
+
+- `UI.bsMode==='flow'` renders `flowHTML()` in the Discussion panel and switches the board to the wide (`wsmode`) layout. `flowLayout()` places the main box, then the main agent's sub-agents in columns two boxes high, then agents connected to a sub-agent further right. `UI.fpos` overrides positions after a grip drag.
+- Pan, zoom and box drags change the DOM directly (`applyView`, `redrawWires`) and never re-render, so they stay smooth while the replay runs. View state lives in `UI.fz`, `UI.fx`, `UI.fy` and is reset by Restart.
+- "Connect another agent" (`openConnect` → `userAgent`) and messages (`flowSend`) run on wall-clock timers guarded by the session object, so they work while the replay is paused and do nothing after Restart.
+- `render()` keeps focus and the caret in a `data-draft` textarea across board re-renders, and keeps each box's conversation scrolled to the bottom unless you scrolled up.
+
 ## Known shortcuts
 
 - The comparison table and write-path diagram in Q2's evidence are hard-coded (`cmpTable`, `writePath`) and shared by `evCard` and the docs stage.

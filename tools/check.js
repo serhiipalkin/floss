@@ -34,6 +34,13 @@ setTimeout(() => {
   if (!d.querySelector('.stage .doc')) fail('Clicking a doc stack did not put the doc on stage');
   click('.strip [data-act="unstage"]');
   if (d.querySelector('.stage .doc') || !d.querySelector('.tree svg')) fail('Discussion did not come back on stage');
+  click('[data-act="bsmode"][data-m="flow"]');
+  const boxes = d.querySelectorAll('.fbox').length;
+  if (boxes < 3) fail('Flow view is missing agent boxes');
+  click('[data-act="fconnect"][data-id="main"]');
+  d.querySelector('#cn-p').value = 'Check how session cookies are rotated';
+  d.querySelector('#cnf').dispatchEvent(new w.Event('submit', { cancelable: true }));
+  if (d.querySelectorAll('.fbox').length !== boxes + 1) fail('Connect another agent did not add a box');
   click('[data-act="bsmode"][data-m="thread"]');
   if (d.querySelectorAll('.thq').length < 4) fail('Thread view is missing question cards');
   click('#ctxmini');

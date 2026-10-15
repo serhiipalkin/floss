@@ -15,6 +15,7 @@ In the order they were made. The owner's own words are paraphrased in quotes whe
 11. **Thread and tree modes.** A mind-map idea was refined into a decision tree, to track legs with less potential and legs abandoned because of a blocker. Both modes stay available with a switch.
 12. **Long questions get a workspace:** rounds, a running summary, sub-questions, research, diagrams and docs as pinnable evidence, and parking while research runs.
 13. **Docs work like macOS Stage Manager.** On the right of the Brainstorm view there's a strip of tilted doc stacks, one stack per source (a question's evidence, a sub-agent's report, the project docs). Clicking a stack puts its newest doc on the main stage and moves the Discussion into the strip until you click it back. Taken from the Docs shelf in the "Connected boxes canvas" Figma frame.
+14. **Flow mode mirrors the "Connected boxes canvas" Figma frame.** The Brainstorm discussion has a third mode next to Thread and Tree: the main agent and each sub-agent as boxes on a dotted canvas, joined by "Task prompt" connectors. You can pan, zoom, drag boxes by their grip, message an agent, and connect another agent. Open questions still show above the canvas, so they keep their fixed place.
 
 ## Rejected or deferred
 

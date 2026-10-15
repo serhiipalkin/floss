@@ -21,6 +21,7 @@ Claude Code ──hooks (type: "http")──▶ Lookout local server ──WebSo
 | --- | --- |
 | Live activity, Terminal | `PreToolUse` / `PostToolUse` / `PostToolUseFailure` (`tool_name`, `tool_input`, `tool_use_id`). Bash commands and output come from the Bash tool's input and response. |
 | Diagram: files touched, "agent here" | File paths in `tool_input` of Read, Edit, Write; `FileChanged` for watched files |
+| Flow mode boxes | Main box: the transcript (prompts, agent messages, tool calls grouped). Sub-agent boxes: `SubagentStart` (with `agent_id`, shown as the ID chip), its tool events, `SubagentStop`. **Needs more than hooks:** "Connect another agent", messages to the main agent and follow-ups to a finished sub-agent all need a way to send input into the running session (for example a session driven through the Agent SDK); hooks are read-only |
 | Docs strip | `attach_evidence` for diagrams, comparisons and research; `PostToolUse` on `Write`/`Edit` of `PRD.md`, `spec.md`, `plan.md`; `SubagentStart`/`SubagentStop` for sub-agent reports ("Writing…" until it stops, then `last_assistant_message`) |
 | Sub-agent lanes | `SubagentStart` opens a lane; tool events with that `agent_id` feed it; `SubagentStop` closes it, and its `last_assistant_message` is the returned summary |
 | Worktree isolation | `WorktreeCreate` / `WorktreeRemove` |
