@@ -43,12 +43,22 @@ Defined on `:root` at the top of the style block, redefined for dark mode under 
 
 **Make a question heavy:** set `heavy:1`, push it to `S.qs` directly with `st:'discuss'`, add `round()` entries, attach evidence with `addEv()`, and set `st:'parked'` while research runs. Set `st:'open'` and `waitGate:1` when it's ready for a decision. See the Q2 entry in `RAW1`.
 
-## Docs strip (Stage Manager)
+## Sidebar (every phase)
+
+- `#sbar` sits right of the canvas on every phase: a rail of toggles (`SBS`: Docs, Visual, Decisions, Outcomes, each with a count and a dot for unseen items) and the open sections stacked next to it. `UI.sb` is the set of open sections, saved to `localStorage` as `lookout.sidebar`; `UI.seen` drives the dots. `sidebarHTML()` renders it with its own key in `render()`.
+- At 720px and narrower the sidebar moves above the content and the rail becomes a row.
+- Clicking a D or O reference opens the matching section before scrolling to the item.
+
+## Docs
 
 - `S.docs` holds everything the agent writes for you to read. `mkDoc(group, kind, key, title, {src, ev, sub, st, meta})` adds one; `docUp(key, {...})` updates it (for example `st:'gen'` → `'ready'` when the sub-agent stops). Groups and their icons are in `DG`, kinds in `DKIND`.
-- `stripHTML` draws one tilted stack per group, newest first. `UI.doc` is the doc on stage: `stageHTML` replaces the Discussion panel, and the Discussion becomes the first thumbnail in the strip. Actions: `doc` (put a doc on stage, also used by the tabs within a group) and `unstage`.
+- The Docs section lists docs by group, newest group first. `UI.doc` is the doc on stage: `stageHTML` replaces the Discussion panel, and "‹ Discussion" (`unstage`) brings it back. Opening a doc from another phase switches to Brainstorm.
 - A new main-agent question in follow mode, `openws`, `gobs`, `tothread` and refs that point into the discussion all clear `UI.doc`, so questions always come back to their fixed place.
-- At 980px and narrower the strip turns into a horizontal row above the board.
+
+## Visuals
+
+- `S.vis` holds pages the agent wrote to explain something (the replay shares `V1` during Q2). `visPage(v)` builds a self-contained page (write-up, animation, a live slider) with its own light and dark tokens; `openVis` opens it in its own window from a Blob URL and keeps the handle in `VWIN`. The row shows "Open in another window" while that window is open; the 250ms timer re-renders so a closed window is noticed.
+- Picks inside a visual don't feed back into the session yet; questions are still answered in their fixed place.
 
 ## Flow mode
 
