@@ -56,9 +56,13 @@ setTimeout(() => {
   d.querySelector('#cn-p').value = 'Check how session cookies are rotated';
   d.querySelector('#cnf').dispatchEvent(new w.Event('submit', { cancelable: true }));
   if (d.querySelectorAll('.fbox').length !== boxes + 1) fail('Connect another agent did not add a box');
+  if (!d.querySelector('#chat .chcol .cgit')) fail('Chat column is missing the worktree, branch and commit line');
+  click('.fbox[data-box="main"] [data-act="git"]');
+  if (!d.querySelector('#pop .agd dl')) fail('Box icon did not open the git details');
+  click('#pop [data-act="dlgx"]');
   click('.fbox .fid');
-  if (!d.querySelector('#dlg .agd')) fail('Agent ID did not open agent details');
-  click('#dlg [data-act="dlgx"]');
+  if (!d.querySelector('#pop .agd')) fail('Agent ID did not open agent details');
+  click('#pop [data-act="dlgx"]');
   click('[data-act="bsmode"][data-m="thread"]');
   if (d.querySelectorAll('.thq').length < 4) fail('Thread view is missing question cards');
   click('#ctxmini');

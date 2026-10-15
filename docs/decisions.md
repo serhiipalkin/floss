@@ -20,6 +20,7 @@ In the order they were made. The owner's own words are paraphrased in quotes whe
 16. **Chat at the top of Brainstorm; discussion = threads.** A chat block above the board shows full conversations. Each agent (main and sub-agents) is a thread, shown as a compact box in Discussion's Flow mode; clicking a box opens its conversation in the chat. "+" opens a second column for a new agent: pick the model and effort, write the task, and it starts as a sub-agent of the main agent in that column. The chats sit in one "Chats" block with a column layout switch (1 to 4 columns per row).
 17. **One sidebar on every phase: stacked sections with a rail.** Docs, Visual, Decisions and Outcomes moved out of the Brainstorm board into a right sidebar ("a mix of B and C"). Rail toggles open sections, several can be open, close them all and only the rail stays. Discussion now takes the board's full width.
 18. **Visuals open in their own window.** The agent can explain things with long write-ups, animations and interactive elements, so a visual is listed in the Visual section and pops out into its own window ("pop-out works better at the moment"). Split view and focus mode were shown and set aside for now.
+19. **Git context per agent.** Each chat column ends with the agent's branch, commit, worktree and uncommitted count. In Discussion, the icon at the top left of an agent's box opens the same details.
 
 ## Rejected or deferred
 
