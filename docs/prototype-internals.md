@@ -43,9 +43,23 @@ Defined on `:root` at the top of the style block, redefined for dark mode under 
 
 **Make a question heavy:** set `heavy:1`, push it to `S.qs` directly with `st:'discuss'`, add `round()` entries, attach evidence with `addEv()`, and set `st:'parked'` while research runs. Set `st:'open'` and `waitGate:1` when it's ready for a decision. See the Q2 entry in `RAW1`.
 
+## Docs strip (Stage Manager)
+
+- `S.docs` holds everything the agent writes for you to read. `mkDoc(group, kind, key, title, {src, ev, sub, st, meta})` adds one; `docUp(key, {...})` updates it (for example `st:'gen'` → `'ready'` when the sub-agent stops). Groups and their icons are in `DG`, kinds in `DKIND`.
+- `stripHTML` draws one tilted stack per group, newest first. `UI.doc` is the doc on stage: `stageHTML` replaces the Discussion panel, and the Discussion becomes the first thumbnail in the strip. Actions: `doc` (put a doc on stage, also used by the tabs within a group) and `unstage`.
+- A new main-agent question in follow mode, `openws`, `gobs`, `tothread` and refs that point into the discussion all clear `UI.doc`, so questions always come back to their fixed place.
+- At 980px and narrower the strip turns into a horizontal row above the board.
+
+## Flow mode
+
+- `UI.bsMode==='flow'` renders `flowHTML()` in the Discussion panel and switches the board to the wide (`wsmode`) layout. `flowLayout()` places the main box, then the main agent's sub-agents in columns two boxes high, then agents connected to a sub-agent further right. `UI.fpos` overrides positions after a grip drag.
+- Pan, zoom and box drags change the DOM directly (`applyView`, `redrawWires`) and never re-render, so they stay smooth while the replay runs. View state lives in `UI.fz`, `UI.fx`, `UI.fy` and is reset by Restart.
+- "Connect another agent" (`openConnect` → `userAgent`) and messages (`flowSend`) run on wall-clock timers guarded by the session object, so they work while the replay is paused and do nothing after Restart.
+- `render()` keeps focus and the caret in a `data-draft` textarea across board re-renders, and keeps each box's conversation scrolled to the bottom unless you scrolled up.
+
 ## Known shortcuts
 
-- The comparison table and write-path diagram in Q2's evidence are hard-coded in `evCard`.
+- The comparison table and write-path diagram in Q2's evidence are hard-coded (`cmpTable`, `writePath`) and shared by `evCard` and the docs stage.
 - Diagrams are hand-drawn SVG per type; only the architecture map, data model and change impact react to replay state.
 - Token counts are illustrative.
 - Layout changes are kept in memory only (notes persist in `localStorage`).

@@ -14,8 +14,9 @@ In the order they were made. The owner's own words are paraphrased in quotes whe
 10. **The questioning session must be visible afterwards**, with all questions, the decisions made along the way, which discussion led to which decision, and an **outcomes block** (for example, update the PRD) whose items later become spec and plan tasks.
 11. **Thread and tree modes.** A mind-map idea was refined into a decision tree, to track legs with less potential and legs abandoned because of a blocker. Both modes stay available with a switch.
 12. **Long questions get a workspace:** rounds, a running summary, sub-questions, research, diagrams and docs as pinnable evidence, and parking while research runs.
-13. **Brainstorm funnel.** "The UI is too hard to grasp." A funnel across the top of the board shows options narrowing from questions to outcomes. It has two views: a vertical analytics-style funnel on the left, with stage details opening as separate panels to its right, and a horizontal flow. Clicking a stage or row highlights the linked questions, decisions and outcomes.
-14. **Brainstorm board cleared.** The Brainstorm view is a blank slate: no widgets, and no board (discussion, tree, funnel, decisions, outcomes are not rendered). Brainstorm questions are answered in "Needs you" until the board is rebuilt. The board's renderers are kept in `index.html` to rebuild from.
+13. **Docs work like macOS Stage Manager.** On the right of the Brainstorm view there's a strip of tilted doc stacks, one stack per source (a question's evidence, a sub-agent's report, the project docs). Clicking a stack puts its newest doc on the main stage and moves the Discussion into the strip until you click it back. Taken from the Docs shelf in the "Connected boxes canvas" Figma frame.
+14. **Flow mode mirrors the "Connected boxes canvas" Figma frame.** The Brainstorm discussion has a third mode next to Thread and Tree: the main agent and each sub-agent as boxes on a dotted canvas, joined by "Task prompt" connectors. You can pan, zoom, drag boxes by their grip, message an agent, and connect another agent. Open questions still show above the canvas, so they keep their fixed place.
+15. **No widgets in Brainstorm.** The palette, widget canvas and layout controls are hidden in this phase; the board is the whole view.
 
 ## Rejected or deferred
 

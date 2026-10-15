@@ -25,7 +25,24 @@ const click = (sel) => {
 const fail = (msg) => { console.error('FAIL: ' + msg); process.exit(1); };
 
 setTimeout(() => {
-  if (d.querySelector('#board').children.length) fail('Brainstorm board should be empty');
+  if (!d.querySelector('.tree svg')) fail('Brainstorm tree did not render');
+  click('[data-act="openws"][data-q="q2"]');
+  if (!d.querySelector('.ws')) fail('Q2 workspace did not open');
+  click('[data-act="closews"]');
+  if (d.querySelectorAll('.strip [data-act="doc"]').length < 3) fail('Docs strip is missing doc stacks');
+  click('.strip [data-act="doc"]');
+  if (!d.querySelector('.stage .doc')) fail('Clicking a doc stack did not put the doc on stage');
+  click('.strip [data-act="unstage"]');
+  if (d.querySelector('.stage .doc') || !d.querySelector('.tree svg')) fail('Discussion did not come back on stage');
+  click('[data-act="bsmode"][data-m="flow"]');
+  const boxes = d.querySelectorAll('.fbox').length;
+  if (boxes < 3) fail('Flow view is missing agent boxes');
+  click('[data-act="fconnect"][data-id="main"]');
+  d.querySelector('#cn-p').value = 'Check how session cookies are rotated';
+  d.querySelector('#cnf').dispatchEvent(new w.Event('submit', { cancelable: true }));
+  if (d.querySelectorAll('.fbox').length !== boxes + 1) fail('Connect another agent did not add a box');
+  click('[data-act="bsmode"][data-m="thread"]');
+  if (d.querySelectorAll('.thq').length < 4) fail('Thread view is missing question cards');
   click('#ctxmini');
   if (d.querySelector('#ctxpanel').hidden) fail('Context panel did not open');
   click('#ctxmini');
