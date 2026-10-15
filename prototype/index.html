@@ -292,6 +292,14 @@ table.mini th{color:var(--faint);font-weight:500}
 .decide{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .decide.ready{border-color:var(--warn);background:var(--surface)}
 
+/* chat: one or two full agent conversations at the top of the brainstorm board; Discussion's flow boxes pick which */
+.chats{margin-bottom:12px} .chats > header{flex-wrap:wrap}
+.chcols{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:12px;min-width:0}
+@media (max-width:720px){.chcols{grid-template-columns:minmax(0,1fr)}}
+.chcol{height:500px;display:flex;flex-direction:column;overflow:hidden}
+.chcol.on{border-color:var(--accent)}
+.nsel{display:grid;grid-template-columns:1fr 1fr;gap:10px} .nsel label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.chcol > header .lu{color:var(--muted)}
 /* docs strip: Stage Manager-style stacks on the right of the brainstorm board; a click puts the doc on stage */
 .board > .strip{grid-column:3;grid-row:1 / span 2}
 .board.wsmode > .strip{grid-column:2}
@@ -328,19 +336,12 @@ table.mini th{color:var(--faint);font-weight:500}
 .doc li{margin:4px 0}
 .dsrc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted);padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid var(--line)}
 
-/* flow mode: the conversation as connected agent boxes on a canvas (mirrors the "Connected boxes canvas" Figma frame) */
+/* flow mode: the main agent and each sub-agent as a box, laid out like the board's other panels */
 .lu{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.fview{position:relative;height:620px;overflow:hidden;background-color:var(--surface-2);background-image:radial-gradient(circle,var(--line-2) 1px,transparent 1.3px);background-size:30px 30px;border-radius:8px;cursor:grab;touch-action:none}
-.fview.panning{cursor:grabbing}
-.fview{user-select:none;-webkit-user-select:none} .fconv{user-select:text;-webkit-user-select:text}
-@media (max-width:720px){.fview{height:480px}}
-.flayer{position:absolute;left:0;top:0;transform-origin:0 0}
-.fwires{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-.fwire{fill:none;stroke:var(--muted);stroke-width:1.3}
-.fport{fill:var(--surface);stroke:var(--muted);stroke-width:1.3}
-.flabel{position:absolute;transform:translate(-50%,-50%);display:inline-flex;gap:5px;align-items:center;font-size:11px;color:var(--muted);background:var(--surface);border:1px solid var(--line-2);border-radius:999px;padding:3px 9px;white-space:nowrap}
-.flabel .lu{width:11px;height:11px}
-.fbox{position:absolute;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden;cursor:default}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+.fbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;cursor:pointer}
+.fbox:hover{border-color:var(--muted)} .fbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fsum{padding:12px 16px;font-size:12.5px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;flex:1}
 .fbox.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg),var(--shadow)}
 .fhead{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surface-2);border-bottom:1px solid var(--line);flex:none}
 .fav{width:30px;height:30px;border-radius:8px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none}
@@ -348,7 +349,14 @@ table.mini th{color:var(--faint);font-weight:500}
 .fhead small{font-size:11.5px;color:var(--muted)}
 .fid{display:inline-flex;gap:5px;align-items:center;font-family:var(--mono);font-size:11px;border:1px solid var(--line-2);border-radius:999px;padding:3px 9px;background:var(--surface);flex:none}
 .fid .lu{width:11px;height:11px}
-.fgrip{cursor:move;color:var(--faint);padding:2px;border:0;background:transparent;display:flex;touch-action:none}
+button.fid{color:var(--fg);cursor:pointer} button.fid:hover{border-color:var(--muted)}
+/* agent details: what the harness's agent list reports for one agent */
+.dlg.agd{width:420px;padding:0;gap:0}
+.agd > div{padding:16px 20px;border-bottom:1px solid var(--line)} .agd > div:last-child{border:0}
+.agd .hd{display:flex;align-items:flex-start;gap:10px} .agd .hd h2{font-size:17px}
+.agd .idb{display:flex;align-items:center;gap:8px;background:var(--surface-2);border-radius:8px;padding:10px 12px;margin:8px 0;font-family:var(--mono);font-size:14px}
+.agd .idb button{margin-left:auto;display:inline-flex;gap:5px;align-items:center;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px}
+.agd dl{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;margin:0;font-size:13px} .agd dt{color:var(--muted)} .agd dd{margin:0;text-align:right;min-width:0;overflow-wrap:anywhere}
 .fconv{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:14px;min-height:0}
 .fmsg .meta{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:600;margin-bottom:4px}
 .fmsg .meta span{font-weight:400;color:var(--faint);font-family:var(--mono)}
@@ -373,11 +381,6 @@ table.mini th{color:var(--faint);font-weight:500}
 .ffoot{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);flex:none}
 .pri2{margin-left:auto;background:var(--fg);color:var(--bg);border-color:var(--fg);display:inline-flex;gap:6px;align-items:center;padding:6px 12px;font-size:12.5px}
 .pri2:hover{border-color:var(--fg);opacity:.9}
-.fbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;font-size:12px;color:var(--muted)}
-.fzoom{margin-left:auto;display:inline-flex;align-items:center;border:1px solid var(--line-2);border-radius:8px;background:var(--surface)}
-.fzoom button{border:0;background:transparent;padding:7px 10px;display:flex}
-.fzoom span{font-size:12px;min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
-.fzoom i{width:1px;height:17px;background:var(--line-2)}
 @media (max-width:980px){.board.wsmode > .side,.wsc{grid-template-columns:1fr}}
 @media (max-width:980px){
   .board,.board.wsmode{grid-template-columns:minmax(0,1fr)}
@@ -434,6 +437,7 @@ table.mini th{color:var(--faint);font-weight:500}
         <button class="ghost" id="resetlayout">Reset layout</button>
       </div>
       <div id="needs"></div>
+      <div id="chat"></div>
       <div id="board"></div>
       <div class="grid" id="grid"></div>
       <p class="faint" style="font-size:11.5px;margin-top:14px">Prototype. The session is a scripted replay of an agent adding OAuth login; token counts are illustrative. Drag a widget from the palette onto the canvas, or click it.</p>
@@ -474,14 +478,14 @@ function presets(){return {
     [W('review',2),W('decisions',1),W('diagram',1,{d:'impact',p:'Use Change impact to show what the diff can break',u:'When I ask'}),W('context',2)],
     [W('notes',2,{p:'Draft the PR description from the decision log'}),W('decisions',1)]
   ]};}
-const UI={view:0,follow:true,ctxOpen:false,ctxSel:null,subSel:null,actF:'all',rvOpen:null,drafts:{},notes:'',errs:{},hl:null,bsMode:'tree',tRuled:true,tsel:null,fz:null,fx:0,fy:0,fpos:{},fsel:null,fmodel:{}};
+const UI={view:0,follow:true,ctxOpen:false,ctxSel:null,subSel:null,actF:'all',rvOpen:null,drafts:{},notes:'',errs:{},hl:null,bsMode:'tree',tRuled:true,tsel:null,fmodel:{},chats:['main'],chatFocus:0,chatCols:2,nsel:{model:'Sonnet',effort:'medium'}};
 try{UI.notes=localStorage.getItem('lookout.notes')||''}catch(e){}
 let LAY=presets();
 
 /* ---------- replay engine ---------- */
 let S, ptr, dyn, ANS, Q2OPTS;
 function init(){
-  S={t:0,phase:0,playing:false,speed:+document.getElementById('speed').value,gate:null,act:[],files:{},ctx:[],subs:[],plan:[],dec:[],qs:[],rv:[],tests:[],term:[],pr:null,last:null,done:false,agenda:[],out:[],bsDone:false,evid:[],docs:[]};UI.hl=null;UI.ws=null;UI.tsel=null;UI.doc=null;UI.fz=null;UI.fpos={};UI.fsel=null;
+  S={t:0,phase:0,playing:false,speed:+document.getElementById('speed').value,gate:null,act:[],files:{},ctx:[],subs:[],plan:[],dec:[],qs:[],rv:[],tests:[],term:[],pr:null,last:null,done:false,agenda:[],out:[],bsDone:false,evid:[],docs:[]};UI.hl=null;UI.ws=null;UI.tsel=null;UI.doc=null;UI.chats=['main'];UI.chatFocus=0;
   ptr=0;dyn=[];ANS={};
   [['sys','System prompt',4200,'h','Core instructions. Always loaded first.'],['sys','Environment info',280,'h','Working directory, OS, git status.'],
    ['md','MEMORY.md',680,'h','Notes the agent kept from earlier sessions.'],['md','~/.claude/CLAUDE.md',320,'h','Your global preferences.'],
@@ -904,26 +908,10 @@ function treeDetail(){
 /* flow mode: main agent and sub-agents as connected boxes (mirrors the "Connected boxes canvas" Figma frame) */
 const LU={terminal:'<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',branch:'<line x1="6" x2="6" y1="3" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
   check:'<path d="M20 6 9 17l-5-5"/>',link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
-  up:'<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',minus:'<path d="M5 12h14"/>',info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
-  max:'<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
-  grip:'<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
-  pointer:'<path d="M4.037 4.688a.495.495 0 0 1 .651-.651l16 6.5a.5.5 0 0 1-.063.947l-6.124 1.58a2 2 0 0 0-1.438 1.435l-1.579 6.126a.5.5 0 0 1-.947.063z"/>'};
+  up:'<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',copy:'<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'};
 const I=n=>`<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${LU[n]}</svg>`;
 const aid=id=>'a'+((([...id].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),2654435761),7))>>>0).toString(16)+'00000').slice(0,5);
 const TKL={read:'Read',bash:'Bash',edit:'Edit',web:'Web',search:'Search',hook:'Hook'};
-const parentOf=s=>s.parent||'main';
-function flowLayout(){const P={main:{x:40,y:40,w:520,h:620}};const col={};
-  /* the main agent's sub-agents fill columns two boxes high; agents connected to a sub-agent go in columns to the right */
-  const top=S.subs.filter(s=>!s.parent);top.forEach((s,i)=>{P[s.id]={x:660+Math.floor(i/2)*540,y:40+(i%2)*480,w:440,h:440}});const base=660+Math.ceil(top.length/2)*540;
-  top.forEach(s=>(function place(pid,d){S.subs.filter(x=>x.parent===pid).forEach(x=>{const y=Math.max(col[d]||40,P[pid].y);col[d]=y+480;P[x.id]={x:base+(d-1)*540,y,w:440,h:440};place(x.id,d+1)})})(s.id,1));
-  for(const id in UI.fpos)if(P[id])Object.assign(P[id],UI.fpos[id]);
-  let W=0,H=0;for(const id in P){W=Math.max(W,P[id].x+P[id].w+40);H=Math.max(H,P[id].y+P[id].h+40)}P._W=W;P._H=H;return P}
-function wires(P){let svg='',lab='';const idx={};
-  S.subs.forEach(s=>{const pid=parentOf(s),a=P[pid],b=P[s.id];if(!a||!b)return;const i=idx[pid]=(idx[pid]||0)+1;
-    const x1=a.x+a.w,y1=pid==='main'?Math.min(a.y+a.h-40,a.y+90+(i-1)*36):a.y+a.h-90,x2=b.x,y2=b.y+31,dx=Math.max(40,Math.abs(x2-x1)/2);
-    svg+=`<path class="fwire" d="M${x1} ${y1} C${x1+dx} ${y1} ${x2-dx} ${y2} ${x2} ${y2}"/><circle class="fport" cx="${x1}" cy="${y1}" r="5"/><circle class="fport" cx="${x2}" cy="${y2}" r="5"/>`;
-    lab+=`<span class="flabel" style="left:${(x1+x2)/2}px;top:${(y1+y2)/2}px">${I('link')}${s.parent?'Result as context':'Task prompt'}</span>`});
-  return {svg,lab}}
 const fmsg=(who,text,t,c)=>`<div class="fmsg ${c||''}"><div class="meta">${esc(who)}<span>${tm(t||0)}</span></div><p>${esc(text)}</p></div>`;
 const composer=(id,ph)=>`<div class="fcomp"><textarea rows="2" data-draft="f-${id}" aria-label="${esc(ph)}" placeholder="${esc(ph)}">${esc(UI.drafts['f-'+id]||'')}</textarea>${UI.errs['f-'+id]?`<div class="err">${UI.errs['f-'+id]}</div>`:''}<div class="row"><select aria-label="Model" data-fmodel="${id}">${['Auto','Haiku','Sonnet','Opus'].map(m=>`<option ${UI.fmodel[id]===m?'selected':''}>${m}</option>`).join('')}</select><button class="fsend" data-act="fsend" data-id="${id}" aria-label="Send">${I('up')}</button></div></div>`;
 function toolCard(ts,running){const k=[...new Set(ts.map(t=>t.kind))];
@@ -936,26 +924,51 @@ function mainConv(){let h='',ts=[];const flush=()=>{if(ts.length)h+=toolCard(ts)
     else if(a.kind==='spawn'){const s=S.subs.find(x=>'Spawned '+x.type+': '+x.task===a.text);h+=`<button class="fspawn" data-act="fgo" data-id="${s?s.id:''}">${I('branch')}<span>${esc(a.text.replace(/^Spawned/,'Started'))}</span>${s?`<span class="mono" style="margin-left:auto;font-size:11px">${aid(s.id)}</span>`:''}</button>`}
     else if(a.kind==='phase'||a.kind==='decision')h+=`<div class="fsys">${esc(a.text)}</div>`});
   flush();return h}
-function mainBox(p){const n=S.subs.filter(s=>!s.parent).length;
-  return `<article class="fbox${UI.fsel==='main'?' sel':''}" data-box="main" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px" aria-label="Main agent"><div class="fhead"><span class="fav">${I('terminal')}</span><span style="flex:1;min-width:0"><b class="ell">Add OAuth login</b><small>Main agent · feature/oauth-login</small></span><button class="fgrip" data-grip="main" aria-label="Move box">${I('grip')}</button></div>
-   <div class="fconv">${mainConv()}</div>${composer('main','Message this agent…')}<div class="ffoot">${I('branch')}${n} connected agent${n===1?'':'s'}<button class="pri2" data-act="fconnect" data-id="main">${I('plus')}Connect another agent</button></div></article>`}
-function subBox(s,p){const run=s.st==='run',wait=s.st==='wait';const par=s.parent&&sub(s.parent);const logs=s.log.filter(l=>l.kind!=='stop');
-  return `<article class="fbox${UI.fsel===s.id?' sel':''}" data-box="${s.id}" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px" aria-label="${esc(s.type)} sub-agent: ${esc(s.task)}"><div class="fhead"><span class="fav">${I('branch')}</span><span style="min-width:0;flex:1"><b class="ell">${esc(s.task)}</b><small class="ell" style="display:block">Sub-agent · ${esc(s.type)} · ${esc(s.model)}${s.iso?' · own worktree':''}</small></span><span class="fid" title="Agent ID reported by the harness">${I('info')}${aid(s.id)}</span><button class="fgrip" data-grip="${s.id}" aria-label="Move box">${I('grip')}</button></div>
-   <div class="fconv"><div class="fctx">${I('link')}<span>${par?'Result from':'Task prompt from'} <b>${esc(par?par.task:'Add OAuth login')}</b></span></div><p style="margin:0">${esc(s.task)}.</p>
+function mainBox(){const n=S.subs.filter(s=>!s.parent).length;
+  return `<article class="fbox${UI.chats.includes('main')?' sel':''}" data-box="main" data-act="chat" data-id="main" tabindex="0" aria-label="Main agent. Open in chat"><div class="fhead"><span class="fav">${I('terminal')}</span><span style="flex:1;min-width:0"><b class="ell">Add OAuth login</b><small>Main agent · feature/oauth-login</small></span></div>
+   <div class="fsum">${esc(threadInfo('main').last)}</div><div class="ffoot">${I('branch')}${n} connected agent${n===1?'':'s'}<button class="pri2" data-act="fconnect" data-id="main">${I('plus')}Connect another agent</button></div></article>`}
+function subConv(s){const run=s.st==='run',wait=s.st==='wait';const par=s.parent&&sub(s.parent);const logs=s.log.filter(l=>l.kind!=='stop');
+  return `<div class="fctx">${I('link')}<span>${par?'Result from':'Task prompt from'} <b>${esc(par?par.task:'Add OAuth login')}</b></span></div><p style="margin:0">${esc(s.task)}.</p>
    ${logs.length?toolCard(logs,run):''}${s.st==='done'?fmsg('Returned to '+(par?par.type:'the main agent'),s.sum,s.e):''}
-   ${wait?`<div class="note warn">Waiting for you: ${esc(s.q||'')} <button data-act="gotoq">Answer</button></div>`:''}${(s.fu||[]).map(m=>fmsg(m.who==='you'?'You':s.type,m.text,m.t)).join('')}</div>
-   ${composer(s.id,'Ask this agent a follow-up…')}<div class="ffoot">${run?'<span class="spin" aria-hidden="true"></span>Working':wait?'Needs your answer':'Ready for a follow-up'}<button class="pri2" data-act="fconnect" data-id="${s.id}">${I('plus')}Connect agent</button></div></article>`}
-function flowHTML(){const P=flowLayout();const w=wires(P);const z=UI.fz||1;
-  return `<div class="fview" id="fview"><div class="flayer" id="flayer" style="width:${P._W}px;height:${P._H}px;transform:translate(${UI.fx}px,${UI.fy}px) scale(${z})"><svg class="fwires" id="fwires" width="${P._W}" height="${P._H}">${w.svg}</svg><div id="flabels">${w.lab}</div>${mainBox(P.main)}${S.subs.map(s=>P[s.id]?subBox(s,P[s.id]):'').join('')}</div></div>
-   <div class="fbar"><span class="row" style="gap:6px">${I('pointer')}Drag to move · Scroll to explore · Ctrl+scroll to zoom</span><span class="fzoom"><button data-act="fzoom" data-z="-1" aria-label="Zoom out">${I('minus')}</button><span id="fzl">${Math.round(z*100)}%</span><button data-act="fzoom" data-z="1" aria-label="Zoom in">${I('plus')}</button><i></i><button data-act="ffit" aria-label="Fit everything in view">${I('max')}</button></span></div>`}
-function applyView(fit){const v=$('fview'),l=$('flayer');if(!v||!l)return;const W=parseFloat(l.style.width),H=parseFloat(l.style.height),vw=v.clientWidth,vh=v.clientHeight;
-  if(fit||UI.fz==null){if(!vw)return;const z=fit?Math.min(1,vw/W,vh/H):Math.min(1,vw/W);UI.fz=z;UI.fx=Math.max(0,(vw-W*z)/2);UI.fy=fit?Math.max(0,(vh-H*z)/2):0}
-  l.style.transform=`translate(${UI.fx}px,${UI.fy}px) scale(${UI.fz})`;const zl=$('fzl');if(zl)zl.textContent=Math.round(UI.fz*100)+'%'}
-function zoomAt(px,py,f){const nz=Math.min(2,Math.max(.25,UI.fz*f));UI.fx=px-(px-UI.fx)*nz/UI.fz;UI.fy=py-(py-UI.fy)*nz/UI.fz;UI.fz=nz;applyView()}
-function redrawWires(){const P=flowLayout(),w=wires(P),l=$('flayer');if(!l)return;l.style.width=P._W+'px';l.style.height=P._H+'px';const sv=$('fwires');sv.setAttribute('width',P._W);sv.setAttribute('height',P._H);sv.innerHTML=w.svg;$('flabels').innerHTML=w.lab}
-function flowGo(id){const v=$('fview'),P=flowLayout(),b=P[id];if(!v||!b)return;UI.fsel=id;UI.fx=v.clientWidth/2-(b.x+b.w/2)*UI.fz;UI.fy=24-b.y*UI.fz;applyView();document.querySelectorAll('.fbox').forEach(el=>el.classList.toggle('sel',el.dataset.box===id))}
+   ${wait?`<div class="note warn">Waiting for you: ${esc(s.q||'')} <button data-act="gotoq">Answer</button></div>`:''}${(s.fu||[]).map(m=>fmsg(m.who==='you'?'You':s.type,m.text,m.t)).join('')}`}
+function subBox(s){const run=s.st==='run',wait=s.st==='wait';
+  return `<article class="fbox${UI.chats.includes(s.id)?' sel':''}" data-box="${s.id}" data-act="chat" data-id="${s.id}" tabindex="0" aria-label="${esc(s.type)} sub-agent: ${esc(s.task)}. Open in chat"><div class="fhead"><span class="fav">${I('branch')}</span><span style="min-width:0;flex:1"><b class="ell">${esc(s.task)}</b><small class="ell" style="display:block">Sub-agent · ${esc(s.type)} · ${esc(s.model)}${s.effort?' · '+esc(s.effort):''}${s.iso?' · own worktree':''}</small></span><button class="fid" data-act="agent" data-id="${s.id}" aria-label="Agent details for ${esc(aname(s))}">${I('info')}${aid(s.id)}</button></div>
+   <div class="fsum">${esc(threadInfo(s.id).last)}</div><div class="ffoot">${run?'<span class="spin" aria-hidden="true"></span>Working':wait?'Needs your answer':'Ready for a follow-up'}<button class="pri2" data-act="fconnect" data-id="${s.id}">${I('plus')}Connect agent</button></div></article>`}
+function flowHTML(){return `<div class="fgrid">${mainBox()}${S.subs.map(subBox).join('')}</div>`}
+/* chat: every agent conversation is a thread; clicking its box in Discussion opens it in one of up to two chat columns */
+const threads=()=>['main',...S.subs.map(s=>s.id)];
+function threadInfo(id){if(id==='main'){const l=S.act.filter(a=>a.who==='main'&&a.kind==='say').pop();return {ic:'terminal',t:'Add OAuth login',sub:'Main agent',st:S.done?'Done':S.gate?'Waiting for you':'Working',last:l?l.text:'Starting'}}
+  const s=sub(id),l=(s.fu||[]).slice(-1)[0];return {ic:'branch',t:s.task,sub:'Sub-agent · '+s.type,st:s.st==='run'?'Working':s.st==='wait'?'Waiting for you':'Idle',last:l?l.text:s.st==='done'?s.sum:(s.log.length?s.log[s.log.length-1].text:'Starting')}}
+/* "+" opens a blank column that starts a new sub-agent with the model and effort you pick */
+const NMODELS=['Haiku','Sonnet','Opus'],NEFFORT=['low','medium','high','xhigh','max'];
+function newCol(i){const k='f-new',sel=(n,L)=>`<label>${n==='model'?'Model':'Effort'}<select data-nset="${n}">${L.map(v=>`<option ${UI.nsel[n]===v?'selected':''}>${v}</option>`).join('')}</select></label>`;
+  return `<section class="panel chcol${UI.chatFocus===i?' on':''}" data-box="c${i}" data-i="${i}" aria-label="New agent"><header>${I('plus')}<h2 style="flex:1">New agent</h2><span class="muted" style="font-size:12px">Sub-agent of Add OAuth login</span><button class="ghost" data-act="chatx" data-i="${i}" aria-label="Close this chat">×</button></header>
+   <div class="fconv"><div class="nsel">${sel('model',NMODELS)}${sel('effort',NEFFORT)}</div><p class="faint" style="margin:0;font-size:12px">The main agent starts it with your task as the prompt. Its result comes back to the main agent.</p></div>
+   <div class="fcomp"><textarea rows="2" data-draft="${k}" aria-label="Task for the new agent" placeholder="What should this agent do?">${esc(UI.drafts[k]||'')}</textarea>${UI.errs[k]?`<div class="err">${UI.errs[k]}</div>`:''}<div class="row"><button class="pri2" data-act="chatnew">${I('up')}Start the agent</button></div></div></section>`}
+function startNew(){const k='f-new',v=(UI.drafts[k]||'').trim();if(!v){UI.errs[k]='Write a task first.';return}delete UI.errs[k];delete UI.drafts[k];
+  const id=userAgent('main','general-purpose',v,UI.nsel.model,UI.nsel.effort);UI.chats[UI.chats.indexOf('new')]=id}
+function chatHTML(){const T=threads().filter(id=>id==='main'||sub(id));UI.chats=UI.chats.filter(id=>id==='new'||T.includes(id));if(!UI.chats.length)UI.chats=['main'];if(UI.chatFocus>=UI.chats.length)UI.chatFocus=0;
+  const col=(id,i)=>{if(id==='new')return newCol(i);const t=threadInfo(id);return `<section class="panel chcol${UI.chats.length>1&&UI.chatFocus===i?' on':''}" data-box="c${i}" data-i="${i}" aria-label="Chat: ${esc(t.t)}"><header>${I(t.ic)}<h2 class="ell" style="flex:1;min-width:0">${esc(t.t)}</h2><span class="muted" style="font-size:12px;white-space:nowrap">${esc(t.sub)}</span>
+   ${UI.chats.length>1?`<button class="ghost" data-act="chatx" data-i="${i}" aria-label="Close this chat">×</button>`:''}</header>
+   <div class="fconv">${id==='main'?mainConv():subConv(sub(id))}</div>${composer(id,id==='main'?'Message the main agent…':'Ask this agent a follow-up…')}</section>`};
+  const n=Math.min(UI.chatCols,UI.chats.length);
+  return `<section class="panel chats" aria-label="Chats"><header><h2>Chats</h2><span class="muted" style="font-size:12px">${UI.chats.length} open</span><span style="flex:1"></span><span class="faint" style="font-size:11.5px">Columns</span><span class="seg" role="group" aria-label="Chat layout">${[1,2,3,4].map(c=>`<button class="${UI.chatCols===c?'on':''}" data-act="chatlay" data-n="${c}" aria-pressed="${UI.chatCols===c}">${c}</button>`).join('')}</span><button data-act="chatadd" class="row" style="gap:5px">${I('plus')}New agent</button></header>
+   <div class="pb"><div class="chcols" style="--n:${n}">${UI.chats.map(col).join('')}</div></div></section>`}
+function openThread(id,beside){const i=UI.chats.indexOf(id);if(i>=0){UI.chatFocus=i;return}
+  if(beside){UI.chats.push(id);UI.chatFocus=UI.chats.length-1}else UI.chats[UI.chatFocus]=id}
+/* agent details: name, ref and status as the harness's agent list reports them; SendMessage addresses the agent by name */
+const aname=s=>s.task.toLowerCase().replace(/[^a-z0-9 ]/g,'').split(/\s+/).filter(w=>w.length>2).slice(0,2).join('-')||s.id;
+function openAgent(id){const s=sub(id);if(!s)return;const par=s.parent&&sub(s.parent);const n=aname(s),r=aid(s.id);
+  const stt=s.st==='run'?['info','Working']:s.st==='wait'?['warn','Waiting for your answer']:['ok','Idle · ready for a follow-up'];
+  const row=(k,v)=>`<dt>${k}</dt><dd>${v}</dd>`;
+  $('dlg').innerHTML=`<div class="dlg agd" role="dialog" aria-modal="true" aria-labelledby="agt"><div class="hd"><span style="flex:1"><h2 id="agt">Agent details</h2><span class="muted" style="font-size:12.5px">From the agent list (ListAgents)</span></span><button class="ghost" data-act="dlgx" aria-label="Close">×</button></div>
+   <div><div class="muted" style="font-size:12.5px">Agent ID</div><div class="idb"><span class="ell">${esc(n)} [${r}]</span><button data-act="agcopy" data-v="${esc(n)} [${r}]">${I('copy')}<span>Copy</span></button></div><div class="faint" style="font-size:12px">Send messages to this name with SendMessage.</div></div>
+   <div><dl>${row('Name',`<span class="mono">${esc(n)}</span>`)}${row('Ref',`<span class="mono">${r}</span>`)}${row('Kind','Sub-agent · '+esc(s.type)+' · this session')}${row('Model',esc(s.model)+(s.effort?' · '+esc(s.effort)+' effort':''))}
+   ${row('Status',`<span class="chip ${stt[0]}">${stt[1]}</span>`)}${row('Spawned by',esc(par?par.task:'Add OAuth login'))}${row('Parent session','<span class="mono">oauth-login ['+aid('main')+']</span>')}
+   ${row('Context',par?'Result of “'+esc(par.task)+'”':'Task prompt from the main agent')}</dl></div></div>`;
+  $('dlg').hidden=false;$('dlg').querySelector('[data-act="dlgx"]').focus()}
 /* "Connect agent" and follow-ups run on wall-clock timers so they work while the replay is paused */
-function userAgent(pid,type,task){const s0=S;const id='u'+(S.subs.length+1);spawn(id,type,task,type==='Explore'?'Haiku':type==='Plan'?'Opus':'Sonnet');sub(id).parent=pid==='main'?null:pid;
+function userAgent(pid,type,task,model,effort){const s0=S;const id='u'+(S.subs.length+1);spawn(id,type,task,model||(type==='Explore'?'Haiku':type==='Plan'?'Opus':'Sonnet'));sub(id).parent=pid==='main'?null:pid;if(effort)sub(id).effort=effort;
   mkDoc('yours','report','k'+id,task,{st:'gen',sub:id,src:id});
   [[900,()=>st(id,'search','Grep "'+(task.split(/\s+/).find(w=>w.length>4)||'auth')+'"',400)],[2200,()=>st(id,'read','Read auth/session.ts',1800,'auth/session.ts')],
    [3800,()=>{stop(id,380,'Checked auth/session.ts and the routes it calls for “'+task+'”. Nothing there conflicts with the brainstorm decisions; the details are in the report.');docUp('k'+id,{st:'ready',meta:'1 page'})}]]
@@ -970,7 +983,7 @@ function openConnect(pid){const par=pid==='main'?null:sub(pid);
    <label for="cn-p">Task<textarea id="cn-p" rows="3" placeholder="Check how session cookies are rotated"></textarea></label><div class="err" id="cn-err" hidden>Write a task first.</div>
    <div class="row" style="justify-content:flex-end"><button type="button" data-act="dlgx">Cancel</button><button type="submit" class="pri">Start the agent</button></div></form>`;
   $('dlg').hidden=false;$('cn-p').focus();$('cn-p').oninput=()=>{$('cn-err').hidden=true};
-  $('cnf').onsubmit=e=>{e.preventDefault();const t=$('cn-p').value.trim();if(!t){$('cn-err').hidden=false;return}const ty=$('cn-t').value;closeDlg();const id=userAgent(pid,ty,t);render();flowGo(id)}}
+  $('cnf').onsubmit=e=>{e.preventDefault();const t=$('cn-p').value.trim();if(!t){$('cn-err').hidden=false;return}const ty=$('cn-t').value;closeDlg();const id=userAgent(pid,ty,t);openThread(id,true);render();$('chat').scrollIntoView({behavior:'smooth',block:'start'})}}
 /* docs strip (Stage Manager): stacks per source on the right; the discussion swaps into the strip while a doc is on stage */
 function thumbArt(d){const L=w=>`<i class="tl" style="width:${w}%"></i>`;
   switch(d.kind){
@@ -1056,12 +1069,16 @@ function renderGrid(force){
   if(force||gk!==gridKey){gridKey=gk;for(const k in bodyKeys)delete bodyKeys[k];
     $('grid').innerHTML=list.map(w=>`<article class="w s${w.s}" data-wid="${w.id}"><div class="wh"><span class="kd" style="background:${kc(w.k)}"></span><span class="t">${WK[w.k].n}</span>${w.k==='diagram'?`<select data-dtype="${w.id}" aria-label="Diagram type" style="padding:1px 4px;font-size:11.5px">${DTYPES.map(([v,n])=>`<option value="${v}" ${w.d===v?'selected':''}>${n}</option>`).join('')}</select>`:''}${w.pinned?'<span class="pin">all phases</span>':''}<span class="sp"></span><span class="faint" style="font-size:11px">${w.u}</span><button class="ghost" data-act="wedit" data-id="${w.id}" aria-label="Edit widget">Edit</button><button class="ghost" data-act="wdel" data-id="${w.id}" aria-label="Remove widget">×</button></div><div class="wi" title="${esc(w.p)}">${esc(w.p)}</div><div class="wb ${w.k==='diagram'?'dg':''}" id="b-${w.id}"></div></article>`).join('')||'<div class="empty" style="grid-column:1/-1;padding:40px;text-align:center;border:1px dashed var(--line-2);border-radius:10px">This phase has no widgets. Drag one in from the palette.</div>'}
   list.forEach(w=>{if(w.u==='When I ask'&&bodyKeys[w.id]&&!w._refresh)return;w._refresh=0;const k=key(w);if(bodyKeys[w.id]!==k){bodyKeys[w.id]=k;const el=$('b-'+w.id);if(el)el.innerHTML=BODY[w.k](w)}})}
+/* re-render keeping a draft's focus and caret, and each conversation pinned to the bottom unless scrolled up */
+function swapHTML(el,html){const ae=document.activeElement,dk=el.contains(ae)&&ae.dataset&&ae.dataset.draft,cur=dk&&ae.selectionStart,cs={};
+  el.querySelectorAll('[data-box]').forEach(b=>{const c=b.querySelector('.fconv');if(c)cs[b.dataset.box]=c.scrollHeight-c.scrollTop-c.clientHeight});
+  el.innerHTML=html;
+  el.querySelectorAll('[data-box]').forEach(b=>{const c=b.querySelector('.fconv');if(c&&!(cs[b.dataset.box]>40))c.scrollTop=c.scrollHeight});
+  if(dk){const n=el.querySelector(`[data-draft="${dk}"]`);if(n){n.focus();try{n.setSelectionRange(cur,cur)}catch(_){}}}}
 function render(force){renderTop();document.querySelector('.main').classList.toggle('bs',UI.view===0);if(UI.ctxOpen){const ck=S.ctx.length+'|'+UI.ctxSel;if(force||$('ctxpanel').dataset.k!==ck){$('ctxpanel').dataset.k=ck;$('ctxpanel').innerHTML=ctxHTML()}}
-  const bd=$('board');if(UI.view===0){bd.className='board'+((UI.ws||UI.bsMode==='flow')&&!UI.doc?' wsmode':'');const bk=UI.ws+'|'+S.evid.map(e=>e.st+(e.pinned?1:0)).join('')+'|'+S.qs.map(q=>(q.rounds||[]).length).join('')+'|'+(S.evid.some(e=>e.st==='running')?S.subs.map(s=>s.log.length).join():'')+'|'+(UI.ws?Math.floor(S.t/3):'')+'|'+S.qs.map(q=>q.id+q.st).join()+'|'+S.dec.length+'|'+S.out.map(o=>o.st).join()+'|'+UI.hl+'|'+JSON.stringify(UI.errs)+'|'+S.agenda.length+'|'+S.bsDone+'|'+UI.bsMode+UI.tsel+UI.tRuled+S.qs.map(q=>(q.opts||[]).map(o=>o.unblocked?1:0).join('')).join()+'|'+UI.doc+S.docs.map(d=>d.id+d.st).join()+(S.docs.some(d=>d.st==='gen')?S.subs.map(s=>s.log.length).join():'')+(UI.doc?S.plan.map(p=>p.st).join():'')+(UI.bsMode==='flow'?'|'+S.act.length+S.subs.map(s=>s.st+s.log.length+(s.fu||[]).length+(s.parent||'')).join()+JSON.stringify(UI.errs):'');if(force||bd.dataset.k!==bk){bd.dataset.k=bk;
-    const ae=document.activeElement,dk=ae&&ae.dataset&&ae.dataset.draft,cur=dk&&ae.selectionStart,cs={};bd.querySelectorAll('.fbox').forEach(b=>{const c=b.querySelector('.fconv');if(c)cs[b.dataset.box]=c.scrollHeight-c.scrollTop-c.clientHeight});
-    bd.innerHTML=boardHTML();
-    if($('fview')){applyView();bd.querySelectorAll('.fbox').forEach(b=>{const c=b.querySelector('.fconv');if(c&&!(cs[b.dataset.box]>40))c.scrollTop=c.scrollHeight})}
-    if(dk){const n=bd.querySelector(`[data-draft="${dk}"]`);if(n){n.focus();try{n.setSelectionRange(cur,cur)}catch(_){}}}}}else{bd.className='';bd.innerHTML='';bd.dataset.k=''}
+  const bd=$('board');if(UI.view===0){bd.className='board'+((UI.ws||UI.bsMode==='flow')&&!UI.doc?' wsmode':'');const bk=UI.ws+'|'+S.evid.map(e=>e.st+(e.pinned?1:0)).join('')+'|'+S.qs.map(q=>(q.rounds||[]).length).join('')+'|'+(S.evid.some(e=>e.st==='running')?S.subs.map(s=>s.log.length).join():'')+'|'+(UI.ws?Math.floor(S.t/3):'')+'|'+S.qs.map(q=>q.id+q.st).join()+'|'+S.dec.length+'|'+S.out.map(o=>o.st).join()+'|'+UI.hl+'|'+JSON.stringify(UI.errs)+'|'+S.agenda.length+'|'+S.bsDone+'|'+UI.bsMode+UI.tsel+UI.tRuled+S.qs.map(q=>(q.opts||[]).map(o=>o.unblocked?1:0).join('')).join()+'|'+UI.doc+S.docs.map(d=>d.id+d.st).join()+(S.docs.some(d=>d.st==='gen')?S.subs.map(s=>s.log.length).join():'')+(UI.doc?S.plan.map(p=>p.st).join():'')+(UI.bsMode==='flow'?'|'+UI.chats.join()+S.act.length+S.subs.map(s=>s.st+s.log.length+(s.fu||[]).length+(s.parent||'')).join()+JSON.stringify(UI.errs):'');if(force||bd.dataset.k!==bk){bd.dataset.k=bk;
+    swapHTML(bd,boardHTML())}}else{bd.className='';bd.innerHTML='';bd.dataset.k=''}
+  const ch=$('chat');if(UI.view===0){const ck=S.act.length+'|'+S.done+!!S.gate+'|'+S.subs.map(s=>s.id+s.st+s.log.length+(s.fu||[]).length).join()+'|'+UI.chats.join()+UI.chatFocus+UI.chatCols+'|'+JSON.stringify(UI.errs);if(force||ch.dataset.k!==ck){ch.dataset.k=ck;swapHTML(ch,chatHTML())}}else{ch.innerHTML='';ch.dataset.k=''}
   const nd=$('needs');if(UI.view!==0){const nk=S.qs.filter(q=>q.st==='open').map(q=>q.id).join()+'|'+JSON.stringify(UI.errs);if(force||nd.dataset.k!==nk){nd.dataset.k=nk;nd.innerHTML=needsHTML()}}else{nd.innerHTML='';nd.dataset.k=''}
   renderGrid(force)}
 
@@ -1106,6 +1123,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
    case 'wdel':{const id=b.dataset.id;[LAY.pins,...LAY.L].forEach(l=>{const j=l.findIndex(w=>w.id===id);if(j>=0)l.splice(j,1)});break}
    case 'add':openDlg(b.dataset.k);return;
    case 'dlgx':closeDlg();return;
+   case 'agent':openAgent(b.dataset.id);return;
+   case 'agcopy':{try{navigator.clipboard.writeText(b.dataset.v).catch(()=>{})}catch(_){}b.lastElementChild.textContent='Copied';return}
    case 'gotoq':case 'gobs':{const oq=q?S.qs.find(x=>x.id===q):(S.qs.find(x=>x.st==='open'&&x.from==='main')||S.qs.find(x=>x.st==='open'));if(!oq)break;
      if(oq.bs){UI.view=0;UI.doc=null;UI.ws=oq.parent||(oq.heavy?oq.id:null)}else if(UI.view===0){UI.view=S.phase||1}UI.follow=UI.view===S.phase;render(true);const el=document.getElementById('q-'+oq.id)||document.querySelector(`[data-ref="${oq.id}"]:not(button)`);if(el)el.scrollIntoView({behavior:'smooth',block:'center'});return}
    case 'openws':UI.ws=q;UI.view=0;UI.doc=null;UI.follow=S.phase===0;render(true);{const el=$('board');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}return;
@@ -1114,9 +1133,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
    case 'unstage':UI.doc=null;UI.anim=1;break;
    case 'fsend':flowSend(b.dataset.id);break;
    case 'fconnect':openConnect(b.dataset.id);return;
-   case 'fgo':if(b.dataset.id)flowGo(b.dataset.id);return;
-   case 'fzoom':{const v=$('fview');if(v)zoomAt(v.clientWidth/2,v.clientHeight/2,+b.dataset.z>0?1.2:1/1.2);return}
-   case 'ffit':applyView(true);return;
+   case 'fgo':if(b.dataset.id)openThread(b.dataset.id,true);break;
+   case 'chat':openThread(b.dataset.id);if(b.classList.contains('fbox')){render();$('chat').scrollIntoView({behavior:'smooth',block:'start'});return}break;
+   case 'chatadd':openThread('new',true);break;
+   case 'chatnew':startNew();break;
+   case 'chatx':UI.chats.splice(+b.dataset.i,1);UI.chatFocus=0;break;
+   case 'chatlay':UI.chatCols=+b.dataset.n;break;
    case 'pin':{const e=S.evid.find(x=>x.id===b.dataset.id);if(e)e.pinned=!e.pinned;break}
    case 'hl':{const r=b.dataset.ref;if(r[0]==='E'){const e=S.evid.find(x=>x.id===r);if(e){UI.ws=e.q;UI.view=0}}UI.hl=UI.hl===r?null:r;render();if(!UI.hl)return;let el=document.querySelector(`[data-ref="${r}"]:not(button)`);
      if(!el&&UI.view===0&&UI.doc){UI.doc=null;render(true);el=document.querySelector(`[data-ref="${r}"]:not(button)`)}
@@ -1133,20 +1155,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   render()});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.draft){UI.drafts[t.dataset.draft]=t.value;if(UI.errs[t.dataset.draft]){delete UI.errs[t.dataset.draft];const n=t.parentElement.querySelector('.err');if(n)n.remove()}}
   if(t.dataset.notes){UI.notes=t.value;try{localStorage.setItem('lookout.notes',t.value)}catch(_){}}});
-let fdrag=null;
-document.addEventListener('pointerdown',e=>{const v=e.target.closest&&e.target.closest('#fview');if(!v||e.button>0)return;const g=e.target.closest('[data-grip]');
-  if(g){const P=flowLayout(),b=P[g.dataset.grip];fdrag={box:g.dataset.grip,sx:e.clientX,sy:e.clientY,ox:b.x,oy:b.y};e.preventDefault();return}
-  if(e.target.closest('.fbox,.flabel'))return;fdrag={sx:e.clientX,sy:e.clientY,ox:UI.fx,oy:UI.fy};v.classList.add('panning')});
-window.addEventListener('pointermove',e=>{if(!fdrag)return;const dx=e.clientX-fdrag.sx,dy=e.clientY-fdrag.sy;
-  if(!fdrag.box){UI.fx=fdrag.ox+dx;UI.fy=fdrag.oy+dy;applyView();return}
-  const p=UI.fpos[fdrag.box]={x:Math.max(0,fdrag.ox+dx/UI.fz),y:Math.max(0,fdrag.oy+dy/UI.fz)};const el=document.querySelector(`.fbox[data-box="${fdrag.box}"]`);if(el){el.style.left=p.x+'px';el.style.top=p.y+'px'}redrawWires()});
-window.addEventListener('pointerup',()=>{if(!fdrag)return;fdrag=null;const v=$('fview');if(v)v.classList.remove('panning')});
-document.addEventListener('wheel',e=>{const v=e.target.closest&&e.target.closest('#fview');if(!v)return;const c=e.target.closest('.fconv,textarea');
-  if(c&&!e.ctrlKey&&!e.metaKey&&c.scrollHeight>c.clientHeight)return;e.preventDefault();
-  if(e.ctrlKey||e.metaKey){const r=v.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*0.002))}else{UI.fx-=e.deltaX;UI.fy-=e.deltaY;applyView()}},{passive:false});
-document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&!e.shiftKey&&t.dataset&&t.dataset.draft&&t.dataset.draft.startsWith('f-')){e.preventDefault();flowSend(t.dataset.draft.slice(2));render()}});
-document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('g[data-act]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.fmodel){UI.fmodel[t.dataset.fmodel]=t.value;return}if(t.id==='truled'){UI.tRuled=t.checked;render();return}if(t.dataset.dtype){const w=curList().find(x=>x.id===t.dataset.dtype);w.d=t.value;const n=DTYPES.find(x=>x[0]===t.value)[1];w.p=/^Use .+? to show /.test(w.p)?w.p.replace(/^Use .+? to show /,'Use '+n+' to show '):w.p;render()}});
+document.addEventListener('pointerdown',e=>{const c=e.target.closest&&e.target.closest('.chcol');if(!c||UI.chats.length<2)return;UI.chatFocus=+c.dataset.i;document.querySelectorAll('.chcol').forEach(x=>x.classList.toggle('on',x===c))});
+document.addEventListener('keydown',e=>{const t=e.target;if(e.key==='Enter'&&!e.shiftKey&&t.dataset&&t.dataset.draft&&t.dataset.draft.startsWith('f-')){e.preventDefault();if(t.dataset.draft==='f-new')startNew();else flowSend(t.dataset.draft.slice(2));render()}});
+document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('g[data-act],article[data-act]');if(g&&e.target===g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.fmodel){UI.fmodel[t.dataset.fmodel]=t.value;return}if(t.dataset&&t.dataset.nset){UI.nsel[t.dataset.nset]=t.value;return}if(t.id==='truled'){UI.tRuled=t.checked;render();return}if(t.dataset.dtype){const w=curList().find(x=>x.id===t.dataset.dtype);w.d=t.value;const n=DTYPES.find(x=>x[0]===t.value)[1];w.p=/^Use .+? to show /.test(w.p)?w.p.replace(/^Use .+? to show /,'Use '+n+' to show '):w.p;render()}});
 $('ctxmini').onclick=()=>{UI.ctxOpen=!UI.ctxOpen;$('ctxpanel').hidden=!UI.ctxOpen;$('ctxpanel').dataset.k='';render()};
 $('play').onclick=()=>{if(S.t>=END&&!dyn.length){init();S.playing=true;render(true);return}S.playing=!S.playing;render()};
 $('restart').onclick=()=>{init();UI.follow=true;UI.view=0;render(true)};
@@ -1157,6 +1169,8 @@ document.addEventListener('dragstart',e=>{const p=e.target.closest&&e.target.clo
 const grid=$('grid');grid.addEventListener('dragover',e=>{e.preventDefault();grid.classList.add('drop')});grid.addEventListener('dragleave',e=>{if(!grid.contains(e.relatedTarget))grid.classList.remove('drop')});
 grid.addEventListener('drop',e=>{e.preventDefault();grid.classList.remove('drop');const k=e.dataTransfer.getData('text/plain');if(WK[k])openDlg(k)});
 
+/* keep scrolled-to blocks clear of the sticky top bar, whose height changes as it wraps */
+{const tb=document.querySelector('.top'),pad=()=>{document.documentElement.style.scrollPaddingTop=tb.offsetHeight+12+'px'};pad();if(window.ResizeObserver)new ResizeObserver(pad).observe(tb)}
 init();
 /* open on a realistic working state: fast-forward to mid-implementation, then let the viewer press Play */
 const FF={q1:'A',q2a:'About 40 per second around 9am',q2:'A',q3:'B',q4:'Keep both',qO:'accept',qP:'approve'};

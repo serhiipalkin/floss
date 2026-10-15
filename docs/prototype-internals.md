@@ -52,8 +52,9 @@ Defined on `:root` at the top of the style block, redefined for dark mode under 
 
 ## Flow mode
 
-- `UI.bsMode==='flow'` renders `flowHTML()` in the Discussion panel and switches the board to the wide (`wsmode`) layout. `flowLayout()` places the main box, then the main agent's sub-agents in columns two boxes high, then agents connected to a sub-agent further right. `UI.fpos` overrides positions after a grip drag.
-- Pan, zoom and box drags change the DOM directly (`applyView`, `redrawWires`) and never re-render, so they stay smooth while the replay runs. View state lives in `UI.fz`, `UI.fx`, `UI.fy` and is reset by Restart.
+- `UI.bsMode==='flow'` renders `flowHTML()` in the Discussion panel: one compact box per agent (main first, then sub-agents in spawn order) in a plain responsive grid (`.fgrid`), each showing its latest message. Clicking a box opens that agent's conversation in the chat.
+- The chat (`#chat`, `chatHTML()`) sits above the Brainstorm board and has its own render key. It shows the full conversation of one or two threads (`UI.chats`, agent ids) with a composer; `+` opens a `'new'` column (`newCol`: model and effort in `UI.nsel`, task draft `f-new`; `startNew` spawns the agent via `userAgent` and swaps the column to it), a box click fills the focused column (`UI.chatFocus`). Both the board and the chat re-render through `swapHTML()`, which keeps a draft's focus and each conversation's scroll.
+- The agent ID chip opens `openAgent()`: name, ref, status, parent and context, the fields the harness's agent list reports. The name is derived from the task (`aname`).
 - "Connect another agent" (`openConnect` → `userAgent`) and messages (`flowSend`) run on wall-clock timers guarded by the session object, so they work while the replay is paused and do nothing after Restart.
 - `render()` keeps focus and the caret in a `data-draft` textarea across board re-renders, and keeps each box's conversation scrolled to the bottom unless you scrolled up.
 
