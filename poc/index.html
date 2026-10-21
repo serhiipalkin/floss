@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lookout live POC</title>
+<style>
+:root{
+  --bg:#EEF1F2; --surface:#FFFFFF; --surface-2:#F4F6F7; --line:#D3DADE; --line-2:#BCC6CC;
+  --fg:#16212A; --muted:#55636E; --faint:#85939D;
+  --accent:#0B6A88; --accent-bg:#DDEEF4; --on-accent:#FFFFFF;
+  --ok:#2C7A4B; --ok-bg:#E1F1E7; --warn:#9A6212; --warn-bg:#FBEFD8; --bad:#B83A33; --bad-bg:#F9E3E1;
+  --sub:#6650C7; --sub-bg:#ECE8FB;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1418; --surface:#151D23; --surface-2:#1C252C; --line:#2A3740; --line-2:#3A4954;
+  --fg:#E2E9ED; --muted:#98A8B3; --faint:#6C7C87;
+  --accent:#4DB2D3; --accent-bg:#11313C; --on-accent:#0B1A20;
+  --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
+  --sub:#A594F2; --sub-bg:#262044;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1418; --surface:#151D23; --surface-2:#1C252C; --line:#2A3740; --line-2:#3A4954;
+  --fg:#E2E9ED; --muted:#98A8B3; --faint:#6C7C87;
+  --accent:#4DB2D3; --accent-bg:#11313C; --on-accent:#0B1A20;
+  --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
+  --sub:#A594F2; --sub-bg:#262044;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px;line-height:1.45;margin:0}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 10px;font-size:12px}
+button.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+textarea{width:100%;resize:vertical;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:6px 8px;font-size:13px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:500}
+.mono{font-family:var(--mono)}
+.muted{color:var(--muted)}
+.ask{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.ask .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.status{color:var(--muted);font-size:12px}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
+.box.sub{border-left:3px solid var(--sub)}
+.box > .hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.box > .hd b{font-weight:600}
+.box > .bd{padding:8px 12px}
+.kids{padding:0 12px 10px 24px}
+.pill{font-size:11px;border-radius:999px;padding:1px 8px;font-weight:500}
+.pill.working{background:var(--warn-bg);color:var(--warn)}
+.pill.done{background:var(--ok-bg);color:var(--ok)}
+.pill.error{background:var(--bad-bg);color:var(--bad)}
+.pill.idle{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
+.tag{font-size:11px;background:var(--sub-bg);color:var(--sub);border-radius:4px;padding:0 6px}
+.prompt{font-size:12px;color:var(--muted);white-space:pre-wrap;max-height:4.5em;overflow:hidden;margin-bottom:6px}
+.acts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.acts li{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+.acts li.tool{font-family:var(--mono);color:var(--muted)}
+.acts li.tool::before{content:"> ";color:var(--faint)}
+.acts li.tool.ok::after{content:"  done";color:var(--ok)}
+.acts li.user{color:var(--accent)}
+.result{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--accent-bg);white-space:pre-wrap;overflow-wrap:anywhere}
+.usage{margin-top:6px;font-size:11px;color:var(--muted);font-family:var(--mono);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ask">
+    <span class="lbl">Ask Claude Code (read-only: Read, Grep, Glob, sub-agents)</span>
+    <textarea id="prompt" rows="3">Use one Explore sub-agent to find where the replay timeline is defined in prototype/index.html and summarize it in two sentences.</textarea>
+    <div class="row">
+      <button class="pri" id="send">Send</button>
+      <button id="stop">Stop session</button>
+      <span class="status" id="status">No session yet</span>
+    </div>
+  </div>
+  <div id="tree"></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// agents keyed by the tool_use id that spawned them; "main" is the top-level session.
+let agents, toolOwner;
+function reset() {
+  agents = { main: { id: 'main', title: 'Main agent', status: 'idle', acts: [], kids: [] } };
+  toolOwner = {}; // tool_use id -> { agent, act }
+}
+reset();
+
+function shortInput(name, input = {}) {
+  const v = input.file_path || input.pattern || input.path || input.description || '';
+  const extra = name === 'Grep' && input.path ? ' in ' + input.path : '';
+  return `${name} ${String(v).replace(/^\/Users\/[^/]+\/projects\/lookout\//, '')}${extra.replace(/\/Users\/[^/]+\/projects\/lookout\//, '')}`;
+}
+
+function handle(ev) {
+  const owner = agents[ev.parent_tool_use_id] || agents.main;
+  if (ev.type === 'poc') {
+    if (ev.subtype === 'spawned') { reset(); setStatus(`Session started (pid ${ev.pid})`); }
+    if (ev.subtype === 'sent') { agents.main.status = 'working'; agents.main.acts.push({ kind: 'user', text: ev.prompt }); agents.main.result = null; }
+    if (ev.subtype === 'exit') { setStatus(`Session ended (code ${ev.code ?? ev.signal})`); if (agents.main.status === 'working') agents.main.status = 'error'; }
+    if (ev.subtype === 'stderr') console.warn('claude stderr:', ev.line);
+  } else if (ev.type === 'system' && ev.subtype === 'init') {
+    setStatus(`Session ${ev.session_id.slice(0, 8)} · ${ev.model} · auth: ${ev.apiKeySource === 'none' ? 'subscription login' : ev.apiKeySource}`);
+  } else if (ev.type === 'system' && ev.subtype === 'task_progress') {
+    const a = agents[ev.tool_use_id]; if (a) a.progress = ev.description;
+  } else if (ev.type === 'assistant') {
+    for (const b of ev.message.content || []) {
+      if (b.type === 'text' && b.text.trim()) owner.acts.push({ kind: 'text', text: b.text });
+      if (b.type === 'tool_use') {
+        if (b.name === 'Agent' || b.name === 'Task') {
+          const a = { id: b.id, title: b.input.description || 'Sub-agent', type: b.input.subagent_type, prompt: b.input.prompt, status: 'working', acts: [], kids: [] };
+          agents[b.id] = a; owner.kids.push(b.id);
+        } else {
+          const act = { kind: 'tool', text: shortInput(b.name, b.input) };
+          owner.acts.push(act); toolOwner[b.id] = act;
+        }
+      }
+    }
+  } else if (ev.type === 'user' && Array.isArray(ev.message.content)) {
+    for (const b of ev.message.content) {
+      if (b.type !== 'tool_result') continue;
+      const sub = agents[b.tool_use_id];
+      if (sub) {
+        sub.status = b.is_error ? 'error' : 'done'; sub.progress = null;
+        // The sub-agent's final answer only arrives here, as the Agent tool's result.
+        const c = b.content; sub.result = Array.isArray(c) ? c.filter((x) => x.type === 'text').map((x) => x.text).join('\n') : c;
+      }
+      else if (toolOwner[b.tool_use_id]) toolOwner[b.tool_use_id].ok = !b.is_error;
+    }
+  } else if (ev.type === 'result') {
+    const m = agents.main;
+    m.status = ev.is_error ? 'error' : 'done';
+    m.result = ev.result;
+    const last = m.acts[m.acts.length - 1];
+    if (last && last.kind === 'text' && last.text.trim() === String(ev.result).trim()) m.acts.pop(); // shown as the result instead
+    const u = ev.usage || {};
+    m.usage = `$${(ev.total_cost_usd ?? 0).toFixed(4)} (list price, billed to subscription) · ${ev.num_turns} turns · ${(ev.duration_ms / 1000).toFixed(1)}s · in ${u.input_tokens} / out ${u.output_tokens} / cache read ${u.cache_read_input_tokens} / cache write ${u.cache_creation_input_tokens}` +
+      (ev.subagent_stats ? ` · sub-agents ${ev.subagent_stats.completed}/${ev.subagent_stats.spawned}` : '');
+  }
+}
+
+function renderAgent(a) {
+  const sub = a.id !== 'main';
+  const acts = a.acts.slice(-8).map((x) => `<li class="${x.kind}${x.ok ? ' ok' : ''}">${esc(x.text)}</li>`).join('');
+  return `<div class="box${sub ? ' sub' : ''}">
+    <div class="hd"><b>${esc(a.title)}</b>${a.type ? `<span class="tag">${esc(a.type)}</span>` : ''}
+      <span class="pill ${a.status}">${a.status}</span>${a.progress ? `<span class="muted">${esc(a.progress)}</span>` : ''}</div>
+    <div class="bd">${a.prompt ? `<div class="prompt">${esc(a.prompt)}</div>` : ''}
+      <ul class="acts">${acts || '<li class="muted">No activity yet</li>'}</ul>
+      ${a.result ? `<div class="result">${esc(a.result)}</div>` : ''}${a.usage ? `<div class="usage">${esc(a.usage)}</div>` : ''}</div>
+    ${a.kids.length ? `<div class="kids">${a.kids.map((k) => renderAgent(agents[k])).join('')}</div>` : ''}
+  </div>`;
+}
+let raf = 0;
+const render = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { $('#tree').innerHTML = renderAgent(agents.main); }); };
+const setStatus = (t) => { $('#status').textContent = t; };
+
+new EventSource('/events').onmessage = (m) => { handle(JSON.parse(m.data)); render(); };
+
+$('#send').onclick = async () => {
+  const prompt = $('#prompt').value.trim();
+  if (!prompt) return;
+  const r = await fetch('/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt }) });
+  if (!r.ok) setStatus('Send failed: ' + (await r.text()));
+  else $('#prompt').value = '';
+};
+$('#stop').onclick = () => fetch('/stop', { method: 'POST' });
+render();
+</script>
+</body>
+</html>
