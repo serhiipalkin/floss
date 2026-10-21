@@ -43,11 +43,12 @@ Defined on `:root` at the top of the style block, redefined for dark mode under 
 
 **Make a question heavy:** set `heavy:1`, push it to `S.qs` directly with `st:'discuss'`, add `round()` entries, attach evidence with `addEv()`, and set `st:'parked'` while research runs. Set `st:'open'` and `waitGate:1` when it's ready for a decision. See the Q2 entry in `RAW1`.
 
-## Sidebar (every phase)
+## Docs, visuals, decisions and outcomes column (every phase)
 
-- `#sbar` sits right of the canvas on every phase: a rail of toggles (`SBS`: Docs, Visual, Decisions, Outcomes, each with a count and a dot for unseen items) and the open sections stacked next to it. `UI.sb` is the set of open sections, saved to `localStorage` as `lookout.sidebar`; `UI.seen` drives the dots. `sidebarHTML()` renders it with its own key in `render()`.
-- At 720px and narrower the sidebar moves above the content and the rail becomes a row.
-- Clicking a D or O reference opens the matching section before scrolling to the item.
+- `#sbar` is the right column of `.cols` inside the canvas, next to `.cmain` (Chats on top, then the board), on every phase. It is one tall panel (`.sbp`, sticky below the top bar) with tabs (`SBS`: Docs, Visual, Decisions, Outcomes, each with a count and a dot for items added since you last looked at that tab). `UI.sbTab` is the open tab, saved as `lookout.tab`; `UI.seen` drives the dots and is reset after the opening fast-forward.
+- Drag the divider (`#csplit`) or use the arrow keys on it to resize; the width (`--sbw`, 240px up to the page width minus 420px) is saved as `lookout.sbw`.
+- At 720px and narrower the column drops below the main content and the divider hides.
+- Clicking a D or O reference switches to the matching tab before scrolling to the item.
 
 ## Docs
 
@@ -62,8 +63,8 @@ Defined on `:root` at the top of the style block, redefined for dark mode under 
 
 ## Flow mode
 
-- `UI.bsMode==='flow'` renders `flowHTML()`: the main agent's card (`mainBox`) holds its sub-agents (`kidsOf('main')`) as mini cards (`subBox`) in `.fsubs`, `UI.fcols` per row. Deeper agents (`descOf`) are chips inside their top-level sub-agent. `S.links` ({from,to,n}) are agent-to-agent messages by name and render as ↔ chips (`flinks`, `fjump` → `flowJump`). Hovering any `[data-rel]` element highlights `relOf(id)`. Clicking a card or chip opens that agent in the chat.
-- The chat (`#chat`, `chatHTML()`) sits above the Brainstorm board and has its own render key. It shows the full conversation of one or two threads (`UI.chats`, agent ids) with a composer; `+` opens a `'new'` column (`newCol`: model and effort in `UI.nsel`, task draft `f-new`; `startNew` spawns the agent via `userAgent` and swaps the column to it), a box click fills the focused column (`UI.chatFocus`). Both the board and the chat re-render through `swapHTML()`, which keeps a draft's focus and each conversation's scroll.
+- `UI.bsMode==='flow'` renders `flowHTML()`: one lane per family (`.flanes`, `UI.fcols` families per row). A lane is the parent card (`mainBox`) with its sub-agents stacked under it as rows (`subTree`/`subBox`); a sub-agent's own sub-agents sit in a nested `.frows` rail under it, so position alone shows parent and child. `S.links` ({from,to,n}) are agent-to-agent messages by name and render as ↔ chips (`flinks`, `fjump` → `flowJump`). Clicking a row opens that agent as a sub-chat.
+- The chat (`#chat`, `chatHTML()`) sits above the Brainstorm board and has its own render key. `UI.chats` (agent ids) are laid out `UI.chatCols` per row; the first is the main chat (⤢ moves another one first). Each shows the full conversation with a composer; "New agent" / "New sub-agent" (`UI.nsel.kind`) open a `'new'` column; a new agent (`topAgent`, `top:true`) is a root with its own lane, a new sub-agent comes from the "New sub-agent of this agent" button in a chat (`chatsub`), which fixes its parent (`UI.nsel.parent`). The column (`newCol`: model and effort in `UI.nsel`, task draft `f-new`; `startNew` spawns the agent via `userAgent` and swaps the column to it), a box click fills the focused column (`UI.chatFocus`). Both the board and the chat re-render through `swapHTML()`, which keeps a draft's focus and each conversation's scroll.
 - The agent ID chip opens `openAgent()`: name, ref, status, parent and context, the fields the harness's agent list reports. The name is derived from the task (`aname`).
 - "Connect another agent" (`openConnect` → `userAgent`) and messages (`flowSend`) run on wall-clock timers guarded by the session object, so they work while the replay is paused and do nothing after Restart.
 - `render()` keeps focus and the caret in a `data-draft` textarea across board re-renders, and keeps each box's conversation scrolled to the bottom unless you scrolled up.
