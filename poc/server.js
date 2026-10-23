@@ -504,9 +504,15 @@ function visualTitle(file, name) {
   const t = h && h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   return t || name.replace(/\.html$/, '').replace(/[-_]+/g, ' ');
 }
+// Who wrote a page: the last agent with a Write or Edit of that path in its chat (items keep the path as toolLabel gave it).
+function writers() {
+  const w = {};
+  for (const a of Object.values(agents)) for (const it of a.items || []) if (it && it.k === 'tool' && (it.name === 'Write' || it.name === 'Edit')) w[it.text.slice(it.name.length + 1)] = a.id;
+  return w;
+}
 function scanVisuals() {
   const roots = [...new Set([REPO, ...Object.values(workflows).flatMap((w) => w.dirs || [])])];
-  const out = [];
+  const out = [], by = writers();
   const ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
   for (const root of roots) {
     const base = path.join(root, '.superpowers', 'brainstorm');
@@ -516,7 +522,7 @@ function scanVisuals() {
       try {
         const t = fs.statSync(file).mtimeMs, c = vcache[file];
         if (!c || c.t !== t) vcache[file] = { t, title: visualTitle(file, f) };
-        out.push({ id: crypto.createHash('md5').update(file).digest('hex').slice(0, 16), root, repo: root === REPO, file, path: path.relative(root, file), t, title: vcache[file].title });
+        out.push({ id: crypto.createHash('md5').update(file).digest('hex').slice(0, 16), root, repo: root === REPO, file, path: path.relative(root, file), t, title: vcache[file].title, agent: by[rel(file)] || null });
       } catch {}
     }
   }

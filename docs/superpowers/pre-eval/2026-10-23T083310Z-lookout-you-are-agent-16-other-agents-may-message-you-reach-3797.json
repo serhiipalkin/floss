@@ -1,0 +1,43 @@
+{
+  "base_commit": "6dea164a30bdae43840a73be3c3778ba47e32f61",
+  "confidence": "localization:ambiguous; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [
+    "poc/README.md",
+    "poc/index.html",
+    "poc/mcp-relay.js",
+    "poc/server.js"
+  ],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:17ba901345baf1a1278419a8eca7e497a1f516c5aa7b4511676508f6c1f11751",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "ambiguous",
+    "fan_out": 4,
+    "flags": [],
+    "resolved_paths": [
+      "poc/README.md",
+      "poc/index.html",
+      "poc/mcp-relay.js",
+      "poc/server.js"
+    ]
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-23T083310Z-lookout-you-are-agent-16-other-agents-may-message-you-reach-3797",
+  "request_slug": "lookout-you-are-agent-16-other-agents-may-message-you-reach",
+  "session_id": "a24da444-3a27-4f23-b4f2-4811f3216cff",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-23T08:33:10Z"
+}

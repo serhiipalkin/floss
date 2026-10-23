@@ -27,6 +27,7 @@ In the order they were made. The owner's own words are paraphrased in quotes whe
 23. **New agent and new sub-agent are different.** "New agent" starts a separate top-level agent (its own session in the repo, its own family in Discussion, not anyone's sub-agent). "New sub-agent of this agent" sits at the bottom of each chat, so it's always clear which agent starts it (a single button at the top went to the wrong chat); its result goes back to that agent. "Connect agent" / "+" on a box also starts a sub-agent of that box.
 24. **No hover highlighting in Discussion.** Removed: the arrangement already shows parent and child.
 25. **Nesting shows parentage in Flow.** A sub-agent's own sub-agents hang off it in a nested rail, at any depth; no highlighting needed.
+26. **Visuals open in a floating panel (POC).** A visual opens in a panel floating over the layout in the same tab; it can be dragged and resized and keeps its place. Its own window is still one click away. Picked from a mockup over a separate pop-up window; replaces the default in 18.
 
 ## Rejected or deferred
 
@@ -34,3 +35,4 @@ In the order they were made. The owner's own words are paraphrased in quotes whe
 - Widget-only questions and options (see 9).
 - Writing a spec now (see 8).
 - Move left/right arrows on each chat in the POC: never asked for; chats are reordered by dragging.
+- Move left/right arrows on layout blocks in the POC: removed; blocks are moved by dragging their grip.
