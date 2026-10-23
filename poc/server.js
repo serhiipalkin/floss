@@ -363,6 +363,13 @@ function toolLabel(name, input = {}) {
 function onEvent(a, p, ev) {
   const cmds = ev.type === 'control_response' && ev.response && ev.response.response && ev.response.response.commands;
   if (cmds) { if (!replaying) setCommands(cmds); return; }
+  if (ev.type === 'conversation_reset') {
+    // /clear: the CLI starts a new conversation (the next init brings its session id), so the chat starts over too.
+    // Messages still queued for a later turn stay.
+    a.items = p.queue.map((q, n) => { const it = a.items[q.i]; q.i = n; return it; });
+    p.tools = {};
+    return emit({ t: 'items', id: a.id, items: a.items });
+  }
   if (ev.type === 'system') {
     if (ev.subtype === 'init') {
       // Emitted again every turn; a fork learns its new session id here.
@@ -650,7 +657,12 @@ function mdHTML(src) {
 const DOC_CSS = `:root{color-scheme:light dark;--bg:#FFFFFF;--surface-2:#F4F6F7;--line:#D3DADE;--fg:#16212A;--muted:#55636E;--accent:#0B6A88}
 @media (prefers-color-scheme: dark){:root{--bg:#151D23;--surface-2:#1C252C;--line:#2A3740;--fg:#E2E9ED;--muted:#98A8B3;--accent:#4DB2D3}}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 "IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:760px;margin:0 auto;padding:24px 28px 48px}
+body > .toc{display:grid;grid-template-columns:minmax(0,816px) 220px;justify-content:center}.toc > main{margin:0;max-width:none}
+main{max-width:760px;margin:0 auto;padding:24px 28px 48px;min-width:0}
+nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;box-sizing:border-box;padding:28px 16px 24px 0;font-size:13px;line-height:1.4}
+nav b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:8px}
+nav a{display:block;padding:3px 0 3px 10px;border-left:2px solid var(--line);color:var(--muted);text-decoration:none}nav a:hover{color:var(--accent);border-left-color:var(--accent)}nav a.h3{padding-left:22px}
+@media (max-width:700px){body > .toc{display:block}nav{display:none}}
 h1,h2,h3,h4,h5,h6{line-height:1.25;margin:1.6em 0 .5em}h1{font-size:1.8em;margin-top:0}h2{font-size:1.35em;padding-bottom:.25em;border-bottom:1px solid var(--line)}h3{font-size:1.1em}h4,h5,h6{font-size:1em}
 p,ul,ol,pre,table,blockquote{margin:0 0 1em}ul,ol{padding-left:1.6em}li > p{margin:0 0 .4em}li > ul,li > ol{margin:.2em 0}
 a{color:var(--accent)}hr{border:0;border-top:1px solid var(--line);margin:1.6em 0}
@@ -658,7 +670,18 @@ code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:
 pre{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto}pre code{background:none;border:0;padding:0;font-size:.85em}
 blockquote{margin-left:0;padding:0 1em;border-left:3px solid var(--line);color:var(--muted)}
 table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--surface-2)}`;
-const docPage = (d) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(d.title)}</title><style>${DOC_CSS}</style></head><body><main>${mdHTML(fs.readFileSync(d.file, 'utf8'))}</main></body></html>`;
+// The h2 and h3 headings get ids and a contents list on the right (plain links: no script). Hidden when narrow.
+function docPage(d) {
+  const toc = [], used = new Set();
+  const body = mdHTML(fs.readFileSync(d.file, 'utf8')).replace(/<h([23])>(.*?)<\/h\1>/g, (m, n, h) => {
+    const text = h.replace(/<[^>]*>/g, ''), base = text.replace(/&[^;]+;/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'section';
+    let id = base; for (let k = 2; used.has(id); k++) id = `${base}-${k}`;
+    used.add(id); toc.push(`<a class="h${n}" href="#${id}">${text}</a>`);
+    return `<h${n} id="${id}">${h}</h${n}>`;
+  });
+  const nav = toc.length > 1 ? `<nav aria-label="Contents"><b>Contents</b>${toc.join('')}</nav>` : '';
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(d.title)}</title><style>${DOC_CSS}</style></head><body><div${nav ? ' class="toc"' : ''}><main>${body}</main>${nav}</div></body></html>`;
+}
 
 // ---------- http ----------
 function body(req) {

@@ -1,0 +1,33 @@
+{
+  "base_commit": "0e3ca0a25b0f9290ebb664c77ba4eec0642c4706",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:1af02d1c643fb62e96c2f8fd772453586e1d19e2e2d181eb90947ac9dca18da7",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-23T130749Z-add-confirmation-when-delete-workflows-d4db",
+  "request_slug": "add-confirmation-when-delete-workflows",
+  "session_id": "e904e42e-823f-4c12-bf9f-6406f7f22ee2",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-23T13:07:49Z"
+}
