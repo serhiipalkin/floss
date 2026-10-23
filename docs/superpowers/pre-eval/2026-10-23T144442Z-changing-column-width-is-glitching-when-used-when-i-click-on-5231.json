@@ -1,0 +1,33 @@
+{
+  "base_commit": "3be3d2e03c61455afa68c1228611f6062c64f29f",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:9f61f506c0864ae80627623a6e7485caf3d4e6ca0a65a5f6f6c2cc0f815b0304",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-23T144442Z-changing-column-width-is-glitching-when-used-when-i-click-on-5231",
+  "request_slug": "changing-column-width-is-glitching-when-used-when-i-click-on",
+  "session_id": "d910019a-2799-4413-8c22-34e293256770",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-23T14:44:42Z"
+}

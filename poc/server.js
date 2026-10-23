@@ -118,7 +118,7 @@ const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, w
 
 // ---------- store ----------
 // Written on every metadata change, debounced, atomically (tmp file + rename). Chats are not stored: they come back from the logs.
-const FIELDS = ['id', 'kind', 'wf', 'parent', 'owner', 'toolUseId', 'subtype', 'prompt', 'sessionId', 'forkedFrom', 'model', 'dirs', 'title', 'task', 'created', 'usage'];
+const FIELDS = ['id', 'kind', 'wf', 'parent', 'owner', 'toolUseId', 'subtype', 'prompt', 'sessionId', 'forkedFrom', 'model', 'dirs', 'title', 'task', 'phase', 'created', 'usage'];
 const dirty = new Set();
 let saveTimer = null;
 function save(wf) {
@@ -452,7 +452,8 @@ const pickModel = (m, d = DEFAULT_MODEL) => (MODELS.includes(m) ? m : d);
 function createTop({ task, model, wf, images }) {
   if (!workflows[wf]) throw new Error('Pick a workflow first');
   const imgs = saveImages(images); // before spawning, so a bad image leaves no agent behind
-  const a = newAgent({ id: `agent-${++seq}`, kind: 'top', wf, parent: null, title: clip(task, 80), task, model: pickModel(model) });
+  // phase: the view it was started on; the page lists its docs and visuals on that view.
+  const a = newAgent({ id: `agent-${++seq}`, kind: 'top', wf, parent: null, phase: workflows[wf].phase || 0, title: clip(task, 80), task, model: pickModel(model) });
   spawnAgent(a);
   deliver(a, `[Lookout: you are ${a.id}. Other agents may message you; reach them with the lookout tools list_agents and send_to.]\n\n${task}`, { k: 'user', from: 'you', shown: task, ...(imgs.length && { imgs }) });
   return a;

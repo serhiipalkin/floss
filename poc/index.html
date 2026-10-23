@@ -111,10 +111,13 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 .seg button[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent);font-weight:600}
 @media (max-width:720px){.segw{display:none}}
 
-/* main layout: any number of columns, equal until a divider between them is dragged; each block (Chats, Discussion flow, Docs, Visual, Decisions, Outcomes) sits in one, can be moved and collapsed */
+/* main layout: rows stacked top to bottom, each with any number of columns, equal until a divider between them is dragged; each block (Chats, Discussion flow, Docs, Visual, Decisions, Outcomes) sits in one, can be moved and collapsed */
+/* while a divider, grip or panel is dragged, iframes must not swallow the pointer: the drag would freeze over them and miss the release */
+body.dragging iframe{pointer-events:none}
 /* columns stretch to the tallest one, so a block can be dropped anywhere beside it, not only at the top */
-#live{display:grid;grid-template-columns:var(--lt,repeat(var(--lc,1),minmax(0,1fr)));align-items:stretch;padding:4px;gap:4px}
-@media (max-width:720px){#live{grid-template-columns:minmax(0,1fr)}.csplit{display:none}}
+#live{display:flex;flex-direction:column;padding:4px;gap:4px}
+.lrow{display:grid;grid-template-columns:var(--lt,repeat(var(--lc,1),minmax(0,1fr)));align-items:stretch;gap:4px;min-width:0}
+@media (max-width:720px){.lrow{grid-template-columns:minmax(0,1fr)}.csplit{display:none}}
 #live[hidden]{display:none}
 .lcol{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:60px;border-radius:10px}
 /* the divider on a column's right edge, in the gap to the next one: drag to change both widths */
@@ -271,7 +274,7 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 .fbox.arch .fhead b,.fbox.arch .fav{color:var(--faint)} .fbox.arch .fav{background:transparent}
 .fbox.arch .fsum,.fbox.arch .fhead small{color:var(--faint)}
 .fbox.arch.sel{border-style:solid}
-.farch{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px} .farch[aria-pressed="true"]{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.farch{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px} .farch[aria-pressed="true"],.vrow .pin[aria-pressed="true"]{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
 .panel[data-blk="flow"] > header,.panel[data-blk="vis"] > header{container-type:inline-size}
 @container (max-width:640px){.farch .bl{display:none}}
 .vrow{container:vrow/inline-size} @container vrow (max-width:420px){.vrow .bl{display:none}}
@@ -304,17 +307,23 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 .vfloat > header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}
 .vfloat > header h2{font-size:13px;font-weight:600;margin:0;flex:1}
 .vfloat iframe{flex:1;width:100%;border:0;background:var(--surface)}
-.vfloat.drag iframe{pointer-events:none}
 /* or sits in the layout as a temporary block of its own: drag its bottom edge to change its height */
 .fblk > .pb{padding:0;height:560px;resize:vertical;overflow:hidden;border-radius:0 0 10px 10px}
 .fblk iframe{display:block;width:100%;height:100%;border:0;background:var(--surface)}
 
 /* arrange: the layout zoomed out, one placeholder card per block, dragged into place */
-.arr{display:grid;grid-template-columns:repeat(var(--lc),minmax(150px,1fr));gap:10px;max-height:65vh;overflow:auto}
-.arrcol{display:flex;flex-direction:column;gap:8px;padding:8px;min-height:180px;background:var(--surface-2);border:1px dashed var(--line-2);border-radius:10px}
+.arrs{display:flex;flex-direction:column;gap:12px;max-height:65vh;overflow:auto}
+.arr{display:grid;grid-template-columns:repeat(var(--lc),minmax(150px,1fr));gap:10px}
+.arrg{max-height:65vh;overflow:auto}
+/* a row's title is its grip too: drag it onto another row to move the whole row there */
+.arrrh{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
+.arrrh > span{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--muted);cursor:grab;user-select:none;margin-right:auto}
+.arrrow{border-radius:10px} .arrrow.ph{opacity:.4} .arrrow.over{outline:2px dashed var(--accent);outline-offset:4px}
+.arrcol{display:flex;flex-direction:column;gap:8px;padding:8px;min-height:140px;background:var(--surface-2);border:1px dashed var(--line-2);border-radius:10px}
+.arrc{position:relative} .arrc .arrx{position:absolute;top:4px;right:4px;padding:0 6px;line-height:18px}
 .arrcol:not(:has(> [data-arr]))::after{content:"Drag a block here";color:var(--muted);font-size:12px;text-align:center;padding-top:60px}
 /* a column's title is its grip: drag it onto another column to move the whole column there */
-.arrch{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);cursor:grab;user-select:none}
+.arrch{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);cursor:grab;user-select:none} .arrch .arrx{margin-left:auto;padding:0 6px;line-height:18px}
 .arrcol.ph{opacity:.4} .arrcol.over{outline:2px dashed var(--accent);outline-offset:2px}
 .arrc{display:flex;flex-direction:column;gap:5px;padding:10px 12px;min-height:84px;background:var(--surface);border:1px solid var(--line);border-radius:8px;cursor:grab;font-size:12px;color:var(--muted)}
 .arrc b{color:var(--fg);font-size:13px;font-weight:600}
@@ -349,7 +358,6 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
   <section class="panel" data-blk="chats" aria-label="Chats"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span><button class="ghost bcoll" data-act="bcoll" aria-expanded="true" aria-label="Collapse this block" title="Collapse"><svg class="lu" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><h2>Chats</h2><span class="muted" id="chatn" style="font-size:12px;flex:1"></span><button class="ghost" data-act="arrange" data-what="chats" id="charr" title="See every open chat as a card and drag them into order">Arrange</button><span id="cols"></span></header><div class="pb" id="chats"></div></section>
   <section class="panel" data-blk="flow" aria-label="Discussion flow"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span><button class="ghost bcoll" data-act="bcoll" aria-expanded="true" aria-label="Collapse this block" title="Collapse"><svg class="lu" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><h2>Discussion flow</h2><span class="muted" style="font-size:12px">Each agent you start is a lane; its sub-agents hang off it. Click a box to open its chat.</span><span style="flex:1"></span><span id="farch"></span><input class="fq" id="fq" type="search" placeholder="Search chats" aria-label="Search chats in this workflow" title="Matches titles, tasks and every message; Esc clears"></header><div class="pb" id="flow"></div></section>
 </div>
-<div class="wrap" id="mock" hidden></div>
 </main>
 <div id="dlg"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
@@ -367,6 +375,7 @@ const ICON = {
   link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/>',
+  pin: '<line x1="12" y1="17" x2="12" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>',
   archive: '<rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><line x1="10" y1="12" x2="14" y2="12"/>',
   eyeoff: '<path d="M10.7 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2M6.6 6.6C3.9 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><line x1="2" y1="2" x2="22" y2="22"/>',
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -381,10 +390,14 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
-const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0) };
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0) };
 // Layouts saved before these blocks existed: the old combined block splits into the four, missing ones go to the last column (5 is clamped).
 UI.lay = UI.lay.flatMap((p) => p.id === 'side' ? ['docs', 'vis', 'dec', 'out'].map((id) => ({ id, col: p.col })) : [p]);
 for (const id of ['docs', 'vis', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
+UI.lay0 = UI.lay;
+// lr: each layout row's column count, top to bottom; a block's col counts across rows (row 1's columns first), so lc is their sum.
+const rowsOf = (lr, n) => Array.isArray(lr) && lr.reduce((t, x) => t + x, 0) === n ? lr : [n];
+UI.lr = rowsOf(store.get('lookout.lr'), UI.lc);
 const curWf = () => S.workflows.find((x) => x.id === UI.wf);
 const setWf = (fields) => { const w = curWf(); if (!w) return; Object.assign(w, fields); post(`/api/workflows/${w.id}`, fields).catch(() => {}); };
 const curChats = () => (curWf() && curWf().openChats) || [];
@@ -395,7 +408,8 @@ const inWf = (a) => a && a.wf === UI.wf;
 /* ---------- phases: only Brainstorm is wired to the CLI; the rest are static mocks of what each would show ---------- */
 const st = (k, t) => `<span class="st ${k}">${t}</span>`;
 const li = (s, t, m) => `<li>${s}<span class="ell" style="flex:1">${t}</span>${m ? `<span class="faint" style="font-size:11px">${m}</span>` : ''}</li>`;
-const mpanel = (h, body, note) => `<section class="panel"><header><h2>${h}</h2><span class="mtag">Mock</span>${note ? `<span class="muted" style="font-size:12px">${note}</span>` : ''}</header><div class="pb">${body}</div></section>`;
+// A phase's mock is the body of the "mock" block on that phase's view; note says where its real data would come from.
+const mpanel = (h, body, note) => ({ h, body, note });
 const PH = [
   { n: 'Brainstorm' },
   { n: 'Plan', mock: () => mpanel('Plan', `<ul class="mlist">${[
@@ -427,9 +441,9 @@ Tests:       1 failed, 38 passed
 ];
 function phasesPaint() {
   $('#steps').innerHTML = PH.map((p, i) => (i ? '<span class="bar" aria-hidden="true"></span>' : '') + `<button class="step${i === 0 ? ' live' : ''}${i === curPhase() ? ' view' : ''}" data-act="phase" data-i="${i}" aria-current="${i === curPhase() ? 'page' : 'false'}" title="${i === 0 ? 'Live: driven by the Claude Code CLI' : 'Mock: static example'}"><span class="dot" aria-hidden="true"></span>${p.n}</button>`).join('');
-  const live = curPhase() === 0;
-  $('#live').hidden = !live; $('#mock').hidden = live;
-  if (!live) $('#mock').innerHTML = PH[curPhase()].mock();
+  const p = curPhase(), m = p && PH[p].mock();
+  if (m) { const b = $('#live [data-blk="mock"]'); b.setAttribute('aria-label', m.h); $('#mockh').textContent = m.h; $('#mockn').textContent = m.note || ''; $('#b-mock').innerHTML = m.body; }
+  if (p !== UI.view) viewLoad(p);
 }
 
 const A = (id) => S.agents[id];
@@ -684,10 +698,13 @@ const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just no
 // Docs (Markdown) and Visual (companion pages) are the same kind of list: block id -> [all files, show-archived key, its act, noun, empty text, sort key].
 // Only files this workflow's agents wrote; one with no known writer (written outside Lookout) shows nowhere.
 const FILES = {
-  docs: [() => S.docs, 'showDArch', 'showdarch', 'doc', 'When an agent writes or edits a Markdown doc, such as research notes, a spec or a plan, it lands here. Each one opens in a floating panel.', 'dSort'],
-  vis: [() => S.visuals, 'showVArch', 'showvarch', 'visual', 'When an agent explains something visually with the brainstorming visual companion, the page lands here. Each one opens in a floating panel.', 'vSort'],
+  docs: [() => S.docs, 'showDArch', 'showdarch', 'doc', 'When an agent started on this view writes or edits a Markdown doc, such as research notes, a spec or a plan, it lands here, along with docs pinned on other views. Each one opens in a floating panel.', 'dSort'],
+  vis: [() => S.visuals, 'showVArch', 'showvarch', 'visual', 'When an agent started on this view explains something with the brainstorming visual companion, the page lands here, along with visuals pinned on other views. Each one opens in a floating panel.', 'vSort'],
 };
-const wfFiles = (blk) => FILES[blk][0]().filter((v) => inWf(A(v.agent))).sort((a, b) => b.t - a.t);
+// A file belongs to the view its main agent was started on (agent.phase, Brainstorm when unset); a view lists its own files plus
+// the ones pinned on any view (lookout.pins, page-only like archiving).
+const viewOf = (v) => rootOf(A(v.agent)).phase || 0;
+const wfFiles = (blk) => FILES[blk][0]().filter((v) => inWf(A(v.agent)) && (viewOf(v) === curPhase() || UI.pins[v.id])).sort((a, b) => b.t - a.t);
 // "By agent" groups files under the main agent of whoever wrote them (sub-agents and forks count as theirs). A group's time is the latest
 // of its files and of any message or tool call (not notes like "Stopped with the server") by that agent, its sub-agents, or agents connected
 // to them by send_to; groups go most recent first, so new activity anywhere in the family moves its whole group to the top.
@@ -710,8 +727,8 @@ function filesHTML(blk) {
   const [, show, act, noun, empty, sort] = FILES[blk], all = wfFiles(blk), vs = all.filter((v) => UI[show] || !UI.varch[v.id]);
   if (!all.length) return `<div class="empty">${empty}</div>`;
   if (!vs.length) return `<div class="empty">Every ${noun} here is archived. <button data-act="${act}">Show archived</button></div>`;
-  const row = (v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button><button data-act="vblock" data-id="${v.id}" title="Show it in the layout as a block of its own, until you close it">Add as block</button>${archBtnHTML('varch', v.id, !!UI.varch[v.id], `Archive: hide this ${noun}`)}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
-    <div class="row faint" style="font-size:11px"><span class="mono ell" style="flex:1" title="${esc(v.root + '/' + v.path)}">${esc(v.path.split('/').pop())}</span><span title="${esc(new Date(v.t).toLocaleString())}">${ago(v.t)}</span></div>${visBy(v)}</div>`;
+  const row = (v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button><button data-act="vblock" data-id="${v.id}" title="Show it in the layout as a block of its own, until you close it">Add as block</button><button class="pin" data-act="pin" data-id="${v.id}" aria-pressed="${!!UI.pins[v.id]}" aria-label="${UI.pins[v.id] ? 'Unpin' : 'Pin'}" title="${UI.pins[v.id] ? 'Unpin: show it only on the view it was made on' : 'Pin: also show it on the other views'}">${I('pin')}<span class="bl">${UI.pins[v.id] ? 'Pinned' : 'Pin'}</span></button>${archBtnHTML('varch', v.id, !!UI.varch[v.id], `Archive: hide this ${noun}`)}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
+    <div class="row faint" style="font-size:11px"><span class="mono ell" style="flex:1" title="${esc(v.root + '/' + v.path)}">${esc(v.path.split('/').pop())}</span>${viewOf(v) !== curPhase() ? `<span>Pinned from ${PH[viewOf(v)].n}</span>` : ''}<span title="${esc(new Date(v.t).toLocaleString())}">${ago(v.t)}</span></div>${visBy(v)}</div>`;
   if (!UI[sort]) return `<div class="slist">${vs.map(row).join('')}</div>`;
   return `<div class="slist">${fileGroups(vs).map(({ r, vs }) => `<div class="fgrp">${I('bot')}<button class="flk" data-act="open" data-id="${esc(r.id)}" title="Open ${esc(nameOf(r))}'s chat">${esc(nameOf(r))}</button><span class="ell faint" style="flex:1">${esc(r.title)}</span></div>${vs.map(row).join('')}`).join('')}</div>`;
 }
@@ -728,6 +745,7 @@ const SIDE = [
   ['out', 'Outcomes', 'out', MOUT.length, () => mockNote('These become PRD, spec and plan items.') + `<ul class="mlist">${MOUT.map(([r, t, m]) => li(`<span class="ref">${r}</span>`, t, `from ${m}`)).join('')}</ul>`],
 ];
 $('#live').insertAdjacentHTML('beforeend', SIDE.map(([id, n, ic, c, body]) => `<section class="panel" data-blk="${id}" aria-label="${n}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I(ic)}<h2>${n}</h2><span class="cnt" id="cnt-${id}">${c ?? ''}</span><span style="flex:1"></span>${c === null ? `<span id="sort-${id}"></span><span id="arch-${id}"></span>` : ''}</header><div class="pb" id="b-${id}">${c === null ? '' : body()}</div></section>`).join(''));
+$('#live').insertAdjacentHTML('beforeend', `<section class="panel" data-blk="mock" aria-label="Phase"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}<h2 id="mockh"></h2><span class="mtag">Mock</span><span class="muted ell" id="mockn" style="font-size:12px;flex:1"></span></header><div class="pb" id="b-mock"></div></section>`);
 function collPaint() {
   document.querySelectorAll('#live [data-blk]').forEach((b) => {
     const c = !!UI.coll[b.dataset.blk], btn = b.querySelector('.bcoll');
@@ -770,6 +788,13 @@ function fileSection(k, id, v) {
   const pb = $(`#live [data-blk="${CSS.escape(k)}"] > .pb`);
   new ResizeObserver(() => { const h = pb.offsetHeight; if (!h || h === UI.fbh[k] || !pb.isConnected) return; UI.fbh[k] = h; store.set('lookout.fbh', UI.fbh); }).observe(pb);
 }
+// Saved file blocks of this view get their sections back; ones whose file is gone leave its layout. Before the snapshot nothing is known yet.
+function fileSections() {
+  if (!S.workflows.length) return;
+  const has = (k) => $(`#live [data-blk="${CSS.escape(k)}"]`), lay = UI.lay.filter((b) => !b.id.startsWith('f:') || has(b.id) || fileOf(b.id.slice(2)));
+  for (const b of lay) if (b.id.startsWith('f:') && !has(b.id)) fileSection(b.id, b.id.slice(2), fileOf(b.id.slice(2)));
+  if (lay.length !== UI.lay.length) setLayout(lay);
+}
 function fileBlock(id) {
   const k = `f:${id}`, v = fileOf(id);
   if (!v) return;
@@ -777,7 +802,7 @@ function fileBlock(id) {
     fileSection(k, id, v);
     const at = UI.lay.findIndex((p) => p.id === 'chats'), lay = UI.lay.slice();
     lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col });
-    setLayout(lay, UI.lc); collPaint();
+    setLayout(lay); collPaint();
   }
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`);
   b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
@@ -830,7 +855,6 @@ function segHTML(k, label, opts) {
 // The block sections are moved, never re-created, so their contents and listeners survive.
 function layoutPaint() {
   const live = $('#live'), n = UI.lc;
-  live.style.setProperty('--lc', n);
   const blks = Object.fromEntries([...live.querySelectorAll('[data-blk]')].map((b) => [b.dataset.blk, b]));
   const cols = [...Array(n)].map((_, i) => { const c = document.createElement('div'); c.className = 'lcol'; c.dataset.lcol = i; return c; });
   for (const p of UI.lay) {
@@ -838,31 +862,55 @@ function layoutPaint() {
     const c = Math.min(p.col, n - 1);
     cols[c].append(b);
   }
-  cols.slice(0, -1).forEach((c, i) => c.insertAdjacentHTML('beforeend', `<div class="csplit" data-i="${i}" role="separator" aria-orientation="vertical" aria-label="Width of column ${i + 1} and ${i + 2}" tabindex="0" title="Drag to change column widths; double-click to make them equal"></div>`));
-  live.replaceChildren(...cols);
-  colWidths(UI.lw[n]);
+  const rows = UI.lr.map((k, r) => {
+    const row = document.createElement('div'), rc = cols.slice(rowStart(r), rowStart(r) + k);
+    row.className = 'lrow'; row.dataset.lrow = r; row.style.setProperty('--lc', k);
+    rc.slice(0, -1).forEach((c, i) => c.insertAdjacentHTML('beforeend', `<div class="csplit" data-r="${r}" data-i="${i}" role="separator" aria-orientation="vertical" aria-label="Width of column ${i + 1} and ${i + 2}${UI.lr.length > 1 ? ` in row ${r + 1}` : ''}" tabindex="0" title="Drag to change column widths; double-click to make them equal"></div>`));
+    row.append(...rc); return row;
+  });
+  const off = document.createElement('div'); off.hidden = true; // blocks not on this view wait here, contents intact
+  off.append(...Object.values(blks).filter((b) => !cols.includes(b.parentNode)));
+  live.replaceChildren(...rows, off);
+  UI.lr.forEach((_, r) => colWidths(r, UI.lw[wKey(r)]));
+  // The column switch sets a one-row layout; with more rows each row's columns are set in Arrange.
+  for (const x of [$('#lcseg').previousElementSibling, $('#lcseg'), $('#lcn')]) x.hidden = UI.lr.length > 1;
   $('#lcn').value = n > 3 ? n : ''; // the presets cover 1 to 3
   document.querySelectorAll('#lcseg button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === n));
 }
-// Column widths are kept per column count as fr values; none means equal columns.
-function colWidths(w, save) {
-  const n = UI.lc;
-  if (w) UI.lw[n] = w; else delete UI.lw[n];
-  $('#live').style.setProperty('--lt', w ? w.map((x) => `minmax(0,${x.toFixed(3)}fr)`).join(' ') : '');
+const rowStart = (r, lr = UI.lr) => lr.slice(0, r).reduce((t, x) => t + x, 0);
+const rowOf = (c) => { let r = 0; while (r < UI.lr.length - 1 && c >= rowStart(r + 1)) r++; return r; };
+// Column widths are kept per row and its column count as fr values, shared by all views (row 1 by count alone); none means equal columns.
+const wKey = (r, lr = UI.lr) => r ? `${r}.${lr[r]}` : lr[0];
+function colWidths(r, w, save) {
+  const k = wKey(r), row = $(`#live > .lrow[data-lrow="${r}"]`);
+  if (w) UI.lw[k] = w; else delete UI.lw[k];
+  if (row) row.style.setProperty('--lt', w ? w.map((x) => `minmax(0,${x.toFixed(3)}fr)`).join(' ') : '');
   if (save) store.set('lookout.lw', UI.lw);
 }
-// Move the divider after column i by dx pixels: column i and the next one trade width, each keeping at least 240px.
-function moveSplit(i, dx, px) {
+// Move the divider after column i of row r by dx pixels: column i and the next one trade width, each keeping at least 240px.
+function moveSplit(r, i, dx, px) {
   const sum = px[i] + px[i + 1], a = Math.min(sum - 240, Math.max(240, px[i] + dx));
   if (sum < 480) return;
   const w = px.slice(); w[i] = a; w[i + 1] = sum - a;
   const avg = w.reduce((t, x) => t + x, 0) / w.length;
-  colWidths(w.map((x) => x / avg));
+  colWidths(r, w.map((x) => x / avg));
 }
-const colPx = () => [...document.querySelectorAll('#live > .lcol')].map((c) => c.getBoundingClientRect().width);
-function setLayout(lay, n) {
-  UI.lay = lay; UI.lc = n;
-  store.set('lookout.lay', lay); store.set('lookout.lc', n);
+const colPx = (r) => [...document.querySelectorAll(`#live > .lrow[data-lrow="${r}"] > .lcol`)].map((c) => c.getBoundingClientRect().width);
+// Each phase view has its own blocks, rows and columns: Brainstorm keeps lookout.lay / lookout.lc / lookout.lr, view p keeps
+// lookout.lay.p / lookout.lc.p / lookout.lr.p (by default just its mock). Column widths are per row and column count, shared by all views.
+const viewKey = (k, p) => p ? `lookout.${k}.${p}` : `lookout.${k}`;
+function viewLoad(p) {
+  UI.view = p;
+  UI.lay = p ? store.get(viewKey('lay', p), [{ id: 'mock', col: 0 }]) : store.get('lookout.lay', UI.lay0);
+  UI.lc = store.get(viewKey('lc', p), 1);
+  UI.lr = rowsOf(store.get(viewKey('lr', p)), UI.lc);
+  fileSections(); layoutPaint(); collPaint();
+}
+// Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
+const BLKS = () => ['chats', 'flow', 'docs', 'vis', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
+function setLayout(lay, lr = UI.lr) {
+  UI.lay = lay; UI.lr = lr; UI.lc = lr.reduce((t, x) => t + x, 0);
+  store.set(viewKey('lay', UI.view), lay); store.set(viewKey('lc', UI.view), UI.lc); store.set(viewKey('lr', UI.view), lr);
   layoutPaint();
 }
 // Move a block to column col; before = id of the block it should sit above, or null for the end of that column.
@@ -871,16 +919,40 @@ function moveBlock(id, col, before) {
   lay.splice(lay.indexOf(it), 1); it.col = col;
   const at = before ? lay.findIndex((p) => p.id === before) : -1;
   if (at < 0) lay.push(it); else lay.splice(at, 0, it);
-  setLayout(lay, UI.lc);
+  setLayout(lay);
 }
-// Move layout column from to position to; its blocks and its width go with it.
-function moveCol(from, to) {
-  const n = UI.lc, order = [...Array(n).keys()];
-  order.splice(to, 0, order.splice(from, 1)[0]);
-  const w = UI.lw[n];
-  if (w) colWidths(order.map((i) => w[i]), true);
-  setLayout(UI.lay.map((p) => ({ id: p.id, col: order.indexOf(Math.min(p.col, n - 1)) })), n);
+// The columns as a list {r: row, c: column}, top row first; rows, columns and their blocks change by editing it and passing it to reshape.
+const colList = () => UI.lr.flatMap((k, r) => [...Array(k)].map((_, i) => ({ r, c: rowStart(r) + i })));
+// Rebuild the layout from an edited column list, in its new order: entries with the same r form a row (a new r makes a new row,
+// c = -1 a new empty column). Blocks go with their column; those of a column left out go to the column at index home.
+// A row keeps its widths if it still has all its columns and no new ones.
+function reshape(cols, home = 0) {
+  const n = UI.lc, rs = [...new Set(cols.map((x) => x.r))], lr = rs.map((r) => cols.filter((x) => x.r === r).length);
+  const lw = rs.map((r) => { const cs = cols.filter((x) => x.r === r), w = UI.lw[wKey(r)];
+    return w && typeof r === 'number' && cs.length === UI.lr[r] && cs.every((x) => x.c >= 0 && rowOf(x.c) === r) ? cs.map((x) => w[x.c - rowStart(r)]) : null; });
+  lr.forEach((_, r) => { if (lw[r]) UI.lw[wKey(r, lr)] = lw[r]; else delete UI.lw[wKey(r, lr)]; });
+  store.set('lookout.lw', UI.lw);
+  setLayout(UI.lay.map((p) => { const i = cols.findIndex((x) => x.c === Math.min(p.col, n - 1)); return { id: p.id, col: i < 0 ? Math.min(home, cols.length - 1) : i }; }), lr);
 }
+// Move column from next to column to (after it if after), in that column's row; a row left with no columns goes away.
+function moveCol(from, to, after) {
+  const l = colList(), it = l.find((x) => x.c === from); l.splice(l.indexOf(it), 1);
+  const t = l.find((x) => x.c === to); it.r = t.r;
+  l.splice(l.indexOf(t) + (after ? 1 : 0), 0, it);
+  reshape(l);
+}
+// Move row from above row to (below it if after).
+function moveRow(from, to, after) {
+  const order = UI.lr.map((_, r) => r).filter((r) => r !== from);
+  order.splice(order.indexOf(to) + (after ? 1 : 0), 0, from);
+  reshape(order.flatMap((r) => colList().filter((x) => x.r === r)));
+}
+const addRow = () => reshape([...colList(), { r: 'new', c: -1 }]);
+// Split a row: one more column at its right end.
+function addCol(r) { const l = colList(); l.splice(rowStart(r) + UI.lr[r], 0, { r, c: -1 }); reshape(l); }
+// Removing a column or a row moves its blocks to the column before it (the first one if there is none).
+const delCol = (c) => reshape(colList().filter((x) => x.c !== c), Math.max(0, c - 1));
+const delRow = (r) => reshape(colList().filter((x) => x.r !== r), Math.max(0, rowStart(r) - 1));
 // Arrange: every block as a placeholder card in its column; Chats lists its open chats' titles, the rest show their title only.
 // With what = 'chats' it arranges the chats inside the Chats block instead: one card per open chat, in the block's own columns.
 function arrangeHTML(what) {
@@ -893,10 +965,16 @@ function arrangeHTML(what) {
   const card = (id) => {
     const b = blks[id]; if (!b) return '';
     const body = UI.coll[id] ? '<span>Collapsed</span>' : id === 'chats' ? curChats().filter((x) => inWf(A(x))).map((x) => `<span class="ell">${esc(A(x).title)}</span>`).join('') || '<span>No open chats</span>' : '<i></i><i style="width:60%"></i>';
-    return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${id}" data-act="arrgo" data-id="${id}" title="Drag to move; click to go to this block"><b>${esc(b.getAttribute('aria-label'))}</b>${body}</div>`;
+    return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${id}" data-act="arrgo" data-id="${id}" title="Drag to move; click to go to this block"><b class="ell" style="padding-right:22px">${esc(b.getAttribute('aria-label'))}</b>${body}<button class="ghost arrx" data-act="arrdel" data-id="${esc(id)}" aria-label="Remove from this view" title="Remove from this view">×</button></div>`;
   };
-  const cols = [...Array(n)].map((_, i) => `<div class="arrcol" data-acol="${i}">${n > 1 ? `<div class="arrch" draggable="true" data-acolgrip="${i}" title="Drag onto another column to move this column there"><span aria-hidden="true">⠿</span>Column ${i + 1}</div>` : ''}${UI.lay.filter((p) => Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`);
-  return `<h2>Arrange blocks</h2><p>Drag a block to another place or column, or a column by its title to another position; the page behind changes when you drop it.</p><div class="arr" style="--lc:${n}">${cols.join('')}</div><div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
+  const col = (i, j) => `<div class="arrcol" data-acol="${i}">${n > 1 ? `<div class="arrch" draggable="true" data-acolgrip="${i}" title="Drag onto another column, in this row or another, to move this column there"><span aria-hidden="true">⠿</span>Column ${j + 1}<button class="ghost arrx" data-act="arrcoldel" data-i="${i}" aria-label="Remove this column" title="Remove this column; its blocks move to the column before it">×</button></div>` : ''}${UI.lay.filter((p) => Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`;
+  const many = UI.lr.length > 1, rows = UI.lr.map((k, r) => `<div class="arrrow" data-arow="${r}"><div class="arrrh">${many ? `<span draggable="true" data-arowgrip="${r}" title="Drag onto another row to move this row there"><span aria-hidden="true">⠿</span>Row ${r + 1}</span>` : '<span></span>'}<button data-act="arrcoladd" data-i="${r}" title="Split this row: one more column at its right end">Add column</button>${many ? `<button data-act="arrrowdel" data-i="${r}" title="Its blocks move to the row above">Remove row</button>` : ''}</div><div class="arr" style="--lc:${k}">${[...Array(k)].map((_, j) => col(rowStart(r) + j, j)).join('')}</div></div>`);
+  return `<h2>Arrange blocks</h2><p>Drag a block to another place, column or row, or a column or row by its title to another position; the page behind changes when you drop it.</p><div class="arrs">${rows.join('')}</div><div class="row" style="margin-top:10px"><button data-act="arrrowadd">Add row</button></div>${addHTML()}<div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
+}
+// The blocks this view doesn't have yet; adding one puts it at the end of the first column.
+function addHTML() {
+  const l = BLKS().filter((id) => !UI.lay.some((p) => p.id === id));
+  return l.length ? `<div class="row" style="margin-top:12px;flex-wrap:wrap"><span class="muted" style="font-size:12px">Add to this view</span>${l.map((id) => `<button data-act="arradd" data-id="${id}">${esc($(`#live [data-blk="${id}"]`).getAttribute('aria-label'))}</button>`).join('')}</div>` : '';
 }
 
 /* ---------- workflows: each one holds its own agents, chats and phase views ---------- */
@@ -1013,6 +1091,14 @@ function pickImages(id) {
 }
 
 /* ---------- events ---------- */
+// A click anywhere in a chat that isn't on a control puts the cursor in its message box, so you can just start typing.
+// Not after selecting text (the selection would be lost) and not inside the header or the floating panels.
+document.addEventListener('click', (e) => {
+  const col = e.target.closest && e.target.closest('.chcol');
+  if (!col || e.target.closest('button, a, input, textarea, select, label, summary, [data-act], [contenteditable], header') || String(getSelection())) return;
+  const t = col.querySelector('textarea[data-draft]');
+  if (t && document.activeElement !== t) t.focus({ preventScroll: true });
+});
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-act]');
   if (!b) return;
@@ -1054,15 +1140,22 @@ document.addEventListener('click', (e) => {
     case 'vwin': return popVisual(id);
     case 'vclose': return closeVisual();
     case 'vblock': if (b.dataset.move) closeVisual(); return fileBlock(id);
-    case 'fbclose': delete UI.fbh[id]; store.set('lookout.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id), UI.lc);
+    case 'fbclose': delete UI.fbh[id]; store.set('lookout.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id));
     case 'arrange': return openDlg({ kind: 'arrange', what: b.dataset.what });
+    case 'arrdel': setLayout(UI.lay.filter((p) => p.id !== id)); return openDlg(UI.dlg);
+    case 'arradd': setLayout([...UI.lay, { id, col: 0 }]); collPaint(); return openDlg(UI.dlg);
+    case 'arrrowadd': addRow(); return openDlg(UI.dlg);
+    case 'arrrowdel': delRow(+b.dataset.i); return openDlg(UI.dlg);
+    case 'arrcoladd': addCol(+b.dataset.i); return openDlg(UI.dlg);
+    case 'arrcoldel': delCol(+b.dataset.i); return openDlg(UI.dlg);
+    case 'pin': if (UI.pins[id]) delete UI.pins[id]; else UI.pins[id] = true; store.set('lookout.pins', UI.pins); return render(true);
     case 'arrgo': { // a card in Arrange: close it and go to that chat (its message box focused) or block
       const chat = !!b.closest('.arrg'); closeDlg();
       if (chat) { openChat(id); return requestAnimationFrame(() => { const t = $(`[data-draft="${CSS.escape(id)}"]`); if (t) t.focus({ preventScroll: true }); }); }
       const k = $(`#live [data-blk="${CSS.escape(id)}"]`); if (k) { k.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(k); }
       return;
     }
-    case 'lc': return setLayout(UI.lay, +b.dataset.n);
+    case 'lc': return setLayout(UI.lay, [+b.dataset.n]);
     case 'seg': UI[b.dataset.k] = +b.dataset.n; store.set(`lookout.${b.dataset.k}`, UI[b.dataset.k]); return render(true);
     case 'theme': { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; return; }
   }
@@ -1090,11 +1183,11 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && UI.dlg && UI.dlg.kind === 'rename') { e.preventDefault(); return dlgOk(); }
   if (e.key === 'Enter' && e.target.dataset.dirin !== undefined) { e.preventDefault(); return $('#dlg [data-act="diradd"]').click(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fbox')) { e.preventDefault(); openChat(e.target.dataset.id); }
-  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.matches('.csplit')) { e.preventDefault(); moveSplit(+e.target.dataset.i, e.key === 'ArrowRight' ? 40 : -40, colPx()); colWidths(UI.lw[UI.lc], true); }
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.matches('.csplit')) { e.preventDefault(); const r = +e.target.dataset.r; moveSplit(r, +e.target.dataset.i, e.key === 'ArrowRight' ? 40 : -40, colPx(r)); colWidths(r, UI.lw[wKey(r)], true); }
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('.chgrip')) { e.preventDefault(); setChatH(UI.chatH + (e.key === 'ArrowDown' ? 40 : -40), true); }
 });
 document.addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('.slr')) e.preventDefault(); }); // the message box keeps focus
-document.addEventListener('change', (e) => { if (e.target.dataset.newmodel !== undefined) UI.newChat.model = e.target.value; if (e.target.id === 'lcn' && e.target.value !== '') { const n = Math.min(6, Math.max(1, Math.round(+e.target.value) || 1)); setLayout(UI.lay, n); } });
+document.addEventListener('change', (e) => { if (e.target.dataset.newmodel !== undefined) UI.newChat.model = e.target.value; if (e.target.id === 'lcn' && e.target.value !== '') { const n = Math.min(6, Math.max(1, Math.round(+e.target.value) || 1)); setLayout(UI.lay, [n]); } });
 // Drag a block by its grip; dropping over another block puts it above that block, anywhere else in a column puts it last.
 let dragBlk = null, dragChat = null, paintLater = false;
 // Put chat id just before (or after) chat at; the order is the workflow's openChats.
@@ -1223,7 +1316,7 @@ document.addEventListener('drop', (e) => {
   if (!dragArr || !e.target.closest || !e.target.closest('.arrcol')) return;
   e.preventDefault(); dragArr = null;
   const lay = [...document.querySelectorAll('.arrcol')].flatMap((c) => [...c.querySelectorAll('[data-arr]')].map((x) => ({ id: x.dataset.arr, col: +c.dataset.acol })));
-  setLayout([...lay, ...UI.lay.filter((p) => !lay.some((q) => q.id === p.id))], UI.lc);
+  setLayout([...lay, ...UI.lay.filter((p) => !lay.some((q) => q.id === p.id))]);
   openDlg(UI.dlg);
 });
 // Arrange columns: drag a column's title onto another column to move it to that position.
@@ -1245,43 +1338,67 @@ document.addEventListener('drop', (e) => {
   const col = dragCol !== null && e.target.closest && e.target.closest('.arrcol'); if (!col) return;
   e.preventDefault();
   const from = dragCol; dragCol = null;
-  if (+col.dataset.acol !== from) moveCol(from, +col.dataset.acol);
+  const r = col.getBoundingClientRect();
+  if (+col.dataset.acol !== from) moveCol(from, +col.dataset.acol, e.clientX > r.left + r.width / 2);
   openDlg(UI.dlg);
 });
 document.addEventListener('dragend', () => { if (dragCol === null) return; dragCol = null; if (UI.dlg && UI.dlg.kind === 'arrange') openDlg(UI.dlg); });
+// Arrange rows: drag a row's title onto another row to move it above that row, or below it in the row's lower half.
+let dragRow = null;
+document.addEventListener('dragstart', (e) => {
+  const g = e.target.closest && e.target.closest('[data-arowgrip]'); if (!g) return;
+  dragRow = +g.dataset.arowgrip;
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', `row ${dragRow}`); e.dataTransfer.setDragImage(g.closest('.arrrow'), 20, 20);
+  requestAnimationFrame(() => g.closest('.arrrow').classList.add('ph'));
+});
+document.addEventListener('dragover', (e) => {
+  if (dragRow === null) return;
+  const row = e.target.closest && e.target.closest('.arrrow');
+  document.querySelectorAll('.arrrow.over').forEach((x) => x !== row && x.classList.remove('over'));
+  if (!row) return;
+  e.preventDefault(); row.classList.toggle('over', +row.dataset.arow !== dragRow);
+});
+document.addEventListener('drop', (e) => {
+  const row = dragRow !== null && e.target.closest && e.target.closest('.arrrow'); if (!row) return;
+  e.preventDefault();
+  const from = dragRow, r = row.getBoundingClientRect(); dragRow = null;
+  if (+row.dataset.arow !== from) moveRow(from, +row.dataset.arow, e.clientY > r.top + r.height / 2);
+  openDlg(UI.dlg);
+});
+document.addEventListener('dragend', () => { if (dragRow === null) return; dragRow = null; if (UI.dlg && UI.dlg.kind === 'arrange') openDlg(UI.dlg); });
 document.addEventListener('dragend', () => { if (!dragArr) return; dragArr = null; if (UI.dlg && UI.dlg.kind === 'arrange') openDlg(UI.dlg); }); // dropped outside: back to the saved layout
-document.addEventListener('dblclick', (e) => { if (e.target.matches('.chgrip')) setChatH(480, true); if (e.target.matches('.csplit')) colWidths(null, true); });
+document.addEventListener('dblclick', (e) => { if (e.target.matches('.chgrip')) setChatH(480, true); if (e.target.matches('.csplit')) colWidths(+e.target.dataset.r, null, true); });
 // Drag listeners sit on the document because a re-render can replace the grip mid-drag.
 document.addEventListener('pointerdown', (e) => {
   if (!e.target.matches('.chgrip') || e.button !== 0) return;
   e.preventDefault();
   const y0 = e.clientY, h0 = UI.chatH;
-  document.body.style.cursor = 'ns-resize'; e.target.classList.add('drag');
+  document.body.style.cursor = 'ns-resize'; document.body.classList.add('dragging'); e.target.classList.add('drag');
   const move = (m) => setChatH(h0 + m.clientY - y0);
-  const up = () => { document.removeEventListener('pointermove', move); document.body.style.cursor = ''; const g = $('#chats .chgrip'); if (g) g.classList.remove('drag'); setChatH(UI.chatH, true); };
+  const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); document.body.style.cursor = ''; document.body.classList.remove('dragging'); const g = $('#chats .chgrip'); if (g) g.classList.remove('drag'); setChatH(UI.chatH, true); };
   document.addEventListener('pointermove', move);
-  document.addEventListener('pointerup', up, { once: true });
+  document.addEventListener('pointerup', up, { once: true }); document.addEventListener('pointercancel', up, { once: true });
 });
 document.addEventListener('pointerdown', (e) => {
   if (!e.target.matches('.csplit') || e.button !== 0) return;
   e.preventDefault();
-  const g = e.target, i = +g.dataset.i, x0 = e.clientX, px = colPx();
-  document.body.style.cursor = 'ew-resize'; g.classList.add('drag');
-  const move = (m) => moveSplit(i, m.clientX - x0, px);
-  const up = () => { document.removeEventListener('pointermove', move); document.body.style.cursor = ''; g.classList.remove('drag'); colWidths(UI.lw[UI.lc], true); };
+  const g = e.target, r = +g.dataset.r, i = +g.dataset.i, x0 = e.clientX, px = colPx(r);
+  document.body.style.cursor = 'ew-resize'; document.body.classList.add('dragging'); g.classList.add('drag');
+  const move = (m) => moveSplit(r, i, m.clientX - x0, px);
+  const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); document.body.style.cursor = ''; document.body.classList.remove('dragging'); g.classList.remove('drag'); colWidths(r, UI.lw[wKey(r)], true); };
   document.addEventListener('pointermove', move);
-  document.addEventListener('pointerup', up, { once: true });
+  document.addEventListener('pointerup', up, { once: true }); document.addEventListener('pointercancel', up, { once: true });
 });
 document.addEventListener('pointerdown', (e) => {
   const hd = e.target.closest('#vf > header');
   if (!hd || e.target.closest('button') || e.button !== 0) return;
   e.preventDefault();
   const p = $('#vf'), x0 = e.clientX - p.offsetLeft, y0 = e.clientY - p.offsetTop;
-  p.classList.add('drag');
+  p.classList.add('drag'); document.body.classList.add('dragging');
   const move = (m) => { p.style.left = `${Math.max(8, Math.min(m.clientX - x0, innerWidth - p.offsetWidth - 8))}px`; p.style.top = `${Math.max(8, Math.min(m.clientY - y0, innerHeight - p.offsetHeight - 8))}px`; };
-  const up = () => { document.removeEventListener('pointermove', move); p.classList.remove('drag'); VF.x = p.offsetLeft; VF.y = p.offsetTop; store.set('lookout.vf', VF); };
+  const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); p.classList.remove('drag'); document.body.classList.remove('dragging'); VF.x = p.offsetLeft; VF.y = p.offsetTop; store.set('lookout.vf', VF); };
   document.addEventListener('pointermove', move);
-  document.addEventListener('pointerup', up, { once: true });
+  document.addEventListener('pointerup', up, { once: true }); document.addEventListener('pointercancel', up, { once: true });
 });
 setChatH(UI.chatH);
 layoutPaint(); collPaint();
@@ -1300,12 +1417,7 @@ function apply(p) {
   // Fall back to the first workflow when the remembered one is gone (deleted, or another store).
   if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('lookout.wf', UI.wf); }
   if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
-  // Saved file blocks get their sections back; ones whose file is gone leave the layout.
-  if (p.t === 'snapshot') {
-    const lay = UI.lay.filter((b) => !b.id.startsWith('f:') || $(`#live [data-blk="${CSS.escape(b.id)}"]`) || fileOf(b.id.slice(2)));
-    for (const b of lay) if (b.id.startsWith('f:') && !$(`#live [data-blk="${CSS.escape(b.id)}"]`)) fileSection(b.id, b.id.slice(2), fileOf(b.id.slice(2)));
-    setLayout(lay, UI.lc); collPaint();
-  }
+  if (p.t === 'snapshot') { fileSections(); layoutPaint(); collPaint(); }
 }
 if (typeof EventSource !== 'undefined') {
   const es = new EventSource('/events');
