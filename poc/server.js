@@ -54,6 +54,11 @@ const links = [];    // { from, to, n } agent-to-agent messages sent with send_t
 // A workflow contains its agents, their chats and the phase views; agents only see and message agents in their own workflow.
 const workflows = {}; // id -> { id, name, dirs, created, phase, openChats, hue }; dirs go to every agent it starts as --add-dir; hue colors its top bar
 const waiting = {};   // id -> [{ text, item, i }] messages for an agent that is not running, written when it resumes
+// Slash commands the CLI accepts ({ name, description, argumentHint }), for the composer's autocomplete. Every process is
+// asked with an `initialize` control request; the latest answer is kept in commands.json so it is there after a restart.
+const CMD_FILE = path.join(HOME, 'commands.json');
+let commands = [];
+try { commands = JSON.parse(fs.readFileSync(CMD_FILE, 'utf8')); } catch {}
 let wfSeq = 0;
 let closing = false;   // shutting down: nothing new is spawned
 // Folders typed by the user: one per line or as an array; ~ expands; each must be an existing directory.
@@ -109,7 +114,7 @@ function newAgent(fields) {
   save(a.wf);
   return a;
 }
-const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
+const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, docs, commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
 
 // ---------- store ----------
 // Written on every metadata change, debounced, atomically (tmp file + rename). Chats are not stored: they come back from the logs.
@@ -149,12 +154,37 @@ function mcpConfig(name) {
   return JSON.stringify({ mcpServers: { lookout: { type: 'stdio', command: process.execPath, args: [RELAY], env: { LOOKOUT_AGENT: name, LOOKOUT_PORT: String(PORT) } } } });
 }
 
-// fork: a parent session id to branch from. resume: continue this agent's own session after it stopped.
-function spawnAgent(a, { fork, resume } = {}) {
-  // Force the subscription login: never let an API key or token reach the child.
+// Force the subscription login: never let an API key or token reach a child.
+function childEnv() {
   const env = { ...process.env };
   delete env.ANTHROPIC_API_KEY;
   delete env.ANTHROPIC_AUTH_TOKEN;
+  return env;
+}
+function setCommands(cmds) {
+  const next = cmds.filter((c) => !c.name.startsWith('_')).map(({ name, description, argumentHint }) => ({ name, description, argumentHint }));
+  if (JSON.stringify(next) !== JSON.stringify(commands)) { commands = next; writeAtomic(CMD_FILE, commands); emit({ t: 'commands', commands }); }
+}
+// On start every agent is stopped, so a short-lived process (no message, no model call) answers `initialize` for the list.
+function fetchCommands() {
+  const child = spawn(CLAUDE, [...BASE_ARGS, '--model', DEFAULT_MODEL], { cwd: REPO, env: childEnv(), stdio: ['pipe', 'pipe', 'ignore'] });
+  const done = setTimeout(() => child.kill(), 60000);
+  child.on('error', (e) => console.error('Could not list slash commands:', e.message));
+  child.on('close', () => clearTimeout(done));
+  child.stdin.on('error', () => {});
+  readline.createInterface({ input: child.stdout }).on('line', (line) => {
+    let ev; try { ev = JSON.parse(line); } catch { return; }
+    const r = ev.type === 'control_response' && ev.response && ev.response.response;
+    if (!r) return;
+    if (r.commands) setCommands(r.commands);
+    child.kill();
+  });
+  child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request: { subtype: 'initialize' } }) + '\n');
+}
+
+// fork: a parent session id to branch from. resume: continue this agent's own session after it stopped.
+function spawnAgent(a, { fork, resume } = {}) {
+  const env = childEnv();
 
   // Folders the workflow has right now; an agent keeps the ones it started with, also when resumed.
   if (!resume) a.dirs = (workflows[a.wf] && workflows[a.wf].dirs) || [];
@@ -182,6 +212,8 @@ function spawnAgent(a, { fork, resume } = {}) {
     if (!a.gone) pocLine(a, p, { type: 'poc', subtype: 'stderr', line, at: Date.now() });
   });
   child.stdin.on('error', () => {}); // EPIPE after exit is reported by 'close'
+  // Ask for the slash commands with their descriptions (init only lists names); the answer is a control_response.
+  child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request: { subtype: 'initialize' } }) + '\n');
   // 'close' (not 'exit') so every stdout line is logged before the exit line.
   child.on('close', (code, signal) => {
     delete procs[a.id];
@@ -329,6 +361,8 @@ function toolLabel(name, input = {}) {
 }
 
 function onEvent(a, p, ev) {
+  const cmds = ev.type === 'control_response' && ev.response && ev.response.response && ev.response.response.commands;
+  if (cmds) { if (!replaying) setCommands(cmds); return; }
   if (ev.type === 'system') {
     if (ev.subtype === 'init') {
       // Emitted again every turn; a fork learns its new session id here.
@@ -340,7 +374,7 @@ function onEvent(a, p, ev) {
       const s = builtinFor(a, p, ev.tool_use_id, a.id, { description: ev.description, subagent_type: ev.subagent_type, prompt: ev.prompt });
       s.background = !!ev.is_backgrounded; s.depth = ev.spawn_depth; touch(s);
     } else if (ev.subtype === 'task_progress' && p.subs[ev.tool_use_id]) {
-      const s = agents[p.subs[ev.tool_use_id]]; s.activity = ev.description; touch(s);
+      const s = agents[p.subs[ev.tool_use_id]]; s.activity = ev.description; if (ev.usage) s.usage = ev.usage; touch(s);
     } else if (ev.subtype === 'task_notification' && p.subs[ev.tool_use_id]) {
       const s = agents[p.subs[ev.tool_use_id]];
       s.status = ev.status === 'completed' ? 'done' : 'error';
@@ -493,12 +527,12 @@ function pickFolders() {
   });
 }
 
-// ---------- visuals ----------
+// ---------- visuals and docs ----------
 // A visual is a page an agent wrote for the brainstorming visual companion: <root>/.superpowers/brainstorm/<session>/content/*.html,
 // where root is the repo or one of a workflow's extra folders. The companion's idle screens (waiting, ready) are skipped.
 // Agents write them at any time, so the folders are polled and the page gets the list when it changes.
-let visuals = [];
-const vcache = {}; // file -> { t, title }, so a page is only read again when it changes
+let visuals = [], docs = [];
+const tcache = {};
 function visualTitle(file, name) {
   const h = (fs.readFileSync(file, 'utf8').match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i) || [])[1];
   const t = h && h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
@@ -510,29 +544,45 @@ function writers() {
   for (const a of Object.values(agents)) for (const it of a.items || []) if (it && it.k === 'tool' && (it.name === 'Write' || it.name === 'Edit')) w[it.text.slice(it.name.length + 1)] = a.id;
   return w;
 }
-function scanVisuals() {
-  const roots = [...new Set([REPO, ...Object.values(workflows).flatMap((w) => w.dirs || [])])];
-  const out = [], by = writers();
+// Where files are looked for and shown relative to: the repo and every workflow's folders.
+const roots = () => [...new Set([REPO, ...Object.values(workflows).flatMap((w) => w.dirs || [])])];
+const fileId = (file) => crypto.createHash('md5').update(file).digest('hex').slice(0, 16);
+// The title of a page or doc, read again only when the file changes (tcache: file -> { t, title }).
+const titled = (file, t, f) => { const c = tcache[file]; if (!c || c.t !== t) tcache[file] = { t, title: f() }; return tcache[file].title; };
+function scanVisuals(by) {
+  const out = [];
   const ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
-  for (const root of roots) {
+  for (const root of roots()) {
     const base = path.join(root, '.superpowers', 'brainstorm');
     for (const s of ls(base)) for (const f of ls(path.join(base, s, 'content'))) {
       if (!f.endsWith('.html') || /^(waiting|ready)\.html$/.test(f)) continue;
       const file = path.join(base, s, 'content', f);
       try {
-        const t = fs.statSync(file).mtimeMs, c = vcache[file];
-        if (!c || c.t !== t) vcache[file] = { t, title: visualTitle(file, f) };
-        out.push({ id: crypto.createHash('md5').update(file).digest('hex').slice(0, 16), root, repo: root === REPO, file, path: path.relative(root, file), t, title: vcache[file].title, agent: by[rel(file)] || null });
+        const t = fs.statSync(file).mtimeMs;
+        out.push({ id: fileId(file), root, repo: root === REPO, file, path: path.relative(root, file), t, title: titled(file, t, () => visualTitle(file, f)), agent: by[rel(file)] || null });
       } catch {}
     }
   }
   return out.sort((a, b) => b.t - a.t);
 }
-function pollVisuals() {
-  const v = scanVisuals();
-  if (JSON.stringify(v) === JSON.stringify(visuals)) return;
-  visuals = v;
-  emit({ t: 'visuals', visuals });
+// A doc is a Markdown file an agent created or changed with Write or Edit, so the list comes from the chats, not a folder scan.
+// Deleted ones drop out; the root is the deepest of roots() that holds it, else its own folder.
+function scanDocs(by) {
+  const out = [], rs = roots().sort((a, b) => b.length - a.length);
+  for (const [p, agent] of Object.entries(by)) {
+    if (!p.endsWith('.md')) continue;
+    const file = path.resolve(REPO, p), root = rs.find((r) => file.startsWith(r + path.sep)) || path.dirname(file);
+    try {
+      const t = fs.statSync(file).mtimeMs, name = path.basename(file);
+      out.push({ id: fileId(file), root, repo: root === REPO, file, path: path.relative(root, file), t, title: titled(file, t, () => ((fs.readFileSync(file, 'utf8').match(/^# +(.+?)[ #]*$/m) || [])[1] || name).trim()), agent });
+    } catch {}
+  }
+  return out.sort((a, b) => b.t - a.t);
+}
+function pollFiles() {
+  const by = writers(), v = scanVisuals(by), d = scanDocs(by);
+  if (JSON.stringify(v) !== JSON.stringify(visuals)) emit({ t: 'visuals', visuals: (visuals = v) });
+  if (JSON.stringify(d) !== JSON.stringify(docs)) emit({ t: 'docs', docs: (docs = d) });
 }
 // Content fragments are wrapped in the companion's own frame (its theme and classes), as its server does; full documents are served as they are.
 function frameTemplate() {
@@ -545,6 +595,70 @@ function visualPage(v) {
   const raw = fs.readFileSync(v.file, 'utf8'), head = raw.trimStart().slice(0, 9).toLowerCase();
   return head.startsWith('<!doctype') || head.startsWith('<html') ? raw : frameTemplate().replace('<!-- CONTENT -->', () => raw);
 }
+
+// Docs are rendered here by a small Markdown subset (headings, paragraphs, lists, tables, code, links, bold/italic, quotes),
+// so the server keeps zero dependencies. Every bit of the source is escaped first: raw HTML in a doc shows as text.
+const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function mdInline(s) {
+  const keep = [], put = (h) => `\0${keep.push(h) - 1}\0`, back = (h) => h.replace(/\0(\d+)\0/g, (_, k) => back(keep[k])); // finished HTML is set aside so later passes leave it alone
+  const em = (h) => h.replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '<strong>$2</strong>').replace(/(^|[^\w*])([*_])(?=\S)([\s\S]*?\S)\2(?![\w*])/g, '$1<em>$3</em>');
+  const h = escH(s.replace(/\0/g, '').replace(/(`+)([\s\S]+?)\1/g, (_, q, c) => put(`<code>${escH(c.trim())}</code>`)))
+    .replace(/\[([^\]]+)\]\(([^)\s]+)(?:\s+&quot;[^)]*&quot;)?\)/g, (m, t, u) => /^[a-z][\w+.-]*:/i.test(u) && !/^(https?|mailto):/i.test(u) ? t : put(`<a href="${u}">${em(t)}</a>`));
+  return back(em(h).replace(/ {2,}\n/g, '<br>\n'));
+}
+const LI = /^( *)([-*+]|\d+[.)]) +(.*)$/, FENCE = /^ *(`{3,}|~{3,})/, HR = /^ *([-*_])( *\1){2,} *$/, TSEP = /^ *\|?( *:?-+:? *\|)+( *:?-+:? *)?\|? *$/;
+const cells = (l) => l.trim().replace(/^\|/, '').replace(/(^|[^\\])\|$/, '$1').split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, '|'));
+const isBlock = (l) => /^ *#{1,6} /.test(l) || FENCE.test(l) || HR.test(l) || /^ *>/.test(l) || LI.test(l);
+function mdHTML(src) {
+  const L = src.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n'), out = [];
+  for (let i = 0; i < L.length;) {
+    const l = L[i]; let m;
+    if (!l.trim()) i++;
+    else if ((m = l.match(FENCE))) {
+      const b = []; for (i++; i < L.length && !L[i].trim().startsWith(m[1]); i++) b.push(L[i]);
+      i++; out.push(`<pre><code>${escH(b.join('\n'))}</code></pre>`);
+    } else if ((m = l.match(/^ *(#{1,6}) +(.*?)(?: +#+)? *$/))) { out.push(`<h${m[1].length}>${mdInline(m[2])}</h${m[1].length}>`); i++; }
+    else if (HR.test(l)) { out.push('<hr>'); i++; }
+    else if (/^ *>/.test(l)) {
+      const b = []; for (; i < L.length && L[i].trim() && /^ *>/.test(L[i]); i++) b.push(L[i].replace(/^ *> ?/, ''));
+      out.push(`<blockquote>${mdHTML(b.join('\n'))}</blockquote>`);
+    } else if ((m = l.match(LI))) {
+      // An item is its marker line plus the lines indented under it (dedented, and rendered as blocks when there is more than one).
+      const ind = m[1].length, ol = /\d/.test(m[2]), items = [];
+      for (; i < L.length; i++) {
+        const x = L[i], n = x.match(LI), next = L[i + 1] || '', same = (y) => y && y[1].length === ind && /\d/.test(y[2]) === ol;
+        if (same(n)) items.push({ w: ind + n[2].length + 1, b: [n[3]] });
+        else if (x.trim() && /^ */.exec(x)[0].length > ind) items[items.length - 1].b.push(x.replace(new RegExp(`^ {0,${items[items.length - 1].w}}`), ''));
+        else if (!x.trim() && next.trim() && /^ */.exec(next)[0].length >= ind && (/^ */.exec(next)[0].length > ind || same(next.match(LI)))) items[items.length - 1].b.push('');
+        else break;
+      }
+      const t = ol ? 'ol' : 'ul', start = ol && parseInt(m[2], 10) !== 1 ? ` start="${parseInt(m[2], 10)}"` : '';
+      out.push(`<${t}${start}>${items.map((it) => `<li>${it.b.length === 1 ? mdInline(it.b[0]) : mdHTML(it.b.join('\n'))}</li>`).join('')}</${t}>`);
+    } else if (l.includes('|') && TSEP.test(L[i + 1] || '')) {
+      const al = cells(L[i + 1]).map((c) => (c.endsWith(':') ? (c.startsWith(':') ? 'center' : 'right') : '')), td = (tag, c, k) => `<${tag}${al[k] ? ` style="text-align:${al[k]}"` : ''}>${mdInline(c)}</${tag}>`;
+      const head = cells(l).map((c, k) => td('th', c, k)).join(''), rows = [];
+      for (i += 2; i < L.length && L[i].trim() && L[i].includes('|'); i++) rows.push(`<tr>${cells(L[i]).map((c, k) => td('td', c, k)).join('')}</tr>`);
+      out.push(`<table><thead><tr>${head}</tr></thead><tbody>${rows.join('')}</tbody></table>`);
+    } else {
+      const b = []; for (; i < L.length && L[i].trim() && !(b.length && isBlock(L[i])); i++) b.push(L[i].replace(/^ +/, ''));
+      out.push(`<p>${mdInline(b.join('\n'))}</p>`);
+    }
+  }
+  return out.join('\n');
+}
+// A full page with its own light and dark palette; the CSP allows no script at all.
+const DOC_CSS = `:root{color-scheme:light dark;--bg:#FFFFFF;--surface-2:#F4F6F7;--line:#D3DADE;--fg:#16212A;--muted:#55636E;--accent:#0B6A88}
+@media (prefers-color-scheme: dark){:root{--bg:#151D23;--surface-2:#1C252C;--line:#2A3740;--fg:#E2E9ED;--muted:#98A8B3;--accent:#4DB2D3}}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 "IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 28px 48px}
+h1,h2,h3,h4,h5,h6{line-height:1.25;margin:1.6em 0 .5em}h1{font-size:1.8em;margin-top:0}h2{font-size:1.35em;padding-bottom:.25em;border-bottom:1px solid var(--line)}h3{font-size:1.1em}h4,h5,h6{font-size:1em}
+p,ul,ol,pre,table,blockquote{margin:0 0 1em}ul,ol{padding-left:1.6em}li > p{margin:0 0 .4em}li > ul,li > ol{margin:.2em 0}
+a{color:var(--accent)}hr{border:0;border-top:1px solid var(--line);margin:1.6em 0}
+code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:.05em .3em}
+pre{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto}pre code{background:none;border:0;padding:0;font-size:.85em}
+blockquote{margin-left:0;padding:0 1em;border-left:3px solid var(--line);color:var(--muted)}
+table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--surface-2)}`;
+const docPage = (d) => `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(d.title)}</title><style>${DOC_CSS}</style></head><body><main>${mdHTML(fs.readFileSync(d.file, 'utf8'))}</main></body></html>`;
 
 // ---------- http ----------
 function body(req) {
@@ -560,9 +674,10 @@ const owned = () => Object.values(agents).filter((a) => a.kind !== 'builtin');
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const mi = url.pathname.match(/^\/images\/([0-9a-f]{32}\.(?:png|jpg|gif|webp))$/);
-  const m = url.pathname.match(/^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt)$/);
+  const m = url.pathname.match(/^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename)$/);
   const mw = url.pathname.match(/^\/api\/workflows\/([^/]+)$/);
   const mv = url.pathname.match(/^\/visuals\/([0-9a-f]{16})$/);
+  const md = url.pathname.match(/^\/docs\/([0-9a-f]{16})$/);
   try {
     if (req.method === 'GET' && url.pathname === '/') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
@@ -579,6 +694,12 @@ const server = http.createServer(async (req, res) => {
       if (!v || !fs.existsSync(v.file)) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
       return res.end(visualPage(v));
+    }
+    if (req.method === 'GET' && md) {
+      const d = docs.find((x) => x.id === md[1]);
+      if (!d || !fs.existsSync(d.file)) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src * data:" });
+      return res.end(docPage(d));
     }
     if (req.method === 'GET' && url.pathname === '/events') {
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
@@ -627,6 +748,12 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       if (m[2] === 'stop') { stopAgent(a); return json(res, 200, { ok: true }); }
       if (m[2] === 'interrupt') { interruptAgent(a); return json(res, 200, { ok: true }); }
+      if (m[2] === 'rename') {
+        const title = String(b.title || '').trim();
+        if (!title) return json(res, 400, { error: 'Write a name first' });
+        a.title = clip(title, 80); touch(a); save(a.wf);
+        return json(res, 200, { ok: true });
+      }
       if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; message it through its parent` });
       if (m[2] === 'send') {
         const text = String(b.text || '').trim(), imgs = saveImages(b.images);
@@ -700,8 +827,9 @@ fs.mkdirSync(LOG_DIR, { recursive: true });
 fs.mkdirSync(IMG_DIR, { recursive: true });
 restore();
 if (!Object.keys(workflows).length) newWorkflow('First workflow');
-visuals = scanVisuals();
-setInterval(pollVisuals, 2000).unref();
+pollFiles();
+fetchCommands();
+setInterval(pollFiles, 2000).unref();
 server.listen(PORT, '127.0.0.1', () => console.log(`Lookout POC on http://localhost:${PORT} (cwd for claude: ${REPO}, store: ${HOME})`));
 setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000).unref();
 

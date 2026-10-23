@@ -146,6 +146,7 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 .chcol > header h2{flex:1 1 auto;font-size:12.5px;font-weight:500}
 .chcol > header .muted{font-size:11.5px!important;flex:0 2 auto;min-width:40px}
 .chcol > header button.ghost{padding:0 5px;line-height:18px;border-radius:4px}
+.chcol > header .ctitle{all:unset;cursor:text;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:4px} .chcol > header .ctitle:hover{background:var(--surface-2)} .chcol > header .ctitle:focus-visible{outline:2px solid var(--accent)}
 .chgrip{height:10px;margin:0;cursor:ns-resize;display:flex;align-items:center;justify-content:center;border-radius:6px;touch-action:none}
 .chgrip::before{content:"";width:44px;height:4px;border-radius:2px;background:var(--line-2)}
 .chgrip:hover::before,.chgrip:focus-visible::before,.chgrip.drag::before{background:var(--accent)}
@@ -203,6 +204,10 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 .fpr .pr{color:var(--muted)}
 .fcomp:focus-within .fpr{border-color:var(--muted)} .fcomp:focus-within .pr{color:var(--fg)}
 .fcomp textarea{border:0;border-radius:0;padding:0;resize:none;background:transparent;font:inherit;line-height:inherit;outline:none;field-sizing:content;min-height:var(--tlh);max-height:calc(var(--tlh) * 8)}
+.slm{max-height:calc(var(--tlh) * 12);overflow-y:auto;padding:0 8px}
+.slr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:2ch;cursor:pointer}
+.slr .sln{overflow-wrap:anywhere} .slr .sld{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.slr:hover .sln{text-decoration:underline} .slr.on .sln,.slr.on .sld{color:var(--accent)}
 .fcomp.drop .fpr{border-color:var(--accent);background:var(--accent-bg)}
 .fcomp > .row{gap:1ch;color:var(--faint);padding:calc(var(--tlh) / 2) 8px 0 calc(8px + 2ch)} .fcomp > .thumbs{padding:0 8px 4px} .fcomp > .row .faint{font-size:inherit!important}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap}
@@ -212,6 +217,8 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 .thumb .tx:hover{opacity:1}
 .attb{display:inline-flex;gap:1ch;align-items:center;padding:0;border-radius:0;font-size:inherit;white-space:nowrap;flex:none;color:var(--faint)}
 .cname{font-size:12px;min-width:0}
+.fsubs{flex:none;border-top:1px solid var(--line);padding:4px 8px;font-family:var(--term);font-size:12px;line-height:var(--tlh);display:flex;flex-direction:column}
+.fsub{display:flex;align-items:baseline;gap:1ch;min-width:0;border:0;background:transparent;padding:0;text-align:left;font:inherit;color:var(--fg)} .fsub:hover b{color:var(--accent)} .fsub b{font-weight:500}
 .cuse{padding:2px 8px;border-bottom:1px solid var(--line);font-size:12px;line-height:var(--tlh);color:var(--muted);font-family:var(--term);overflow-wrap:anywhere;flex:none}
 
 /* discussion flow: one lane per agent you started, its sub-agents hang off it in a nested rail */
@@ -271,7 +278,7 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 .nb{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;border-radius:4px;font-size:10.5px;font-weight:700;background:var(--fg);color:var(--bg);padding:0 4px;flex:none;font-family:var(--sans)}
 .nb.c{background:var(--sub);color:var(--surface)}
 
-/* docs, visual, decisions and outcomes blocks; only visuals are real, the rest are mocks */
+/* docs, visual, decisions and outcomes blocks; docs and visuals are real, the rest are mocks */
 .cnt{font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .slist{display:flex;flex-direction:column;gap:6px}
 .vrow{border:1px solid var(--line);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;min-width:0}
@@ -280,7 +287,7 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 .sgrp .lbl{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px}
 .dcard{border:1px solid var(--line);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;background:var(--surface-2)}
 .ref{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent)}
-/* a visual opens in a floating panel over the layout: drag by the title bar, resize from the corner */
+/* a visual or a doc opens in a floating panel over the layout: drag by the title bar, resize from the corner */
 .vfloat{position:fixed;z-index:15;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;resize:both;min-width:260px;min-height:180px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
 .vfloat[hidden]{display:none}
 .vfloat > header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}
@@ -353,10 +360,10 @@ const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // Server state (snapshot + patches over SSE) and page-only UI state.
-let S = { agents: {}, links: [], workflows: [], visuals: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
+let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
-const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, use: {}, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false) };
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false) };
 // Layouts saved before these blocks existed: the old combined block splits into the four, missing ones go to the last column (5 is clamped).
 UI.lay = UI.lay.flatMap((p) => p.id === 'side' ? ['docs', 'vis', 'dec', 'out'].map((id) => ({ id, col: p.col })) : [p]);
 for (const id of ['docs', 'vis', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
@@ -454,14 +461,14 @@ function archToggleHTML(n, on, act) {
 function topBox(a) {
   const n = kidsOf(a.id).length;
   return `<article class="fbox${archCls(a)}${curChats().includes(a.id) ? ' sel' : ''}" data-box="${a.id}" data-act="open" data-id="${a.id}" tabindex="0" aria-label="${esc(a.id)}: ${esc(a.title)}. Open in chat">
-    <div class="fhead"><span class="fav">${I('terminal')}</span><span style="flex:1;min-width:0"><b class="ell">${esc(a.title)}</b><small class="ell">${esc(a.id)} · ${esc(a.model)} · ${kindLabel(a)}</small></span>${fst(a)}</div>
+    <div class="fhead"><span class="fav">${I('terminal')}</span><span style="flex:1;min-width:0"><b class="ell" title="${esc(a.title)}">${esc(a.title)}</b><small class="ell">${esc(a.id)} · ${esc(a.model)} · ${kindLabel(a)}</small></span>${fst(a)}</div>
     <div class="fsum">${esc(a.activity)}</div>${hitHTML(a)}${chips(a)}
     <div class="ffoot">${I('branch')}${n} sub-agent${n === 1 ? '' : 's'}<span class="sp"></span>${boxActs(a)}${archBtn(a)}</div></article>`;
 }
 function miniBox(a) {
   const b = a.kind === 'builtin', acts = boxActs(a) + archBtn(a);
   return `<article class="fbox fmini${b ? ' builtin' : ''}${archCls(a)}${curChats().includes(a.id) ? ' sel' : ''}" data-box="${a.id}" data-act="open" data-id="${a.id}" tabindex="0" aria-label="${esc(nameOf(a))}: ${esc(a.title)}. Open in chat">
-    <div class="fhead"><span class="fav">${I(b ? 'bot' : 'branch')}</span><span style="flex:1;min-width:0"><b class="ell">${esc(a.title)}</b><small class="ell">${b ? esc(a.subtype || 'Sub-agent') + ' · started by ' + esc(a.parent) : esc(a.id) + ' · forked from ' + esc(a.parent) + ' · ' + esc(a.model)} · ${esc(a.activity)}</small></span>${fst(a)}</div>
+    <div class="fhead"><span class="fav">${I(b ? 'bot' : 'branch')}</span><span style="flex:1;min-width:0"><b class="ell" title="${esc(a.title)}">${esc(a.title)}</b><small class="ell">${b ? esc(a.subtype || 'Sub-agent') + ' · started by ' + esc(a.parent) : esc(a.id) + ' · forked from ' + esc(a.parent) + ' · ' + esc(a.model)} · ${esc(a.activity)}</small></span>${fst(a)}</div>
     ${hitHTML(a)}${chips(a)}${acts ? `<div class="ffoot"><span class="sp"></span>${acts}</div>` : ''}</article>`;
 }
 /* search: a chat matches when every word is somewhere in its title, task or messages (not tool calls); boxes on the way to a match stay */
@@ -535,15 +542,48 @@ function thumbsHTML(id) {
   return atts.length ? `<div class="thumbs">${atts.map((x, n) => `<span class="thumb"><img src="${x.url}" alt="Image to send"><button class="tx" data-act="attx" data-id="${id}" data-n="${n}" aria-label="Remove this image" title="Remove">×</button></span>`).join('')}</div>` : '';
 }
 const attachBtn = (id) => `<button class="ghost attb" data-act="attach" data-id="${id}" title="Attach images; you can also paste or drop them here">${I('image')}Attach image</button>`;
+// Slash command menu, as in Claude Code: shown while the message is a lone "/word". Commands come from the CLI
+// (S.commands); name prefix first, then name substring, then the description, then the name's letters in order.
+function slashList(id) {
+  const m = (UI.drafts[id] || '').match(/^\/(\S*)$/);
+  if (!m || UI.slash.off === id) return [];
+  const q = m[1].toLowerCase(), inOrder = (n) => { let i = 0; for (const ch of n) if (ch === q[i]) i++; return i === q.length; };
+  const rank = (c) => { const n = c.name.toLowerCase(); return n.split(':').some((x) => x.startsWith(q)) ? 0 : n.includes(q) ? 1 : (c.description || '').toLowerCase().includes(q) ? 2 : inOrder(n) ? 3 : -1; };
+  return S.commands.map((c) => [rank(c), c]).filter(([r]) => r >= 0).sort((x, y) => x[0] - y[0]).map(([, c]) => c);
+}
+function slashHTML(id) {
+  const l = slashList(id), sel = UI.slash.id === id ? Math.min(UI.slash.sel, l.length - 1) : 0;
+  return l.length ? `<div class="slm" role="listbox" aria-label="Commands">${l.map((c, n) => `<div class="slr${n === sel ? ' on' : ''}" role="option" aria-selected="${n === sel}" data-act="slash" data-id="${id}" data-n="${n}"><span class="sln">/${esc(c.name)}${c.argumentHint ? ` <span class="faint">${esc(c.argumentHint)}</span>` : ''}</span><span class="sld">${esc(c.description || '')}</span></div>`).join('')}</div>` : '';
+}
+// Tab or a click fills the command in; Enter also sends it when it takes no arguments.
+function pickSlash(id, n, run) {
+  const c = slashList(id)[n];
+  if (!c) return;
+  UI.slash = { id: null, sel: 0, off: null };
+  if (run && !c.argumentHint) { UI.drafts[id] = '/' + c.name; return send(id); }
+  UI.drafts[id] = `/${c.name} `;
+  render(true);
+}
 function colHTML(id) {
   const a = A(id), b = a.kind === 'builtin', f = famOf(a), kids = kidsOf(a.id).map((k) => nb(k.id, 'c')).join('');
   const hint = !running(a) ? 'Not running: Enter resumes its saved session' : a.status === 'working' ? 'Busy: your message waits for the end of its turn · Esc stops the turn' : 'Enter to send · Shift+Enter for a new line';
-  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${thumbsHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div><div class="row">${attachBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
+  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${thumbsHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}<div class="row">${attachBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
   const label = `${esc(b ? nameOf(a) + ' · read-only' : a.id + ' · ' + a.model)}${a.status === 'stopped' ? ' · Stopped' : ''}`, open = !!UI.use[a.id];
   const name = a.usage ? `<button class="ghost cname ell" data-act="use" data-id="${a.id}" aria-expanded="${open}" title="${open ? 'Hide' : 'Show'} usage">${label}</button>` : `<span class="muted ell cname">${label}</span>`;
-  return `<section class="panel chcol${f ? ` fam fam${f}` : ''}" data-col="${a.id}" aria-label="Chat: ${esc(a.title)}"><header><span class="bgrip" draggable="true" data-cgrip="${a.id}" title="Drag to move this chat" aria-hidden="true">⠿</span>${nb(a.id)}${f ? '<span class="fdot" aria-hidden="true"></span>' : ''}${I(b ? 'bot' : a.kind === 'fork' ? 'branch' : 'terminal')}<h2 class="ell" style="min-width:0">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</h2>${kids}${fst(a)}${name}${boxActs(a, 'ghost')}<button class="ghost" data-act="close" data-id="${a.id}" aria-label="Close this chat">×</button></header>${a.usage && open ? `<div class="cuse" title="${esc(a.cmd || '')}">${esc(usageText(a))}</div>` : ''}
-    <div class="fconv" data-conv="${a.id}">${convHTML(a)}</div>${foot}</section>`;
+  return `<section class="panel chcol${f ? ` fam fam${f}` : ''}" data-col="${a.id}" aria-label="Chat: ${esc(a.title)}"><header><span class="bgrip" draggable="true" data-cgrip="${a.id}" title="Drag to move this chat" aria-hidden="true">⠿</span>${nb(a.id)}${f ? '<span class="fdot" aria-hidden="true"></span>' : ''}${I(b ? 'bot' : a.kind === 'fork' ? 'branch' : 'terminal')}<h2 class="ell" style="min-width:0"><button class="ctitle" data-act="rename" data-id="${a.id}" title="${esc(a.title)}
+Click to rename">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</button></h2>${kids}${fst(a)}${name}${boxActs(a, 'ghost')}<button class="ghost" data-act="close" data-id="${a.id}" aria-label="Close this chat">×</button></header>${a.usage && open ? `<div class="cuse" title="${esc(a.cmd || '')}">${esc(usageText(a))}</div>` : ''}
+    <div class="fconv" data-conv="${a.id}">${convHTML(a)}</div>${foot}${subsHTML(a)}</section>`;
 }
+// Its running sub-agents under the composer, like Claude Code's footer: type, task, time since start and tokens so far. A click opens its chat.
+const since = (t) => { const s = Math.max(0, Math.floor((Date.now() - t) / 1000)); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`; };
+const fmtTok = (n) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+function subsHTML(a) {
+  const l = kidsOf(a.id).filter((k) => k.status === 'working');
+  if (!l.length) return '';
+  return `<div class="fsubs" role="group" aria-label="Running sub-agents"><div class="faint">↳ ${l.length} sub-agent${l.length === 1 ? '' : 's'} running</div>${l.map((k) => `<button class="fsub" data-act="open" data-id="${esc(k.id)}" title="Open ${esc(nameOf(k))}'s chat"><span aria-hidden="true">○</span><b>${esc(k.kind === 'fork' ? 'fork' : k.subtype || 'sub-agent')}</b><span class="ell" style="flex:1">${esc(k.title)}${k.activity && k.activity !== k.title ? ' · ' + esc(k.activity) : ''}</span><span class="faint" data-since="${k.created}">${since(k.created)}</span>${k.usage && k.usage.total_tokens ? `<span class="faint">· ↓ ${fmtTok(k.usage.total_tokens)} tokens</span>` : ''}</button>`).join('')}</div>`;
+}
+// Elapsed times tick without a re-render.
+setInterval(() => document.querySelectorAll('[data-since]').forEach((e) => (e.textContent = since(+e.dataset.since))), 1000);
 // "New agent" opens this empty chat first; its first message is the task that starts the agent. It lives only in the page.
 function newColHTML() {
   return `<section class="panel chcol" data-col="new" aria-label="Chat: new agent"><header>${I('terminal')}<h2 class="ell" style="min-width:0">New agent</h2><span class="muted ell" style="font-size:12px">Not started</span><span style="flex:1"></span><button class="ghost" data-act="close" data-id="new" aria-label="Close this chat without starting an agent">×</button></header>
@@ -581,23 +621,26 @@ function jump(id) {
   el.scrollIntoView({ behavior: 'smooth', block: 'center' }); flash(el);
 }
 
-/* ---------- docs, visual, decisions and outcomes: one block each; Visual lists the visual companion pages agents wrote (real), the rest are mocks ---------- */
-const MDOCS = [['Research', [['OAuth providers compared: Google, GitHub, Apple', 'Research'], ['Where other apps keep login state', 'Research']]],
-  ['Spec', [['Login with OAuth: PRD draft', 'PRD'], ['Account linking rules', 'Spec']]]];
+/* ---------- docs, visual, decisions and outcomes: one block each; Docs and Visual list files agents wrote (real), the rest are mocks ---------- */
 const MDEC = [['D1', 'Use PKCE with S256 for every provider', 'Q1 · agent-1'], ['D2', 'Keep login state in a server-side store, not a cookie', 'Q2 · agent-1'],
   ['D3', 'Keep password login next to OAuth', 'Q3 · you'], ['D4', 'Link accounts by verified email only', 'Q4 · agent-1.1']];
 const MOUT = [['O1', 'Sign in with Google and GitHub', 'D1'], ['O2', 'A stolen cookie alone cannot finish a login', 'D2'], ['O3', 'Existing password users keep their login', 'D3'], ['O4', 'One account per person across providers', 'D4']];
 const mockNote = (t) => `<div class="row" style="margin-bottom:8px"><span class="mtag">Mock</span><span class="faint" style="font-size:11px">${t}</span></div>`;
-// Only visuals this workflow's agents wrote; one with no known writer (written outside Lookout) shows nowhere.
-const wfVisuals = () => S.visuals.filter((v) => inWf(A(v.agent)));
 const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
-// Archiving a visual is cosmetic and page-only, like archiving a flow box.
-const visArchN = () => wfVisuals().filter((v) => UI.varch[v.id]).length;
-function visHTML() {
-  const all = wfVisuals(), vs = all.filter((v) => UI.showVArch || !UI.varch[v.id]);
-  if (!all.length) return '<div class="empty">When an agent explains something visually with the brainstorming visual companion, the page lands here. Each one opens in a floating panel.</div>';
-  if (!vs.length) return `<div class="empty">Every visual here is archived. <button data-act="showvarch">Show archived</button></div>`;
-  return `<div class="slist">${vs.map((v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button>${archBtnHTML('varch', v.id, !!UI.varch[v.id], 'Archive: hide this visual')}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
+// Docs (Markdown) and Visual (companion pages) are the same kind of list: block id -> [all files, show-archived key, its act, noun, empty text].
+// Only files this workflow's agents wrote; one with no known writer (written outside Lookout) shows nowhere.
+const FILES = {
+  docs: [() => S.docs, 'showDArch', 'showdarch', 'doc', 'When an agent writes or edits a Markdown doc, such as research notes, a spec or a plan, it lands here. Each one opens in a floating panel.'],
+  vis: [() => S.visuals, 'showVArch', 'showvarch', 'visual', 'When an agent explains something visually with the brainstorming visual companion, the page lands here. Each one opens in a floating panel.'],
+};
+const wfFiles = (blk) => FILES[blk][0]().filter((v) => inWf(A(v.agent)));
+// Archiving one is cosmetic and page-only, like archiving a flow box; Docs and Visual share lookout.varch (ids are unique per file).
+const filesArchN = (blk) => wfFiles(blk).filter((v) => UI.varch[v.id]).length;
+function filesHTML(blk) {
+  const [, show, act, noun, empty] = FILES[blk], all = wfFiles(blk), vs = all.filter((v) => UI[show] || !UI.varch[v.id]);
+  if (!all.length) return `<div class="empty">${empty}</div>`;
+  if (!vs.length) return `<div class="empty">Every ${noun} here is archived. <button data-act="${act}">Show archived</button></div>`;
+  return `<div class="slist">${vs.map((v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button>${archBtnHTML('varch', v.id, !!UI.varch[v.id], `Archive: hide this ${noun}`)}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
     <div class="row faint" style="font-size:11px"><span class="mono ell" style="flex:1" title="${esc(v.root + '/' + v.path)}">${esc(v.path.split('/').pop())}</span><span title="${esc(new Date(v.t).toLocaleString())}">${ago(v.t)}</span></div>${visBy(v)}</div>`).join('')}</div>`;
 }
 // The agent that wrote it, from its Write or Edit; a click opens its chat.
@@ -605,14 +648,14 @@ function visBy(v) {
   const a = A(v.agent);
   return `<div class="row faint" style="font-size:11px">by <button class="flk" data-act="open" data-id="${esc(a.id)}" title="Open ${esc(nameOf(a))}'s chat">${esc(nameOf(a))}</button><span class="ell" style="flex:1">${esc(a.title)}</span></div>`;
 }
-// [id, title, icon, count, body]; the mocks' bodies never change, Visual's is painted with the rest
+// [id, title, icon, count, body]; the mocks' bodies never change, Docs' and Visual's (count null) are painted with the rest
 const SIDE = [
-  ['docs', 'Docs', 'doc', MDOCS.reduce((n, g) => n + g[1].length, 0), () => mockNote('Docs the agents write: research, the PRD and the spec.') + MDOCS.map(([g, ds]) => `<div class="sgrp"><div class="lbl">${g}</div><ul class="mlist">${ds.map(([t, m]) => li('', t, m)).join('')}</ul></div>`).join('')],
-  ['vis', 'Visual', 'eye', null, visHTML],
+  ['docs', 'Docs', 'doc', null],
+  ['vis', 'Visual', 'eye', null],
   ['dec', 'Decisions', 'diamond', MDEC.length, () => mockNote('Each decision links to the question it answers.') + `<div class="slist">${MDEC.map(([r, t, m]) => `<div class="dcard"><div class="row"><span class="ref">${r}</span><span style="flex:1">${t}</span></div><span class="faint" style="font-size:11px">${m}</span></div>`).join('')}</div>`],
   ['out', 'Outcomes', 'out', MOUT.length, () => mockNote('These become PRD, spec and plan items.') + `<ul class="mlist">${MOUT.map(([r, t, m]) => li(`<span class="ref">${r}</span>`, t, `from ${m}`)).join('')}</ul>`],
 ];
-$('#live').insertAdjacentHTML('beforeend', SIDE.map(([id, n, ic, c, body]) => `<section class="panel" data-blk="${id}" aria-label="${n}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I(ic)}<h2>${n}</h2><span class="cnt" id="cnt-${id}">${c ?? ''}</span><span style="flex:1"></span>${id === 'vis' ? '<span id="varch"></span>' : ''}</header><div class="pb" id="b-${id}">${id === 'vis' ? '' : body()}</div></section>`).join(''));
+$('#live').insertAdjacentHTML('beforeend', SIDE.map(([id, n, ic, c, body]) => `<section class="panel" data-blk="${id}" aria-label="${n}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I(ic)}<h2>${n}</h2><span class="cnt" id="cnt-${id}">${c ?? ''}</span><span style="flex:1"></span>${c === null ? `<span id="arch-${id}"></span>` : ''}</header><div class="pb" id="b-${id}">${c === null ? '' : body()}</div></section>`).join(''));
 function collPaint() {
   document.querySelectorAll('#live [data-blk]').forEach((b) => {
     const c = !!UI.coll[b.dataset.blk], btn = b.querySelector('.bcoll');
@@ -620,9 +663,9 @@ function collPaint() {
     btn.setAttribute('aria-expanded', !c); btn.title = c ? 'Expand' : 'Collapse'; btn.setAttribute('aria-label', c ? 'Expand this block' : 'Collapse this block');
   });
 }
-// A visual opens in one floating panel over the layout; opening another swaps its page. Its place and size are kept (lookout.vf),
+// A visual or a doc opens in one floating panel over the layout; opening another swaps its page. Its place and size are kept (lookout.vf),
 // and fitted into the window when shown, without overwriting what was saved.
-document.body.insertAdjacentHTML('beforeend', `<section class="vfloat" id="vf" hidden aria-label="Visual"><header>${I('eye')}<h2 class="ell"></h2><span class="faint" style="font-size:11px" id="vft"></span><button data-act="vwin" style="display:inline-flex;align-items:center;gap:4px">${I('ext')}Open in window</button><button class="ghost" data-act="vclose" aria-label="Close this visual">×</button></header><iframe title="Visual"></iframe></section>`);
+document.body.insertAdjacentHTML('beforeend', `<section class="vfloat" id="vf" hidden aria-label="Visual"><header>${I('eye')}<h2 class="ell"></h2><span class="faint" style="font-size:11px" id="vft"></span><button data-act="vwin" style="display:inline-flex;align-items:center;gap:4px">${I('ext')}Open in window</button><button class="ghost" data-act="vclose" aria-label="Close this panel">×</button></header><iframe title="Visual"></iframe></section>`);
 const VF = store.get('lookout.vf', { x: null, y: 72, w: 760, h: 540 });
 let vfFitted = null; // the size vfFit gave it; only a different size is the user's own resize
 function vfFit() {
@@ -630,17 +673,23 @@ function vfFit() {
   vfFitted = { w, h };
   Object.assign(p.style, { width: `${w}px`, height: `${h}px`, left: `${Math.max(8, Math.min(VF.x ?? (W - w) / 2, W - w - 8))}px`, top: `${Math.max(8, Math.min(VF.y, H - h - 8))}px` });
 }
+// A visual or a doc by id, with the page that shows it.
+function fileOf(id) {
+  const v = S.visuals.find((x) => x.id === id), d = !v && S.docs.find((x) => x.id === id);
+  return v ? { ...v, url: `/visuals/${id}`, ic: 'eye' } : d ? { ...d, url: `/docs/${id}`, ic: 'doc' } : null;
+}
 function openVisual(id) {
-  const v = S.visuals.find((x) => x.id === id), p = $('#vf');
+  const v = fileOf(id), p = $('#vf');
   if (!v) return;
+  p.querySelector('header svg').outerHTML = I(v.ic);
   $('#vf h2').textContent = v.title; $('#vft').textContent = ago(v.t);
   p.querySelector('[data-act="vwin"]').dataset.id = id;
-  p.querySelector('iframe').src = `/visuals/${id}`;
+  p.querySelector('iframe').src = v.url;
   if (p.hidden) { p.hidden = false; vfFit(); }
 }
 function closeVisual() { const p = $('#vf'); p.hidden = true; p.querySelector('iframe').src = 'about:blank'; }
-// Its own window is named after the visual, so opening it again reloads that window and brings it to the front.
-function popVisual(id) { const w = window.open(`/visuals/${id}`, `lookout-visual-${id}`); if (w) w.focus(); }
+// Its own window is named after the file, so opening it again reloads that window and brings it to the front.
+function popVisual(id) { const v = fileOf(id), w = v && window.open(v.url, `lookout-visual-${id}`); if (w) w.focus(); }
 new ResizeObserver(() => { const p = $('#vf'); if (p.hidden || (p.offsetWidth === vfFitted.w && p.offsetHeight === vfFitted.h)) return; VF.w = p.offsetWidth; VF.h = p.offsetHeight; store.set('lookout.vf', VF); }).observe($('#vf'));
 addEventListener('resize', () => { if (!$('#vf').hidden) vfFit(); });
 
@@ -664,10 +713,11 @@ function paint() {
   $('#chats').innerHTML = chatsHTML();
   $('#cols').innerHTML = segHTML('cols', 'Chat columns', [[0, 'Auto', 'One column per open chat'], [1, '1', '1 column'], [2, '2', '2 columns'], [3, '3', '3 columns']]);
   $('#flow').innerHTML = flowHTML(); $('#farch').innerHTML = archToggleHTML(Object.values(S.agents).filter((a) => inWf(a) && isArch(a)).length, UI.showArch, 'showarch');
-  $('#b-vis').innerHTML = visHTML(); $('#cnt-vis').textContent = wfVisuals().length || ''; $('#varch').innerHTML = archToggleHTML(visArchN(), UI.showVArch, 'showvarch');
+  for (const [k, [, show, act]] of Object.entries(FILES)) { $(`#b-${k}`).innerHTML = filesHTML(k); $(`#cnt-${k}`).textContent = wfFiles(k).length || ''; $(`#arch-${k}`).innerHTML = archToggleHTML(filesArchN(k), UI[show], act); }
   restoreScroll();
   if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus(); t.setSelectionRange(...sel); } }
   if (grip) { const g = $('#chats .chgrip'); if (g) g.focus(); }
+  const so = $('#chats .slr.on'); if (so) so.scrollIntoView({ block: 'nearest' });
   $('#wfs').innerHTML = wfsHTML();
   const w = curWf();
   document.documentElement.style.setProperty('--wf-h', w && Number.isFinite(w.hue) ? w.hue : 195);
@@ -730,7 +780,6 @@ function moveBlock(id, col, before) {
   if (at < 0) lay.push(it); else lay.splice(at, 0, it);
   setLayout(lay, UI.lc);
 }
-
 // Arrange: every block as a placeholder card in its column; Chats lists its open chats' titles, the rest show their title only.
 function arrangeHTML() {
   const n = UI.lc, blks = Object.fromEntries([...document.querySelectorAll('#live [data-blk]')].map((b) => [b.dataset.blk, b]));
@@ -774,6 +823,8 @@ function dlgHTML(d) {
     <div class="flds"><span class="muted" style="font-size:12px">Extra folders</span><div id="dirlist">${dirsHTML(d)}</div>
       <div class="row"><button data-act="dirpick">${I('folder')}Choose folders…</button><input data-dirin class="mono" placeholder="or type a path, e.g. ~/projects/shared-lib" style="flex:1;min-width:0;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"><button data-act="diradd">Add</button></div></div>
     <p>Agents work in this repo and can also read these folders, like <span class="mono">/add-dir</span> (passed as <span class="mono">--add-dir</span>). ${ed ? 'Agents already running keep the folders they started with.' : ''}</p>${err}<div class="acts">${ed ? '<button class="danger" data-act="wfdel" style="margin-right:auto">Delete workflow</button>' : ''}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${ed ? 'Save' : 'Create workflow'}</button></div>`; }
+  if (d.kind === 'rename') { const a = A(d.id); return `<h2>Rename ${esc(a.id)}</h2><p>Changes the name shown on its chat and its box. The agent itself isn't told.</p>
+    <label>Name<input data-f="title" value="${esc(a.title)}" maxlength="80" style="background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"></label>${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Rename</button></div>`; }
   if (d.kind === 'sub') { const p = A(d.id); return `<h2>New sub-agent of ${esc(p.id)}</h2><p>Forks ${esc(p.id)}'s session into a new process, so it starts with everything ${esc(p.id)} knows. Each of its turn results goes back to ${esc(p.id)} as a message.</p>
     <label>Task<textarea rows="4" data-f="task" placeholder="What should the sub-agent do?"></textarea></label>${models(p.model)}${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Start the sub-agent</button></div>`; }
   const others = Object.values(S.agents).filter((o) => owned(o) && inWf(o) && o.id !== d.id).sort(byAge);
@@ -807,6 +858,7 @@ async function dlgOk() {
   try {
     if (d.kind === 'wf') { if (!f.name) throw new Error('Write a name first.'); const w = await post('/api/workflows', f); closeDlg(); UI.wf = w.id; store.set('lookout.wf', w.id); render(true); phasesPaint(); }
     else if (d.kind === 'wfname') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/workflows/${UI.wf}`, f); closeDlg(); }
+    else if (d.kind === 'rename') { if (!f.title) throw new Error('Write a name first.'); await post(`/api/agents/${d.id}/rename`, f); closeDlg(); }
     else if (d.kind === 'sub') { if (!f.task) throw new Error('Write a task first.'); const r = await post(`/api/agents/${d.id}/sub`, f); closeDlg(); openChat(r.id); }
     else { if (!f.text) throw new Error('Write a message first.'); await post(`/api/agents/${d.id}/connect`, f); closeDlg(); openChat(d.id); }
   } catch (e) { const el = $('#dlg .err') || $('#dlg .acts').insertAdjacentElement('beforebegin', document.createElement('div')); el.className = 'err'; el.textContent = e.message; }
@@ -864,6 +916,7 @@ document.addEventListener('click', (e) => {
     case 'showarch': UI.showArch = !UI.showArch; store.set('lookout.showArch', UI.showArch); return render(true);
     case 'varch': if (UI.varch[id]) delete UI.varch[id]; else UI.varch[id] = true; store.set('lookout.varch', UI.varch); return render(true);
     case 'showvarch': UI.showVArch = !UI.showVArch; store.set('lookout.showVArch', UI.showVArch); return render(true);
+    case 'showdarch': UI.showDArch = !UI.showDArch; store.set('lookout.showDArch', UI.showDArch); return render(true);
     case 'use': UI.use[id] = !UI.use[id]; return render(true);
     case 'close': if (id === 'new') { UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; return render(true); } setChats(curChats().filter((x) => x !== id)); return render(true);
     case 'wf': UI.wf = id; store.set('lookout.wf', id); render(true); return phasesPaint();
@@ -878,11 +931,13 @@ document.addEventListener('click', (e) => {
     case 'jump': e.stopPropagation(); return jump(id);
     case 'phase': setWf({ phase: +b.dataset.i }); render(true); return phasesPaint();
     case 'new': return openNew();
+    case 'rename': return openDlg({ kind: 'rename', id });
     case 'sub': return openDlg({ kind: 'sub', id });
     case 'connect': return openDlg({ kind: 'connect', id });
     case 'dlgx': return closeDlg();
     case 'dlgok': return dlgOk();
     case 'send': return send(id);
+    case 'slash': return pickSlash(id, +b.dataset.n);
     case 'attach': return pickImages(id);
     case 'attx': UI.atts[id].splice(+b.dataset.n, 1); return render(true);
     case 'bcoll': { const k = b.closest('[data-blk]').dataset.blk; if (UI.coll[k]) delete UI.coll[k]; else UI.coll[k] = true; store.set('lookout.coll', UI.coll); saveScroll(); collPaint(); return restoreScroll(); }
@@ -895,21 +950,33 @@ document.addEventListener('click', (e) => {
     case 'theme': { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; return; }
   }
 });
-document.addEventListener('input', (e) => { if (e.target.id === 'fq') { UI.q = e.target.value; return render(); } if (e.target.dataset.draft) UI.drafts[e.target.dataset.draft] = e.target.value; });
+document.addEventListener('input', (e) => { if (e.target.id === 'fq') { UI.q = e.target.value; return render(); } const id = e.target.dataset.draft; if (!id) return;
+  const was = UI.drafts[id] || ''; UI.drafts[id] = e.target.value;
+  if (was.startsWith('/') || e.target.value.startsWith('/')) { UI.slash = { id, sel: 0, off: null }; render(); } });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && UI.dlg) return closeDlg();
   if (e.key === 'Escape' && e.target.id === 'fq') { e.target.value = UI.q = ''; return render(); }
+  // The slash command menu takes the arrows, Tab, Enter and Esc while it is open.
+  const sl = e.target.dataset.draft && !e.isComposing && slashList(e.target.dataset.draft);
+  if (sl && sl.length) {
+    const id = e.target.dataset.draft, cur = UI.slash.id === id ? Math.min(UI.slash.sel, sl.length - 1) : 0;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); UI.slash = { id, sel: (cur + (e.key === 'ArrowDown' ? 1 : sl.length - 1)) % sl.length, off: null }; return render(true); }
+    if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); return pickSlash(id, cur, e.key === 'Enter'); }
+    if (e.key === 'Escape') { UI.slash.off = id; return render(true); }
+  }
   // As in the terminal: Enter sends a chat message, Shift+Enter starts a new line.
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.dataset.draft) { e.preventDefault(); return send(e.target.dataset.draft); }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && UI.dlg) return dlgOk();
   // Esc in a busy agent's composer stops its turn; the agent keeps its session.
   if (e.key === 'Escape' && !UI.dlg && e.target.dataset.draft && e.target.dataset.draft !== 'new') { const a = A(e.target.dataset.draft); if (a && running(a) && a.status === 'working') return post(`/api/agents/${a.id}/interrupt`, {}).catch((er) => alert(er.message)); }
   if (e.key === 'Escape' && !UI.dlg && !$('#vf').hidden && !e.target.dataset.draft && e.target.id !== 'fq') return closeVisual();
+  if (e.key === 'Enter' && UI.dlg && UI.dlg.kind === 'rename') { e.preventDefault(); return dlgOk(); }
   if (e.key === 'Enter' && e.target.dataset.dirin !== undefined) { e.preventDefault(); return $('#dlg [data-act="diradd"]').click(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fbox')) { e.preventDefault(); openChat(e.target.dataset.id); }
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.matches('.csplit')) { e.preventDefault(); moveSplit(+e.target.dataset.i, e.key === 'ArrowRight' ? 40 : -40, colPx()); colWidths(UI.lw[UI.lc], true); }
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('.chgrip')) { e.preventDefault(); setChatH(UI.chatH + (e.key === 'ArrowDown' ? 40 : -40), true); }
 });
+document.addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('.slr')) e.preventDefault(); }); // the message box keeps focus
 document.addEventListener('change', (e) => { if (e.target.dataset.newmodel !== undefined) UI.newChat.model = e.target.value; if (e.target.id === 'lcn' && e.target.value !== '') { const n = Math.min(6, Math.max(1, Math.round(+e.target.value) || 1)); setLayout(UI.lay, n); } });
 // Drag a block by its grip; dropping over another block puts it above that block, anywhere else in a column puts it last.
 let dragBlk = null, dragChat = null, paintLater = false;
@@ -1057,12 +1124,14 @@ layoutPaint(); collPaint();
 
 /* ---------- server state over SSE ---------- */
 function apply(p) {
-  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
+  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
   else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
   else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
   else if (p.t === 'links') S.links = p.links;
   else if (p.t === 'workflows') S.workflows = p.workflows;
   else if (p.t === 'visuals') S.visuals = p.visuals;
+  else if (p.t === 'commands') S.commands = p.commands;
+  else if (p.t === 'docs') S.docs = p.docs;
   // Fall back to the first workflow when the remembered one is gone (deleted, or another store).
   if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('lookout.wf', UI.wf); }
   if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow

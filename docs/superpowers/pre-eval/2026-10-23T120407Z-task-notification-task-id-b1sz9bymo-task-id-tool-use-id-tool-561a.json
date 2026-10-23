@@ -1,0 +1,33 @@
+{
+  "base_commit": "6735057611a0d5f2a6660767f6b00b4a134707bd",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:ef11cd77c2622b8df3cafc6bec01dbe8724d2f86db36e91564316392a01f9a09",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-23T120407Z-task-notification-task-id-b1sz9bymo-task-id-tool-use-id-tool-561a",
+  "request_slug": "task-notification-task-id-b1sz9bymo-task-id-tool-use-id-tool",
+  "session_id": "4ec18363-aaf8-4c08-83a2-0bef072b6a6e",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-23T12:04:07Z"
+}
