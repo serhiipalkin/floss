@@ -204,8 +204,10 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 .fpr .pr{color:var(--muted)}
 .fcomp:focus-within .fpr{border-color:var(--muted)} .fcomp:focus-within .pr{color:var(--fg)}
 .fcomp textarea{border:0;border-radius:0;padding:0;resize:none;background:transparent;font:inherit;line-height:inherit;outline:none;field-sizing:content;min-height:var(--tlh);max-height:calc(var(--tlh) * 8)}
-.slm{max-height:calc(var(--tlh) * 12);overflow-y:auto;padding:0 8px}
-.slr{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:2ch;cursor:pointer}
+/* as in Claude Code: rows start under the typed text, the selected one marked with ❯ in a 2ch gutter */
+.slm{max-height:calc(var(--tlh) * 12);overflow-y:auto;padding:0 8px 0 calc(8px + 2ch)}
+.slr{display:grid;grid-template-columns:2ch minmax(0,2fr) minmax(0,3fr);column-gap:0;cursor:pointer}
+.slr .slp{color:var(--accent)} .slr .sld{padding-left:2ch}
 .slr .sln{overflow-wrap:anywhere} .slr .sld{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .slr:hover .sln{text-decoration:underline} .slr.on .sln,.slr.on .sld{color:var(--accent)}
 .fcomp.drop .fpr{border-color:var(--accent);background:var(--accent-bg)}
@@ -304,6 +306,7 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 .arrc.coll{min-height:0}
 .arrc.ph{opacity:.4;border-style:dashed;border-color:var(--accent)}
 .arrc i{display:block;height:6px;border-radius:3px;background:var(--surface-2)}
+.arrg{grid-auto-rows:minmax(110px,auto)}
 
 /* dialog */
 .scrim{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-start;justify-content:center;padding:64px 16px;z-index:20}
@@ -328,7 +331,7 @@ pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surfac
 <main style="min-width:0">
 <div class="wrap" style="padding-bottom:0"><div class="row"><h2 class="ell" id="wfname" style="font-size:16px;margin:0"></h2><button class="ghost" data-act="wfrename">Edit</button><span class="row lcw" style="margin-left:auto;font-size:12px"><span class="muted">Columns</span><span class="seg" id="lcseg" role="group" aria-label="Layout columns"><button data-act="lc" data-n="1" title="1 column">1</button><button data-act="lc" data-n="2" title="2 columns">2</button><button data-act="lc" data-n="3" title="3 columns">3</button></span><input class="lcn" id="lcn" type="number" min="1" max="6" placeholder="Custom" aria-label="Custom number of layout columns, 1 to 6"><button data-act="arrange" title="See every block as a card and drag them into place">Arrange blocks</button></span><button class="pri" data-act="new" style="flex:none">New agent</button></div><div class="wdirs" id="wfdirs"></div></div>
 <div class="wrap" id="live">
-  <section class="panel" data-blk="chats" aria-label="Chats"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span><button class="ghost bcoll" data-act="bcoll" aria-expanded="true" aria-label="Collapse this block" title="Collapse"><svg class="lu" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><h2>Chats</h2><span class="muted" id="chatn" style="font-size:12px;flex:1"></span><span id="cols"></span></header><div class="pb" id="chats"></div></section>
+  <section class="panel" data-blk="chats" aria-label="Chats"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span><button class="ghost bcoll" data-act="bcoll" aria-expanded="true" aria-label="Collapse this block" title="Collapse"><svg class="lu" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><h2>Chats</h2><span class="muted" id="chatn" style="font-size:12px;flex:1"></span><button class="ghost" data-act="arrange" data-what="chats" id="charr" title="See every open chat as a card and drag them into order">Arrange</button><span id="cols"></span></header><div class="pb" id="chats"></div></section>
   <section class="panel" data-blk="flow" aria-label="Discussion flow"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span><button class="ghost bcoll" data-act="bcoll" aria-expanded="true" aria-label="Collapse this block" title="Collapse"><svg class="lu" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><h2>Discussion flow</h2><span class="muted" style="font-size:12px">Each agent you start is a lane; its sub-agents hang off it. Click a box to open its chat.</span><span style="flex:1"></span><span id="farch"></span><input class="fq" id="fq" type="search" placeholder="Search chats" aria-label="Search chats in this workflow" title="Matches titles, tasks and every message; Esc clears"></header><div class="pb" id="flow"></div></section>
 </div>
 <div class="wrap" id="mock" hidden></div>
@@ -553,7 +556,7 @@ function slashList(id) {
 }
 function slashHTML(id) {
   const l = slashList(id), sel = UI.slash.id === id ? Math.min(UI.slash.sel, l.length - 1) : 0;
-  return l.length ? `<div class="slm" role="listbox" aria-label="Commands">${l.map((c, n) => `<div class="slr${n === sel ? ' on' : ''}" role="option" aria-selected="${n === sel}" data-act="slash" data-id="${id}" data-n="${n}"><span class="sln">/${esc(c.name)}${c.argumentHint ? ` <span class="faint">${esc(c.argumentHint)}</span>` : ''}</span><span class="sld">${esc(c.description || '')}</span></div>`).join('')}</div>` : '';
+  return l.length ? `<div class="slm" role="listbox" aria-label="Commands">${l.map((c, n) => `<div class="slr${n === sel ? ' on' : ''}" role="option" aria-selected="${n === sel}" data-act="slash" data-id="${id}" data-n="${n}"><span class="slp" aria-hidden="true">${n === sel ? '❯' : ''}</span><span class="sln">/${esc(c.name)}${c.argumentHint ? ` <span class="faint">${esc(c.argumentHint)}</span>` : ''}</span><span class="sld">${esc(c.description || '')}</span></div>`).join('')}</div>` : '';
 }
 // Tab or a click fills the command in; Enter also sends it when it takes no arguments.
 function pickSlash(id, n, run) {
@@ -593,6 +596,7 @@ function newColHTML() {
 function chatsHTML() {
   const open = curChats().filter((id) => inWf(A(id))); // ids from storage may not have arrived yet
   $('#chatn').textContent = open.length ? `${open.length} open · up to 3` : '';
+  $('#charr').hidden = open.length < 2;
   if (!open.length && !UI.newChat) return '<div class="empty">Click a box in the discussion flow to open its chat here.</div>';
   shown = open;
   const cols = open.map((id) => colHTML(id));
@@ -705,6 +709,7 @@ function render(now) {
 const convScroll = {};
 function saveScroll() { document.querySelectorAll('[data-conv]').forEach((c) => { if (c.clientHeight) convScroll[c.dataset.conv] = c.scrollHeight - c.scrollTop - c.clientHeight < 30 ? 'end' : c.scrollTop; }); }
 function restoreScroll() { document.querySelectorAll('[data-conv]').forEach((c) => { const s = convScroll[c.dataset.conv]; c.scrollTop = s === undefined || s === 'end' ? c.scrollHeight : s; }); }
+function toEnd(id) { const c = document.querySelector(`[data-conv="${CSS.escape(id)}"]`); if (c) c.scrollTop = c.scrollHeight; convScroll[id] = 'end'; }
 function paint() {
   if (dragChat) return void (paintLater = true); // re-rendering would drop the chat being dragged
   // Keep focus, caret and each conversation's scroll position across the full re-render.
@@ -781,12 +786,18 @@ function moveBlock(id, col, before) {
   setLayout(lay, UI.lc);
 }
 // Arrange: every block as a placeholder card in its column; Chats lists its open chats' titles, the rest show their title only.
-function arrangeHTML() {
+// With what = 'chats' it arranges the chats inside the Chats block instead: one card per open chat, in the block's own columns.
+function arrangeHTML(what) {
+  if (what === 'chats') {
+    const open = curChats().filter((id) => inWf(A(id)));
+    const cards = open.map((id) => { const a = A(id); return `<div class="arrc" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this chat"><b class="ell">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</b><span>${esc(nameOf(a))}</span><i></i><i style="width:60%"></i></div>`; });
+    return `<h2>Arrange chats</h2><p>Drag a chat to another place; the chats behind change when you drop it.</p><div class="arr arrg" style="--lc:${UI.cols || open.length}">${cards.join('')}</div><div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
+  }
   const n = UI.lc, blks = Object.fromEntries([...document.querySelectorAll('#live [data-blk]')].map((b) => [b.dataset.blk, b]));
   const card = (id) => {
     const b = blks[id]; if (!b) return '';
     const body = UI.coll[id] ? '<span>Collapsed</span>' : id === 'chats' ? curChats().filter((x) => inWf(A(x))).map((x) => `<span class="ell">${esc(A(x).title)}</span>`).join('') || '<span>No open chats</span>' : '<i></i><i style="width:60%"></i>';
-    return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${id}"><b>${esc(b.getAttribute('aria-label'))}</b>${body}</div>`;
+    return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${id}" data-act="arrgo" data-id="${id}" title="Drag to move; click to go to this block"><b>${esc(b.getAttribute('aria-label'))}</b>${body}</div>`;
   };
   const cols = [...Array(n)].map((_, i) => `<div class="arrcol" data-acol="${i}">${UI.lay.filter((p) => Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`);
   return `<h2>Arrange blocks</h2><p>Drag a block to another place or column; the page behind changes when you drop it.</p><div class="arr" style="--lc:${n}">${cols.join('')}</div><div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
@@ -810,7 +821,7 @@ function huesHTML(w) {
     return `<label class="hue${u ? ' used' : ''}" style="--wf-h:${h}" title="${u ? `Used by ${esc(u)}` : `Hue ${h}`}"><input type="radio" name="wfhue" value="${h}"${h === cur ? ' checked' : ''} aria-label="${u ? `Hue ${h}, used by ${esc(u)}` : `Hue ${h}`}"></label>`; }).join('')}</fieldset>`;
 }
 function dlgHTML(d) {
-  if (d.kind === 'arrange') return arrangeHTML();
+  if (d.kind === 'arrange') return arrangeHTML(d.what);
   const models = (sel) => `<label>Model<select data-f="model">${S.models.map((m) => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('')}</select></label>`;
   const err = d.err ? `<div class="err">${esc(d.err)}</div>` : '';
   if (d.kind === 'wfname' && d.confirm) { const w = curWf(), n = Object.values(S.agents).filter((a) => a.wf === UI.wf && a.pid).length;
@@ -880,7 +891,8 @@ async function send(id) {
   if (id === 'new') return startNew();
   const text = (UI.drafts[id] || '').trim(), atts = UI.atts[id] || [];
   if (!text && !atts.length) return;
-  try { await post(`/api/agents/${id}/send`, { text, images: atts.map(({ type, data }) => ({ type, data })) }); delete UI.drafts[id]; delete UI.atts[id]; render(true); }
+  toEnd(id); // what you send, and the reply, show at the bottom even if you had scrolled up
+  try { await post(`/api/agents/${id}/send`, { text, images: atts.map(({ type, data }) => ({ type, data })) }); delete UI.drafts[id]; delete UI.atts[id]; render(true); toEnd(id); }
   catch (e) { alert(e.message); }
 }
 // Images to send with the next message: pasted, dropped on the composer or picked with "Attach image". Same types and size the API takes.
@@ -944,7 +956,13 @@ document.addEventListener('click', (e) => {
     case 'vopen': return openVisual(id);
     case 'vwin': return popVisual(id);
     case 'vclose': return closeVisual();
-    case 'arrange': return openDlg({ kind: 'arrange' });
+    case 'arrange': return openDlg({ kind: 'arrange', what: b.dataset.what });
+    case 'arrgo': { // a card in Arrange: close it and go to that chat (its message box focused) or block
+      const chat = !!b.closest('.arrg'); closeDlg();
+      if (chat) { openChat(id); return requestAnimationFrame(() => { const t = $(`[data-draft="${CSS.escape(id)}"]`); if (t) t.focus({ preventScroll: true }); }); }
+      const k = $(`#live [data-blk="${CSS.escape(id)}"]`); if (k) { k.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(k); }
+      return;
+    }
     case 'lc': return setLayout(UI.lay, +b.dataset.n);
     case 'seg': UI[b.dataset.k] = +b.dataset.n; store.set(`lookout.${b.dataset.k}`, UI[b.dataset.k]); return render(true);
     case 'theme': { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; return; }
@@ -1064,7 +1082,7 @@ document.addEventListener('drop', (e) => {
   moveBlock(dragBlk, +c.dataset.lcol, over && !before ? UI.lay[UI.lay.findIndex((p) => p.id === dragBlk) + 1]?.id || null : before);
 });
 document.addEventListener('dragend', () => { dragBlk = null; document.querySelectorAll('.lcol.over,.panel.dragging').forEach((x) => x.classList.remove('over', 'dragging')); });
-// Arrange cards: the dragged card's slot follows the pointer; dropping saves the cards' order as the layout.
+// Arrange cards: the dragged card's slot follows the pointer; dropping saves the cards' order as the layout (blocks) or the open chats' order (chats).
 let dragArr = null;
 document.addEventListener('dragstart', (e) => {
   const c = e.target.closest && e.target.closest('[data-arr]'); if (!c) return;
@@ -1073,10 +1091,23 @@ document.addEventListener('dragstart', (e) => {
   requestAnimationFrame(() => c.classList.add('ph'));
 });
 document.addEventListener('dragover', (e) => {
+  const g = dragArr && e.target.closest && e.target.closest('.arrg'); if (!g) return;
+  e.preventDefault();
+  const ph = g.querySelector(`[data-arr="${CSS.escape(dragArr)}"]`), c = e.target.closest('[data-arr]');
+  if (!ph || !c || c === ph) return;
+  g.insertBefore(ph, ph.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING ? c.nextSibling : c);
+});
+document.addEventListener('dragover', (e) => {
   const col = dragArr && e.target.closest && e.target.closest('.arrcol'); if (!col) return;
   e.preventDefault();
   const ph = $(`[data-arr="${dragArr}"]`), next = [...col.querySelectorAll('[data-arr]')].find((x) => x !== ph && e.clientY < x.getBoundingClientRect().top + x.offsetHeight / 2) || null;
   if (next ? ph.nextElementSibling !== next : col.lastElementChild !== ph) col.insertBefore(ph, next);
+});
+document.addEventListener('drop', (e) => {
+  if (!dragArr || !e.target.closest || !e.target.closest('.arrg')) return;
+  e.preventDefault(); dragArr = null;
+  setChats([...document.querySelectorAll('.arrg [data-arr]')].map((x) => x.dataset.arr)); render(true);
+  openDlg(UI.dlg);
 });
 document.addEventListener('drop', (e) => {
   if (!dragArr || !e.target.closest || !e.target.closest('.arrcol')) return;
