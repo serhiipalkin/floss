@@ -1,0 +1,9 @@
+{
+  "confidence": "exact",
+  "digest": "sha256:1c851283a7a3e5ad81a72c220bdcfc0795a1a296345c98b272a893e8a3f1e8b9",
+  "fan_out": 1,
+  "flags": [],
+  "resolved_paths": [
+    "README.md"
+  ]
+}

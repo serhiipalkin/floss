@@ -1,0 +1,33 @@
+{
+  "base_commit": "8fbc898dda4b78c9bb4379b3476cd60a0d8e5f06",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:d125b74d911bc7058ece51c5c233bc6825d34ef66a8dac0afbe3d334d5f3f104",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-22T085357Z-you-are-agent-8-a-sub-agent-of-agent-5-forked-from-its-conve-4772",
+  "request_slug": "you-are-agent-8-a-sub-agent-of-agent-5-forked-from-its-conve",
+  "session_id": "612835a2-5563-4bb9-a378-2be36a730cc6",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-22T08:53:57Z"
+}

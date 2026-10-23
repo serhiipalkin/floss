@@ -1,0 +1,37 @@
+{
+  "base_commit": "8fbc898dda4b78c9bb4379b3476cd60a0d8e5f06",
+  "confidence": "localization:exact; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [
+    "README.md"
+  ],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:12425f24db399e3e34ba6c2386d312e945ab731c8c4a23ef22a92af90c0b59f4",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "exact",
+    "fan_out": 1,
+    "flags": [],
+    "resolved_paths": [
+      "README.md"
+    ]
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-21T114851Z-lookout-you-are-agent-1-other-agents-may-message-you-reach-t-3436",
+  "request_slug": "lookout-you-are-agent-1-other-agents-may-message-you-reach-t",
+  "session_id": "8d0773c4-caf7-4b30-8732-7a124c15fc4e",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-21T11:48:51Z"
+}

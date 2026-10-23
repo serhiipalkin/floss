@@ -1,0 +1,53 @@
+{
+  "base_commit": "8fbc898dda4b78c9bb4379b3476cd60a0d8e5f06",
+  "confidence": "localization:ambiguous; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [
+    "docs/decisions.md",
+    "docs/prior-art.md",
+    "docs/prototype-internals.md",
+    "poc/README.md",
+    "poc/index.html",
+    "poc/mcp-relay.js",
+    "poc/server.js",
+    "prototype/index.html",
+    "tools/check.js"
+  ],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:8acd774b421520d2909fea368761fa449f763693d8e2e2b1f635d231c870037a",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "ambiguous",
+    "fan_out": 9,
+    "flags": [],
+    "resolved_paths": [
+      "docs/decisions.md",
+      "docs/prior-art.md",
+      "docs/prototype-internals.md",
+      "poc/README.md",
+      "poc/index.html",
+      "poc/mcp-relay.js",
+      "poc/server.js",
+      "prototype/index.html",
+      "tools/check.js"
+    ]
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-21T113903Z-lookout-you-are-agent-5-other-agents-may-message-you-reach-t-4e98",
+  "request_slug": "lookout-you-are-agent-5-other-agents-may-message-you-reach-t",
+  "session_id": "3fa1188b-3899-49de-a7d1-82bd282846b5",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-21T11:39:03Z"
+}

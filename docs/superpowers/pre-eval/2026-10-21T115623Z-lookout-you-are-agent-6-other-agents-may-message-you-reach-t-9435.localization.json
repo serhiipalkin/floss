@@ -1,0 +1,12 @@
+{
+  "confidence": "exact",
+  "digest": "sha256:db6e940b162e77e418a442844504edf9b54ff478776e026d2df7817bf828e3a2",
+  "fan_out": 4,
+  "flags": [],
+  "resolved_paths": [
+    "poc/README.md",
+    "poc/index.html",
+    "poc/mcp-relay.js",
+    "poc/server.js"
+  ]
+}

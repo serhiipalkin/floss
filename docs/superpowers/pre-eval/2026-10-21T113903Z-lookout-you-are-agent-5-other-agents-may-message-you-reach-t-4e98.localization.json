@@ -1,0 +1,17 @@
+{
+  "confidence": "ambiguous",
+  "digest": "sha256:3cb6b69f3e98169e2da315564fec158ccaff19a7f3d6c9ad89d03ae44eac2be4",
+  "fan_out": 9,
+  "flags": [],
+  "resolved_paths": [
+    "docs/decisions.md",
+    "docs/prior-art.md",
+    "docs/prototype-internals.md",
+    "poc/README.md",
+    "poc/index.html",
+    "poc/mcp-relay.js",
+    "poc/server.js",
+    "prototype/index.html",
+    "tools/check.js"
+  ]
+}
