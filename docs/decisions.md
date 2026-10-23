@@ -33,3 +33,4 @@ In the order they were made. The owner's own words are paraphrased in quotes whe
 - Free-form mind map: too noisy for a mostly Q&A discussion; the tree keeps the useful part.
 - Widget-only questions and options (see 9).
 - Writing a spec now (see 8).
+- Move left/right arrows on each chat in the POC: never asked for; chats are reordered by dragging.

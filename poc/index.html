@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lookout live POC</title>
+<title>Lookout live</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.3.0/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.3.0/700.css">
 <style>
 :root{
   --bg:#EEF1F2; --surface:#FFFFFF; --surface-2:#F4F6F7; --line:#D3DADE; --line-2:#BCC6CC;
@@ -11,8 +13,15 @@
   --accent:#0B6A88; --accent-bg:#DDEEF4; --on-accent:#FFFFFF;
   --ok:#2C7A4B; --ok-bg:#E1F1E7; --warn:#9A6212; --warn-bg:#FBEFD8; --bad:#B83A33; --bad-bg:#F9E3E1;
   --sub:#6650C7; --sub-bg:#ECE8FB;
-  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --fam1:#0B6A88; --fam1-bg:#DDEEF4; --fam2:#9A6212; --fam2-bg:#FBEFD8; --fam3:#2C7A4B; --fam3-bg:#E1F1E7; --fam4:#B0407A; --fam4-bg:#F8E2EE;
+  --scrim:rgba(10,16,20,.45);
+  /* each workflow's color: --wf-h is its hue, set on :root for the open one and on its button in the bar */
+  --wf-h:195; --wf-bg:hsl(var(--wf-h) 70% 91%); --wf-line:hsl(var(--wf-h) 40% 76%); --wf-dot-l:42%;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  /* chats match Ghostty's defaults: JetBrains Mono 13pt, one cell = 17px */
+  --term:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; --tlh:17px;
+  --shadow:0 4px 14px rgba(22,33,42,.16);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0E1418; --surface:#151D23; --surface-2:#1C252C; --line:#2A3740; --line-2:#3A4954;
@@ -20,6 +29,10 @@
   --accent:#4DB2D3; --accent-bg:#11313C; --on-accent:#0B1A20;
   --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
   --sub:#A594F2; --sub-bg:#262044;
+  --fam1:#4DB2D3; --fam1-bg:#11313C; --fam2:#E3AB4E; --fam2-bg:#3A2A10; --fam3:#5CC085; --fam3-bg:#14301F; --fam4:#E77FB3; --fam4-bg:#3A1A2C;
+  --scrim:rgba(0,0,0,.6);
+  --wf-bg:hsl(var(--wf-h) 45% 17%); --wf-line:hsl(var(--wf-h) 35% 30%); --wf-dot-l:62%;
+  --shadow:0 4px 14px rgba(0,0,0,.55);
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0E1418; --surface:#151D23; --surface-2:#1C252C; --line:#2A3740; --line-2:#3A4954;
@@ -27,149 +40,874 @@
   --accent:#4DB2D3; --accent-bg:#11313C; --on-accent:#0B1A20;
   --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
   --sub:#A594F2; --sub-bg:#262044;
+  --fam1:#4DB2D3; --fam1-bg:#11313C; --fam2:#E3AB4E; --fam2-bg:#3A2A10; --fam3:#5CC085; --fam3-bg:#14301F; --fam4:#E77FB3; --fam4-bg:#3A1A2C;
+  --scrim:rgba(0,0,0,.6);
+  --wf-bg:hsl(var(--wf-h) 45% 17%); --wf-line:hsl(var(--wf-h) 35% 30%); --wf-dot-l:62%;
+  --shadow:0 4px 14px rgba(0,0,0,.55);
   color-scheme:dark}
-*{box-sizing:border-box}
+*{box-sizing:border-box} [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px;line-height:1.45;margin:0}
-button,textarea{font:inherit;color:inherit}
+button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 10px;font-size:12px}
+button:hover{border-color:var(--muted)}
 button.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
-textarea{width:100%;resize:vertical;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:6px 8px;font-size:13px}
+button.danger{color:var(--bad);border-color:var(--bad)} button.danger.pri{background:var(--bad);color:var(--surface)}
+button.ghost{border-color:transparent;background:transparent;color:var(--muted);padding:2px 6px}
+button.ghost:hover{color:var(--fg);background:var(--surface-2)}
+select,textarea{background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px}
+textarea{width:100%;resize:vertical;line-height:1.4}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.wrap{max-width:900px;margin:0 auto;padding:16px}
-.lbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:500}
-.mono{font-family:var(--mono)}
-.muted{color:var(--muted)}
-.ask{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
-.ask .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.status{color:var(--muted);font-size:12px}
-.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
-.box.sub{border-left:3px solid var(--sub)}
-.box > .hd{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--line)}
-.box > .hd b{font-weight:600}
-.box > .bd{padding:8px 12px}
-.kids{padding:0 12px 10px 24px}
-.pill{font-size:11px;border-radius:999px;padding:1px 8px;font-weight:500}
-.pill.working{background:var(--warn-bg);color:var(--warn)}
-.pill.done{background:var(--ok-bg);color:var(--ok)}
-.pill.error{background:var(--bad-bg);color:var(--bad)}
-.pill.idle{background:var(--surface);color:var(--muted);border:1px solid var(--line)}
-.tag{font-size:11px;background:var(--sub-bg);color:var(--sub);border-radius:4px;padding:0 6px}
-.prompt{font-size:12px;color:var(--muted);white-space:pre-wrap;max-height:4.5em;overflow:hidden;margin-bottom:6px}
-.acts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
-.acts li{font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
-.acts li.tool{font-family:var(--mono);color:var(--muted)}
-.acts li.tool::before{content:"> ";color:var(--faint)}
-.acts li.tool.ok::after{content:"  done";color:var(--ok)}
-.acts li.user{color:var(--accent)}
-.result{margin-top:8px;padding:8px 10px;border-radius:8px;background:var(--accent-bg);white-space:pre-wrap;overflow-wrap:anywhere}
-.usage{margin-top:6px;font-size:11px;color:var(--muted);font-family:var(--mono);overflow-wrap:anywhere}
+.mono{font-family:var(--mono)} .muted{color:var(--muted)} .faint{color:var(--faint)}
+.row{display:flex;align-items:center;gap:8px;min-width:0}
+.ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lu{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.top{position:sticky;top:0;z-index:5;background:var(--wf-bg);border-bottom:1px solid var(--wf-line);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.top h1{font-size:14px;font-weight:600;margin:0}
+.wrap{padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.sub{background:var(--surface);border-bottom:1px solid var(--line);padding:6px 16px}
+.wfs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.wf{display:flex;align-items:baseline;gap:8px;border:1px solid transparent;background:transparent;border-radius:8px;padding:5px 10px;min-width:0;max-width:320px}
+.wf b{font-size:12.5px;font-weight:600} .wf small{font-size:11px;color:var(--muted);white-space:nowrap}
+.wf.on{background:var(--accent-bg);border-color:var(--line-2)} .wf.on b{color:var(--accent)}
+.wf .fst{align-self:center}
+.hues{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0}
+.hues legend{font-size:12px;color:var(--muted);padding:0;margin-bottom:6px}
+.hue{position:relative;display:block;width:22px;height:22px;border-radius:50%;background:hsl(var(--wf-h) 65% var(--wf-dot-l));cursor:pointer}
+.hue input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.hue.used{opacity:.45}
+.hue:has(input:checked){outline:2px solid var(--fg);outline-offset:2px;opacity:1}
+.hue:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.wf .sw{width:8px;height:8px;border-radius:50%;background:hsl(var(--wf-h) 65% var(--wf-dot-l));flex:none;align-self:center}
+.flds{display:flex;flex-direction:column;gap:6px}
+.dlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}
+.dlist li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:3px 4px 3px 8px;background:var(--surface-2);font-size:12px;min-width:0}
+.dlist li span{flex:1}
+.wdirs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.wdir{font-family:var(--mono);font-size:11.5px;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
+.panel > header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.panel > header h2{font-size:13px;font-weight:600;margin:0}
+.panel .pb{padding:12px}
+.steps{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:6px;border:1px solid transparent;background:transparent;border-radius:6px;padding:4px 8px;color:var(--muted)}
+.step .dot{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;flex:none}
+.step.live .dot{background:var(--ok);border-color:var(--ok)}
+.step.view{color:var(--accent);background:var(--accent-bg);border-color:var(--line-2)}
+.steps .bar{width:10px;height:1px;background:var(--line-2)}
+.mtag{font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:4px;padding:1px 6px}
+.mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mlist li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface-2);min-width:0}
+.mlist .st{font-size:11px;border-radius:4px;padding:1px 6px;flex:none}
+.st.ok{color:var(--ok);background:var(--ok-bg)} .st.run{color:var(--accent);background:var(--accent-bg)} .st.todo{color:var(--muted);background:var(--surface)} .st.bad{color:var(--bad);background:var(--bad-bg)} .st.warn{color:var(--warn);background:var(--warn-bg)}
+pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;white-space:pre-wrap}
+.empty{color:var(--muted);font-size:12.5px;padding:10px;border:1px dashed var(--line-2);border-radius:9px;text-align:center}
+
+/* chats: up to three agent conversations side by side; Discussion's flow boxes pick which */
+.chcols{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:0;min-width:0}
+@media (max-width:720px){.chcols{grid-template-columns:minmax(0,1fr)}}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:2px 9px;background:var(--surface);color:var(--muted)}
+.seg button + button{border-left:1px solid var(--line-2)}
+.seg button[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent);font-weight:600}
+@media (max-width:720px){.segw{display:none}}
+
+/* main layout: any number of equal columns; each block (Chats, Discussion flow) sits in one and can be moved */
+#live{display:grid;grid-template-columns:repeat(var(--lc,1),minmax(0,1fr));align-items:start;padding:4px;gap:4px}
+@media (max-width:720px){#live{grid-template-columns:minmax(0,1fr)}}
+#live[hidden]{display:none}
+.lcol{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:60px;border-radius:10px}
+.lcol.over{outline:2px dashed var(--accent);outline-offset:3px}
+.lcol:empty::before{content:"Drag a block here";display:block;color:var(--muted);font-size:12.5px;padding:18px 10px;border:1px dashed var(--line-2);border-radius:9px;text-align:center}
+.bgrip{cursor:grab;color:var(--faint);padding:0 2px;font-size:14px;line-height:1;user-select:none}
+.bgrip:active{cursor:grabbing}
+.bmove{padding:1px 6px}
+.panel.dragging{opacity:.5}
+.lcn{width:66px;padding:3px 6px;font:inherit;font-size:12px;background:var(--surface);color:var(--fg);border:1px solid var(--line-2);border-radius:6px}
+@media (max-width:720px){.bmove,.lcw{display:none}}
+.pb{container-type:inline-size}
+#chats.pb{padding:0} #chats > .empty{margin:6px}
+/* chats touch each other and the block's edges: each draws its left, top and right line, pulled 1px over its neighbour's and the block's own border so lines never double */
+.chcols{margin:-1px 0 0 -1px}
+.chcol{height:var(--chat-h,480px);display:flex;flex-direction:column;overflow:hidden;border:0;border-left:1px solid var(--line);border-top:1px solid var(--line);border-right:1px solid var(--line);margin-right:-1px;border-radius:0;container:chat/inline-size}
+/* header buttons keep one line; in a narrow chat they drop their label and show only the icon */
+.chcol > header button{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
+@container chat (max-width:520px){.chcol > header .bl{display:none}}
+/* chat headers read like editor tabs: one compact line, family color as a thin top line */
+.chcol > header{flex-wrap:nowrap;gap:6px;height:22px;padding:0 4px 0 10px;background:var(--surface-2)}
+.chcol > header h2{flex:1 1 auto;font-size:12.5px;font-weight:500}
+.chcol > header .muted{font-size:11.5px!important;flex:0 2 auto;min-width:40px}
+.chcol > header button.ghost{padding:0 5px;line-height:18px;border-radius:4px}
+.chgrip{height:10px;margin:0;cursor:ns-resize;display:flex;align-items:center;justify-content:center;border-radius:6px;touch-action:none}
+.chgrip::before{content:"";width:44px;height:4px;border-radius:2px;background:var(--line-2)}
+.chgrip:hover::before,.chgrip:focus-visible::before,.chgrip.drag::before{background:var(--accent)}
+.chcol.fflash{outline:1px solid var(--accent);outline-offset:-1px}
+/* while a chat is dragged its own column becomes the empty slot where it will land */
+.chcol.ph{border:2px dashed var(--accent);background:var(--accent-bg)} .chcol.ph > *{visibility:hidden}
+.chcol.slide{transition:transform .15s ease}
+.fconv{flex:1;overflow-y:auto;padding:4px 8px var(--tlh);display:flex;flex-direction:column;gap:var(--tlh);min-height:0}
+/* chat content reads like Claude Code in a terminal: monospace, a marker per line, tool output under ⎿, no boxes */
+.fconv{font-family:var(--term);font-size:13px;line-height:var(--tlh)}
+.ln{display:grid;grid-template-columns:2ch minmax(0,1fr);align-items:start;flex:none;min-width:0}
+.ln .mk{color:var(--fg);user-select:none}
+.ln .lb{min-width:0;overflow-wrap:anywhere}
+.ln p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.ln.you{background:var(--surface-2)}
+.ln.you .mk,.ln.msg .mk{color:var(--muted)}
+.ln .lh{color:var(--muted)}
+.ln.fin .mk{color:var(--sub)}
+.ln.tool .mk{color:var(--muted)} .ln.tool.ok .mk{color:var(--ok)} .ln.tool.bad .mk{color:var(--bad)} .ln.tool.run .mk{color:var(--accent);animation:pulse 1.2s infinite}
+.ln.tool .th b{font-weight:600}
+.out{display:grid;grid-template-columns:3ch minmax(0,1fr);color:var(--faint)}
+.out code{font-family:inherit;white-space:pre-wrap;word-break:break-word;max-height:calc(var(--tlh) * 2);overflow:hidden}
+.fend{color:var(--faint)}
+.ln .thumbs{margin-bottom:2px}
+.md{font-size:13px;line-height:1.45;overflow-wrap:anywhere;min-width:0}
+.md > :first-child{margin-top:0} .md > :last-child{margin-bottom:0}
+.md p,.md ul,.md ol,.md pre,.md blockquote,.md table{margin:0 0 6px}
+.md ul,.md ol{padding-left:20px} .md li{margin:1px 0}
+.md h1,.md h2,.md h3,.md h4{font-size:13.5px;font-weight:600;margin:8px 0 4px}
+.md code{font-family:var(--mono);font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.fconv .md{font-size:inherit;line-height:inherit} .fconv .md code{font-size:inherit;background:none;border:0;padding:0;color:var(--accent)}
+/* in a chat, markdown keeps to the character grid: blocks are a blank line apart, lists indent two cells */
+.fconv .md p,.fconv .md ul,.fconv .md ol,.fconv .md pre,.fconv .md blockquote,.fconv .md table{margin:0 0 var(--tlh)} .fconv .md > :last-child{margin-bottom:0}
+.fconv .md ul,.fconv .md ol{padding-left:2ch} .fconv .md li{margin:0}
+.fconv .md h1,.fconv .md h2,.fconv .md h3,.fconv .md h4{font-size:inherit;font-weight:700;margin:0}
+.fconv .md pre{background:none;border:0;border-radius:0;padding:0 0 0 2ch} .fconv .md blockquote{border-left:1px solid var(--line-2);padding-left:1ch}
+.fconv .md th,.fconv .md td{padding:0 1ch} .fconv .md hr{margin:0 0 var(--tlh)}
+.fconv .qtag{font-size:inherit;border-radius:0;padding:0 1ch;font-weight:400}
+.fconv .flk{font:inherit;padding:0;border:0;border-radius:0;background:none;text-decoration:underline}
+.md pre{background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:6px 8px;overflow:auto}
+.md pre code{background:none;border:0;padding:0;white-space:pre}
+.md blockquote{border-left:3px solid var(--line-2);padding-left:10px;color:var(--muted)}
+.md table{border-collapse:collapse;display:block;overflow:auto} .md th,.md td{border:1px solid var(--line);padding:3px 8px;text-align:left}
+.md a{color:var(--accent)} .md hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.qtag{font-size:11px;border-radius:999px;padding:0 7px;background:var(--warn-bg);color:var(--warn);font-weight:500}
+.fctx{display:flex;gap:1ch;align-items:center;flex-wrap:wrap;color:var(--muted);flex:none}
+.fctx b{color:var(--fg);font-weight:500}
+.fspawn{font:inherit;color:var(--sub);border:0;background:none;border-radius:2px;padding:0;text-align:left;width:100%}
+.fspawn .mk{color:var(--sub)} .fspawn:hover .lb{text-decoration:underline}
+.fsys{color:var(--faint);padding-left:2ch;overflow-wrap:anywhere}
+/* the input is a terminal prompt: "> " between two thin rules, growing with its text; hints sit faint underneath */
+/* as in Claude Code: a blank row before the input, rules edge to edge, each rule a full row with the line through its middle */
+.fcomp{margin:calc(var(--tlh) / 2) 0;display:flex;flex-direction:column;font-family:var(--term);font-size:13px;line-height:var(--tlh);flex:none}
+.fpr{display:grid;grid-template-columns:2ch minmax(0,1fr);border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);padding:calc(var(--tlh) / 2) 8px}
+.fpr .pr{color:var(--muted)}
+.fcomp:focus-within .fpr{border-color:var(--muted)} .fcomp:focus-within .pr{color:var(--fg)}
+.fcomp textarea{border:0;border-radius:0;padding:0;resize:none;background:transparent;font:inherit;line-height:inherit;outline:none;field-sizing:content;min-height:var(--tlh);max-height:calc(var(--tlh) * 8)}
+.fcomp.drop .fpr{border-color:var(--accent);background:var(--accent-bg)}
+.fcomp > .row{gap:1ch;color:var(--faint);padding:calc(var(--tlh) / 2) 8px 0 calc(8px + 2ch)} .fcomp > .thumbs{padding:0 8px 4px} .fcomp > .row .faint{font-size:inherit!important}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumb{position:relative;width:56px;height:56px;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;background:var(--surface-2);flex:none;display:block}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .tx{position:absolute;top:2px;right:2px;width:18px;height:18px;padding:0;border-radius:50%;border:0;background:var(--fg);color:var(--bg);font-size:12px;line-height:18px;text-align:center;opacity:.85}
+.thumb .tx:hover{opacity:1}
+.attb{display:inline-flex;gap:1ch;align-items:center;padding:0;border-radius:0;font-size:inherit;white-space:nowrap;flex:none;color:var(--faint)}
+.cname{font-size:12px;min-width:0}
+.cuse{padding:2px 8px;border-bottom:1px solid var(--line);font-size:12px;line-height:var(--tlh);color:var(--muted);font-family:var(--term);overflow-wrap:anywhere;flex:none}
+
+/* discussion flow: one lane per agent you started, its sub-agents hang off it in a nested rail */
+@media (max-width:720px){.flanes{grid-template-columns:minmax(0,1fr)!important}.frows{margin-left:10px}}
+.flanes{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:12px;align-items:start}
+.flane{display:flex;flex-direction:column;gap:6px;min-width:0}
+.frows{display:flex;flex-direction:column;gap:6px;margin-left:28px;padding-left:12px;border-left:2px solid var(--line-2)}
+.fnode{display:flex;flex-direction:column;gap:6px;min-width:0}
+.frows .frows{margin-left:20px} .frows:empty{display:none}
+.fbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;cursor:pointer}
+.fbox:hover{border-color:var(--muted)} .fbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fbox.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg),var(--shadow)}
+.fhead{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface-2);border-bottom:1px solid var(--line);flex:none}
+.fhead b{font-size:13.5px;font-weight:600;display:block}
+.fhead small{font-size:11.5px;color:var(--muted);display:block}
+.fav{width:30px;height:30px;border-radius:8px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;color:var(--fg)}
+.fsum{padding:10px 14px;font-size:12.5px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ffoot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);flex:none}
+.ffoot .sp{flex:1}
+.fmini{border-radius:9px;background:var(--surface-2)}
+.fmini .fhead{padding:7px 10px;gap:8px;background:transparent;border-bottom:0}
+.fmini .fav{width:24px;height:24px;border-radius:6px} .fmini .fhead b{font-size:12.5px} .fmini .fhead small{font-size:11px}
+.fmini .ffoot{padding:6px 8px 6px 10px;font-size:11.5px}
+.fmini.builtin .fav{color:var(--sub)}
+.fchips{display:flex;flex-wrap:wrap;gap:4px;padding:0 14px 10px}
+.fmini .fchips{padding:0 10px 8px}
+.flk{display:inline-flex;align-items:center;gap:5px;font-size:11px;border-radius:999px;padding:1px 8px;background:var(--surface);border:1px dashed var(--accent);color:var(--accent)}
+.fst{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:var(--ok)}
+.fst.working{background:var(--accent);animation:pulse 1.2s infinite} .fst.waiting{background:var(--warn)} .fst.error{background:var(--bad)}
+.fst.stopped{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted)}
+@keyframes pulse{50%{opacity:.35}}
+.fq{background:var(--surface);color:var(--fg);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px;width:200px;max-width:100%;min-width:0}
+.fhit{padding:0 14px 10px;font-size:12px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.fmini .fhit{padding:0 10px 8px;font-size:11.5px}
+.fhit b{color:var(--fg);font-weight:600} mark{background:var(--warn-bg);color:var(--fg);border-radius:2px}
+.fflash{animation:fflash .9s} @keyframes fflash{30%{box-shadow:0 0 0 3px var(--warn)}}
+
+/* a narrow panel (main layout 2 or 3) stacks its chats and lanes */
+@container (max-width:560px){.chcols,.flanes{grid-template-columns:minmax(0,1fr)!important}.frows{margin-left:10px}}
+
+/* related chats: a family of agents shares a color, and chats are numbered so a sub-agent can name its parent's chat */
+.chcol.fam1{--fc:var(--fam1);--fb:var(--fam1-bg)} .chcol.fam2{--fc:var(--fam2);--fb:var(--fam2-bg)} .chcol.fam3{--fc:var(--fam3);--fb:var(--fam3-bg)} .chcol.fam4{--fc:var(--fam4);--fb:var(--fam4-bg)}
+.chcol.fam > header{background:linear-gradient(135deg,var(--fc) 0 12px,transparent 12px),var(--surface-2);padding-left:18px}
+.fdot{width:9px;height:9px;border-radius:3px;background:var(--fc);flex:none}
+.nb{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;border-radius:4px;font-size:10.5px;font-weight:700;background:var(--fg);color:var(--bg);padding:0 4px;flex:none;font-family:var(--sans)}
+.nb.c{background:var(--sub);color:var(--surface)}
+
+/* side block: docs, visuals, decisions and outcomes as tabs; only visuals are real, the rest are mocks */
+.rail{display:flex;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:-12px -12px 10px;padding:0 6px;background:var(--surface-2)}
+.ri{display:inline-flex;align-items:center;gap:6px;border:0;border-bottom:2px solid transparent;background:transparent;color:var(--muted);border-radius:0;padding:7px 9px 5px;font-size:12.5px;margin-bottom:-1px}
+.ri.on{color:var(--fg);border-bottom-color:var(--fg);font-weight:500}
+.ri .cnt{font-weight:600;font-variant-numeric:tabular-nums}
+.ri .dot{width:7px;height:7px;border-radius:50%;background:var(--warn)}
+.slist{display:flex;flex-direction:column;gap:6px}
+.vrow{border:1px solid var(--line);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;font-size:12.5px;min-width:0}
+.vrow button{display:inline-flex;align-items:center;gap:4px;flex:none}
+.sgrp + .sgrp{margin-top:10px}
+.sgrp .lbl{font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.dcard{border:1px solid var(--line);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;background:var(--surface-2)}
+.ref{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent)}
+
+/* dialog */
+.scrim{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-start;justify-content:center;padding:64px 16px;z-index:20}
+.dlg{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;width:420px;max-width:100%;display:flex;flex-direction:column;gap:10px}
+.dlg h2{margin:0;font-size:15px;font-weight:600}
+.dlg p{margin:0;font-size:12px;color:var(--muted)}
+.dlg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end}
+.err{color:var(--bad);font-size:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="ask">
-    <span class="lbl">Ask Claude Code (read-only: Read, Grep, Glob, sub-agents)</span>
-    <textarea id="prompt" rows="3">Use one Explore sub-agent to find where the replay timeline is defined in prototype/index.html and summarize it in two sentences.</textarea>
-    <div class="row">
-      <button class="pri" id="send">Send</button>
-      <button id="stop">Stop session</button>
-      <span class="status" id="status">No session yet</span>
-    </div>
-  </div>
-  <div id="tree"></div>
+<div class="top">
+  <h1>Lookout live</h1>
+  <nav class="wfs" id="wfs" aria-label="Workflows"></nav>
+  <span class="muted ell" id="sum" style="flex:1;font-size:12px">Connecting…</span>
+  <button class="ghost" data-act="theme" aria-label="Switch light or dark theme">Theme</button>
 </div>
+<div class="sub"><nav class="steps" id="steps" aria-label="Phases"></nav></div>
+<main style="min-width:0">
+<div class="wrap" style="padding-bottom:0"><div class="row"><h2 class="ell" id="wfname" style="font-size:16px;margin:0"></h2><button class="ghost" data-act="wfrename">Edit</button><span class="row lcw" style="margin-left:auto;font-size:12px"><span class="muted">Columns</span><span class="seg" id="lcseg" role="group" aria-label="Layout columns"><button data-act="lc" data-n="1" title="1 column">1</button><button data-act="lc" data-n="2" title="2 columns">2</button><button data-act="lc" data-n="3" title="3 columns">3</button></span><input class="lcn" id="lcn" type="number" min="1" max="6" placeholder="Custom" aria-label="Custom number of layout columns, 1 to 6"></span><button class="pri" data-act="new" style="flex:none">New agent</button></div><div class="wdirs" id="wfdirs"></div></div>
+<div class="wrap" id="live">
+  <section class="panel" data-blk="chats" aria-label="Chats"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span><h2>Chats</h2><span class="muted" id="chatn" style="font-size:12px;flex:1"></span><span id="cols"></span><button class="ghost bmove" data-act="bmove" data-dir="-1" aria-label="Move this block one column left" title="Move one column left">←</button><button class="ghost bmove" data-act="bmove" data-dir="1" aria-label="Move this block one column right" title="Move one column right">→</button></header><div class="pb" id="chats"></div></section>
+  <section class="panel" data-blk="flow" aria-label="Discussion flow"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span><h2>Discussion flow</h2><span class="muted" style="font-size:12px">Each agent you start is a lane; its sub-agents hang off it. Click a box to open its chat.</span><span style="flex:1"></span><input class="fq" id="fq" type="search" placeholder="Search chats" aria-label="Search chats in this workflow" title="Matches titles, tasks and every message; Esc clears"><button class="ghost bmove" data-act="bmove" data-dir="-1" aria-label="Move this block one column left" title="Move one column left">←</button><button class="ghost bmove" data-act="bmove" data-dir="1" aria-label="Move this block one column right" title="Move one column right">→</button></header><div class="pb" id="flow"></div></section>
+  <section class="panel" data-blk="side" aria-label="Docs, visuals, decisions and outcomes"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span><h2>Docs, visuals, decisions and outcomes</h2><span style="flex:1"></span><button class="ghost bmove" data-act="bmove" data-dir="-1" aria-label="Move this block one column left" title="Move one column left">←</button><button class="ghost bmove" data-act="bmove" data-dir="1" aria-label="Move this block one column right" title="Move one column right">→</button></header><div class="pb" id="side"></div></section>
+</div>
+<div class="wrap" id="mock" hidden></div>
+</main>
+<div id="dlg"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
 <script>
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ICON = {
+  terminal: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>',
+  branch: '<line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>',
+  bot: '<rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 8V4"/><circle cx="9" cy="14" r="1"/><circle cx="15" cy="14" r="1"/>',
+  up: '<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>',
+  square: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  diamond: '<path d="M12 2 22 12 12 22 2 12z"/>',
+  out: '<polyline points="20 6 9 17 4 12"/>',
+  ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
+};
+const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-// agents keyed by the tool_use id that spawned them; "main" is the top-level session.
-let agents, toolOwner;
-function reset() {
-  agents = { main: { id: 'main', title: 'Main agent', status: 'idle', acts: [], kids: [] } };
-  toolOwner = {}; // tool_use id -> { agent, act }
+// Server state (snapshot + patches over SSE) and page-only UI state.
+let S = { agents: {}, links: [], workflows: [], visuals: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
+// Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
+// cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'side', col: 5 }]), tab: store.get('lookout.tab', 'vis'), seenVis: store.get('lookout.seenVis', 0), drafts: {}, atts: {}, use: {}, dlg: null, newChat: null, q: '' };
+if (!UI.lay.some((p) => p.id === 'side')) UI.lay.push({ id: 'side', col: 5 }); // layouts saved before the side block existed; 5 lands in the last column
+const curWf = () => S.workflows.find((x) => x.id === UI.wf);
+const setWf = (fields) => { const w = curWf(); if (!w) return; Object.assign(w, fields); post(`/api/workflows/${w.id}`, fields).catch(() => {}); };
+const curChats = () => (curWf() && curWf().openChats) || [];
+const setChats = (l) => setWf({ openChats: l });
+const curPhase = () => (curWf() && curWf().phase) || 0;
+const inWf = (a) => a && a.wf === UI.wf;
+
+/* ---------- phases: only Brainstorm is wired to the CLI; the rest are static mocks of what each would show ---------- */
+const st = (k, t) => `<span class="st ${k}">${t}</span>`;
+const li = (s, t, m) => `<li>${s}<span class="ell" style="flex:1">${t}</span>${m ? `<span class="faint" style="font-size:11px">${m}</span>` : ''}</li>`;
+const mpanel = (h, body, note) => `<section class="panel"><header><h2>${h}</h2><span class="mtag">Mock</span>${note ? `<span class="muted" style="font-size:12px">${note}</span>` : ''}</header><div class="pb">${body}</div></section>`;
+const PH = [
+  { n: 'Brainstorm' },
+  { n: 'Plan', mock: () => mpanel('Plan', `<ul class="mlist">${[
+      ['ok', 'Add OAuth provider config for Google and GitHub', 'from D1'], ['ok', 'PKCE helpers with S256', 'from D1'], ['run', 'Server-side login state store', 'from D2'],
+      ['todo', 'Callback route and account linking', 'from D4'], ['todo', 'Migration for the Account table', 'from D2'], ['todo', 'Keep password login next to OAuth', 'from D3'], ['todo', 'Tests for login and refresh', '']]
+      .map(([k, t, m]) => li(st(k, k === 'ok' ? 'Accepted' : k === 'run' ? 'Drafting' : 'Proposed'), t, m)).join('')}</ul>
+      <div class="row" style="margin-top:10px"><button class="pri" disabled>Accept plan and start implementing</button><span class="faint" style="font-size:12px">Would come from the main agent's plan (TodoWrite / plan mode) and link back to brainstorm decisions.</span></div>`) },
+  { n: 'Implement', mock: () => mpanel('Implement', `<ul class="mlist">${[
+      ['ok', 'Step 1 · OAuth provider config', 'agent-1 · 3 files'], ['ok', 'Step 2 · PKCE helpers', 'agent-1 · 2 files'], ['run', 'Step 3 · Login state store', 'fork agent-1.1 · own worktree'], ['todo', 'Step 4 · Callback route', '']]
+      .map(([k, t, m]) => li(st(k, k === 'ok' ? 'Done' : k === 'run' ? 'Working' : 'Waiting'), t, m)).join('')}</ul>
+      <pre class="mock" style="margin-top:10px">auth/session-store.ts  +48 −0
+routes/oauth/callback.ts  +31 −4
+db/migrations/0007_login_state.sql  +12 −0</pre>`, 'Steps from the plan, each owned by an agent; edits from Edit/Write tool calls and git diff.') },
+  { n: 'Test', mock: () => mpanel('Test', `<pre class="mock">$ npm test
+Test Suites: 1 failed, 11 passed
+Tests:       1 failed, 38 passed
+  ✕ session › refresh after expiry returns 200</pre>
+      <ul class="mlist" style="margin-top:10px">${li(st('bad', 'Failing'), 'session › refresh after expiry returns 200', 'agent-1 is fixing')}${li(st('ok', 'Passing'), '38 other tests', '')}</ul>`, 'Would come from Bash tool calls the agents run.') },
+  { n: 'Review', mock: () => mpanel('Review', `<ul class="mlist">${[
+      ['warn', 'Session cookie missing SameSite=Lax', 'middleware.ts:42'], ['ok', 'PKCE verifier stays server-side', 'auth/pkce.ts'], ['warn', 'No rate limit on /oauth/callback', 'routes/oauth/callback.ts:9']]
+      .map(([k, t, m]) => li(st(k, k === 'ok' ? 'Fine' : 'Finding'), t, m)).join('')}</ul>`, 'A review sub-agent reads the diff; findings link to files and decisions.') },
+  { n: 'Ship', mock: () => mpanel('Ship', `<pre class="mock">feat(auth): OAuth login with Google and GitHub
+
+- PKCE with S256 for every provider (D1)
+- Login state in a server-side store (D2)
+- Password login kept alongside OAuth (D3)
+
+7 files · 38 tests passing</pre><div class="row" style="margin-top:10px"><button class="pri" disabled>Open pull request</button><span class="faint" style="font-size:12px">PR text drafted from the decision log.</span></div>`) },
+];
+function phasesPaint() {
+  $('#steps').innerHTML = PH.map((p, i) => (i ? '<span class="bar" aria-hidden="true"></span>' : '') + `<button class="step${i === 0 ? ' live' : ''}${i === curPhase() ? ' view' : ''}" data-act="phase" data-i="${i}" aria-current="${i === curPhase() ? 'page' : 'false'}" title="${i === 0 ? 'Live: driven by the Claude Code CLI' : 'Mock: static example'}"><span class="dot" aria-hidden="true"></span>${p.n}</button>`).join('');
+  const live = curPhase() === 0;
+  $('#live').hidden = !live; $('#mock').hidden = live;
+  if (!live) $('#mock').innerHTML = PH[curPhase()].mock();
 }
-reset();
 
-function shortInput(name, input = {}) {
-  const v = input.file_path || input.pattern || input.path || input.description || '';
-  const extra = name === 'Grep' && input.path ? ' in ' + input.path : '';
-  return `${name} ${String(v).replace(/^\/Users\/[^/]+\/projects\/lookout\//, '')}${extra.replace(/\/Users\/[^/]+\/projects\/lookout\//, '')}`;
+const A = (id) => S.agents[id];
+const owned = (a) => a && a.kind !== 'builtin';
+const running = (a) => owned(a) && a.pid;
+const byAge = (x, y) => x.created - y.created;
+const roots = () => Object.values(S.agents).filter((a) => a.kind === 'top' && inWf(a)).sort(byAge);
+const kidsOf = (id) => Object.values(S.agents).filter((a) => a.parent === id && a.kind !== 'top').sort(byAge);
+const STATUS = { working: 'Working', waiting: 'Waiting for a message', done: 'Done', error: 'Error', stopped: 'Stopped' };
+const fst = (a) => `<span class="fst ${a.status}" title="${STATUS[a.status] || a.status}" role="img" aria-label="${STATUS[a.status] || a.status}"></span>`;
+const kindLabel = (a) => a.kind === 'top' ? 'Agent you started' : a.kind === 'fork' ? `Forked sub-agent of ${a.parent}` : `Built-in ${a.subtype || ''} sub-agent of ${a.parent.includes('~') ? 'a sub-agent' : a.parent}`;
+const rootOf = (a) => { while (a && a.kind !== 'top' && A(a.parent)) a = A(a.parent); return a; };
+// Related chats: shown = the open chats in column order, so badges can name a chat's column.
+let shown = [];
+const famOf = (a) => { const i = roots().indexOf(rootOf(a)); return i < 0 ? 0 : i % 4 + 1; };
+const nb = (id, cls) => { const k = shown.indexOf(id) + 1; return k && shown.length > 1 ? `<span class="nb${cls ? ' ' + cls : ''}" title="Chat ${k}">${k}</span>` : ''; };
+const nameOf = (a) => a.kind === 'builtin' ? (a.subtype || 'Sub-agent') : a.id;
+const usageText = (a) => { const u = a.usage; if (!u) return '';
+  if (a.kind === 'builtin') return `${u.total_tokens} tokens · ${u.tool_uses} tool use${u.tool_uses === 1 ? '' : 's'} · ${(u.duration_ms / 1000).toFixed(1)}s`;
+  return `$${(u.cost ?? 0).toFixed(4)} list price · turns ${u.turns} · in ${u.in} / out ${u.out} / cache read ${u.cacheRead} / write ${u.cacheWrite}`; };
+
+/* ---------- flow ---------- */
+function chips(a) {
+  const per = {};
+  for (const l of S.links) {
+    if (l.from === a.id) (per[l.to] ||= { s: 0, r: 0 }).s += l.n;
+    if (l.to === a.id) (per[l.from] ||= { s: 0, r: 0 }).r += l.n;
+  }
+  const h = Object.entries(per).map(([o, c]) => `<button class="flk" data-act="jump" data-id="${esc(o)}" title="Sent ${c.s}, received ${c.r} by send_to. Show ${esc(o)}">↔ ${esc(o)} · ${c.s + c.r}</button>`).join('');
+  return h ? `<div class="fchips">${h}</div>` : '';
+}
+function boxActs(a, cls) {
+  const c = cls ? ` class="${cls}"` : '';
+  return owned(a) ? `<button${c} data-act="sub" data-id="${a.id}" aria-label="New sub-agent" title="New sub-agent">${I('branch')}<span class="bl">New sub-agent</span></button><button${c} data-act="connect" data-id="${a.id}" aria-label="Connect" title="Connect">${I('link')}<span class="bl">Connect</span></button>` : '';
+}
+function topBox(a) {
+  const n = kidsOf(a.id).length;
+  return `<article class="fbox${curChats().includes(a.id) ? ' sel' : ''}" data-box="${a.id}" data-act="open" data-id="${a.id}" tabindex="0" aria-label="${esc(a.id)}: ${esc(a.title)}. Open in chat">
+    <div class="fhead"><span class="fav">${I('terminal')}</span><span style="flex:1;min-width:0"><b class="ell">${esc(a.title)}</b><small class="ell">${esc(a.id)} · ${esc(a.model)} · ${kindLabel(a)}</small></span>${fst(a)}</div>
+    <div class="fsum">${esc(a.activity)}</div>${hitHTML(a)}${chips(a)}
+    <div class="ffoot">${I('branch')}${n} sub-agent${n === 1 ? '' : 's'}<span class="sp"></span>${boxActs(a)}</div></article>`;
+}
+function miniBox(a) {
+  const b = a.kind === 'builtin', acts = boxActs(a);
+  return `<article class="fbox fmini${b ? ' builtin' : ''}${curChats().includes(a.id) ? ' sel' : ''}" data-box="${a.id}" data-act="open" data-id="${a.id}" tabindex="0" aria-label="${esc(nameOf(a))}: ${esc(a.title)}. Open in chat">
+    <div class="fhead"><span class="fav">${I(b ? 'bot' : 'branch')}</span><span style="flex:1;min-width:0"><b class="ell">${esc(a.title)}</b><small class="ell">${b ? esc(a.subtype || 'Sub-agent') + ' · started by ' + esc(a.parent) : esc(a.id) + ' · forked from ' + esc(a.parent) + ' · ' + esc(a.model)} · ${esc(a.activity)}</small></span>${fst(a)}</div>
+    ${hitHTML(a)}${chips(a)}${acts ? `<div class="ffoot"><span class="sp"></span>${acts}</div>` : ''}</article>`;
+}
+/* search: a chat matches when every word is somewhere in its title, task or messages (not tool calls); boxes on the way to a match stay */
+const terms = () => UI.q.toLowerCase().split(/\s+/).filter(Boolean);
+// Tool calls are left out: their names and output (ToolSearch, shell commands) drown real matches.
+const itemText = (it) => it.k === 'tool' ? '' : it.shown || it.text || '';
+const hayOf = (a) => [a.title, a.task, a.prompt, ...a.items.map(itemText)].filter(Boolean).join('\n').toLowerCase();
+const matches = (a) => { const t = terms(); if (!t.length) return true; const h = hayOf(a); return t.every((w) => h.includes(w)); };
+const shownInFlow = (a) => matches(a) || kidsOf(a.id).some(shownInFlow);
+const mark = (s, t) => s.split(new RegExp(`(${t.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi')).map((p, i) => i % 2 ? `<mark>${esc(p)}</mark>` : esc(p)).join('');
+// The line shown under a matching box: your latest message with a match, else the latest other message, else the title or task.
+function hitHTML(a) {
+  const t = terms(); if (!t.length || !matches(a)) return '';
+  const has = (s) => s && t.some((w) => s.toLowerCase().includes(w));
+  const rev = a.items.slice().reverse(), mine = rev.find((it) => it.k === 'user' && has(itemText(it))), other = !mine && rev.find((it) => it.k !== 'user' && has(itemText(it)));
+  const it = mine || other, src = it ? itemText(it) : [a.title, a.task, a.prompt].find(has);
+  if (!src) return '';
+  const flat = src.replace(/\s+/g, ' '), i = Math.max(0, Math.min(...t.map((w) => flat.toLowerCase().indexOf(w)).filter((n) => n >= 0)) - 40);
+  const snip = (i ? '…' : '') + flat.slice(i, i + 160) + (flat.length > i + 160 ? '…' : '');
+  return `<div class="fhit"><b>${mine ? 'You' : other ? 'In chat' : 'Task'}:</b> ${mark(snip, t)}</div>`;
+}
+const subTree = (id) => kidsOf(id).filter(shownInFlow).map((k) => { const t = subTree(k.id); return `<div class="fnode">${miniBox(k)}${t ? `<div class="frows">${t}</div>` : ''}</div>`; }).join('');
+function flowHTML() {
+  if (!roots().length) return `<div class="empty">No agents yet. <button class="pri" data-act="new">New agent</button></div>`;
+  const R = roots().filter(shownInFlow);
+  if (!R.length) return `<div class="empty">No chats match “${esc(UI.q.trim())}”.</div>`;
+  return `<div class="flanes" style="--n:${Math.min(R.length, 3)}">${R.map((r) => { const t = subTree(r.id); return `<div class="flane">${topBox(r)}<div class="frows">${t || UI.q.trim() ? t : '<div class="empty">Sub-agents show up here: forks you start, and ones the agent starts itself.</div>'}</div></div>`; }).join('')}</div>`;
 }
 
-function handle(ev) {
-  const owner = agents[ev.parent_tool_use_id] || agents.main;
-  if (ev.type === 'poc') {
-    if (ev.subtype === 'spawned') { reset(); setStatus(`Session started (pid ${ev.pid})`); }
-    if (ev.subtype === 'sent') { agents.main.status = 'working'; agents.main.acts.push({ kind: 'user', text: ev.prompt }); agents.main.result = null; }
-    if (ev.subtype === 'exit') { setStatus(`Session ended (code ${ev.code ?? ev.signal})`); if (agents.main.status === 'working') agents.main.status = 'error'; }
-    if (ev.subtype === 'stderr') console.warn('claude stderr:', ev.line);
-  } else if (ev.type === 'system' && ev.subtype === 'init') {
-    setStatus(`Session ${ev.session_id.slice(0, 8)} · ${ev.model} · auth: ${ev.apiKeySource === 'none' ? 'subscription login' : ev.apiKeySource}`);
-  } else if (ev.type === 'system' && ev.subtype === 'task_progress') {
-    const a = agents[ev.tool_use_id]; if (a) a.progress = ev.description;
-  } else if (ev.type === 'assistant') {
-    for (const b of ev.message.content || []) {
-      if (b.type === 'text' && b.text.trim()) owner.acts.push({ kind: 'text', text: b.text });
-      if (b.type === 'tool_use') {
-        if (b.name === 'Agent' || b.name === 'Task') {
-          const a = { id: b.id, title: b.input.description || 'Sub-agent', type: b.input.subagent_type, prompt: b.input.prompt, status: 'working', acts: [], kids: [] };
-          agents[b.id] = a; owner.kids.push(b.id);
-        } else {
-          const act = { kind: 'tool', text: shortInput(b.name, b.input) };
-          owner.acts.push(act); toolOwner[b.id] = act;
-        }
-      }
-    }
-  } else if (ev.type === 'user' && Array.isArray(ev.message.content)) {
-    for (const b of ev.message.content) {
-      if (b.type !== 'tool_result') continue;
-      const sub = agents[b.tool_use_id];
-      if (sub) {
-        sub.status = b.is_error ? 'error' : 'done'; sub.progress = null;
-        // The sub-agent's final answer only arrives here, as the Agent tool's result.
-        const c = b.content; sub.result = Array.isArray(c) ? c.filter((x) => x.type === 'text').map((x) => x.text).join('\n') : c;
-      }
-      else if (toolOwner[b.tool_use_id]) toolOwner[b.tool_use_id].ok = !b.is_error;
-    }
-  } else if (ev.type === 'result') {
-    const m = agents.main;
-    m.status = ev.is_error ? 'error' : 'done';
-    m.result = ev.result;
-    const last = m.acts[m.acts.length - 1];
-    if (last && last.kind === 'text' && last.text.trim() === String(ev.result).trim()) m.acts.pop(); // shown as the result instead
-    const u = ev.usage || {};
-    m.usage = `$${(ev.total_cost_usd ?? 0).toFixed(4)} (list price, billed to subscription) · ${ev.num_turns} turns · ${(ev.duration_ms / 1000).toFixed(1)}s · in ${u.input_tokens} / out ${u.output_tokens} / cache read ${u.cache_read_input_tokens} / cache write ${u.cache_creation_input_tokens}` +
-      (ev.subagent_stats ? ` · sub-agents ${ev.subagent_stats.completed}/${ev.subagent_stats.spawned}` : '');
+/* ---------- chats ---------- */
+// Agent text is Markdown. Rendered with marked, then sanitized (it is model output); cached because chats re-render often.
+const mdCache = new Map();
+function md(t) {
+  t = String(t ?? '');
+  if (!window.marked || !window.DOMPurify) return `<p>${esc(t)}</p>`;
+  if (!mdCache.has(t)) { if (mdCache.size > 2000) mdCache.clear(); mdCache.set(t, DOMPurify.sanitize(marked.parse(t, { gfm: true, breaks: true }))); }
+  return `<div class="md">${mdCache.get(t)}</div>`;
+}
+const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+// One line of the conversation, as Claude Code prints it: a marker, then the body. The time is on hover.
+const ln = (cls, mk, body, at, lbl) => `<div class="ln ${cls}"${at ? ` title="${time(at)}"` : ''}><span class="mk"${lbl ? ` role="img" aria-label="${lbl}" title="${lbl}"` : ' aria-hidden="true"'}>${mk}</span><div class="lb">${body}</div></div>`;
+function itemHTML(a, it) {
+  if (it.moved) return '';
+  const q = it.queued ? ' <span class="qtag">Queued until its turn ends</span>' : it.dropped ? ' <span class="qtag">Not delivered</span>' : it.wasQueued ? ' <span class="faint">(was queued)</span>' : '';
+  if (it.k === 'user') { const t = it.shown || it.text; return ln('you', '&gt;', `${it.imgs ? `<div class="thumbs">${it.imgs.map((n) => `<a class="thumb" href="/images/${esc(n)}" target="_blank" rel="noopener" title="Open the image full size"><img src="/images/${esc(n)}" alt="Attached image"></a>`).join('')}</div>` : ''}${t ? `<p>${esc(t)}${q}</p>` : q}`, it.at); }
+  if (it.k === 'msg') {
+    const body = String(it.text).replace(/^(Message from [^:]+|Result from sub-agent [^:]+): /, '');
+    const lbl = it.via === 'result' ? 'Result from sub-agent' : 'Message from';
+    return ln('msg', '&gt;', `<div class="lh">${lbl} <button class="flk" data-act="jump" data-id="${esc(it.from)}">${esc(it.from)}</button>${q}</div>${md(body)}`, it.at);
+  }
+  if (it.k === 'text') return ln(it.fin ? 'fin' : '', '●', md(it.text) + (it.fin && a.kind === 'builtin' ? `<div class="fend">Returned to ${esc(a.parent)}</div>` : ''), it.at, it.fin ? 'End of turn' : '');
+  if (it.k === 'tool') {
+    const n = it.name && it.text.startsWith(it.name + ' ') ? it.name : '', rest = n ? it.text.slice(n.length + 1).trim() : '';
+    const st = it.ok === true ? ['ok', 'Done'] : it.ok === false ? ['bad', 'Failed'] : ['run', 'Running'];
+    return ln('tool ' + st[0], '●', `<div class="th">${n ? `<b>${esc(n)}</b>${rest ? `(${esc(rest)})` : ''}` : `<b>${esc(it.text)}</b>`}</div>${it.out ? `<div class="out"><span aria-hidden="true">⎿</span><code>${esc(it.out)}</code></div>` : ''}`, it.at, st[1]);
+  }
+  if (it.k === 'spawn') return `<button class="ln fspawn" data-act="open" data-id="${esc(it.ref)}"><span class="mk" aria-hidden="true">●</span><span class="lb">Started ${esc(it.subtype || '')} sub-agent: <b>${esc(it.text)}</b></span></button>`;
+  return `<div class="fsys">${esc(it.text)}</div>`;
+}
+function convHTML(a) {
+  let h = '';
+  if (a.kind === 'builtin') h += `<div class="fctx">${I('bot')}<span>Started by ${nb(a.parent)} <button class="flk" data-act="jump" data-id="${esc(a.parent)}">${esc(a.parent)}</button>; message it through its parent.</span></div>${a.prompt ? ln('msg', '&gt;', `<div class="lh">Prompt from ${esc(a.parent)}</div>${md(a.prompt)}`) : ''}`;
+  if (a.kind === 'fork') h += `<div class="fctx">${I('branch')}<span>Forked from ${nb(a.parent)} <button class="flk" data-act="jump" data-id="${esc(a.parent)}">${esc(a.parent)}</button>'s session; each turn's result goes back to it.</span></div>`;
+  h += a.items.map((it) => itemHTML(a, it)).join('');
+  return h || '<div class="fsys">Nothing yet</div>';
+}
+// Composer pieces shared by agent chats and the new-agent chat: images waiting to be sent, and the button that adds them.
+function thumbsHTML(id) {
+  const atts = UI.atts[id] || [];
+  return atts.length ? `<div class="thumbs">${atts.map((x, n) => `<span class="thumb"><img src="${x.url}" alt="Image to send"><button class="tx" data-act="attx" data-id="${id}" data-n="${n}" aria-label="Remove this image" title="Remove">×</button></span>`).join('')}</div>` : '';
+}
+const attachBtn = (id) => `<button class="ghost attb" data-act="attach" data-id="${id}" title="Attach images; you can also paste or drop them here">${I('image')}Attach image</button>`;
+function colHTML(id) {
+  const a = A(id), b = a.kind === 'builtin', f = famOf(a), kids = kidsOf(a.id).map((k) => nb(k.id, 'c')).join('');
+  const hint = !running(a) ? 'Not running: Enter resumes its saved session' : a.status === 'working' ? 'Busy: your message waits for the end of its turn · Esc stops the turn' : 'Enter to send · Shift+Enter for a new line';
+  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${thumbsHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div><div class="row">${attachBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
+  const label = `${esc(b ? nameOf(a) + ' · read-only' : a.id + ' · ' + a.model)}${a.status === 'stopped' ? ' · Stopped' : ''}`, open = !!UI.use[a.id];
+  const name = a.usage ? `<button class="ghost cname ell" data-act="use" data-id="${a.id}" aria-expanded="${open}" title="${open ? 'Hide' : 'Show'} usage">${label}</button>` : `<span class="muted ell cname">${label}</span>`;
+  return `<section class="panel chcol${f ? ` fam fam${f}` : ''}" data-col="${a.id}" aria-label="Chat: ${esc(a.title)}"><header><span class="bgrip" draggable="true" data-cgrip="${a.id}" title="Drag to move this chat" aria-hidden="true">⠿</span>${nb(a.id)}${f ? '<span class="fdot" aria-hidden="true"></span>' : ''}${I(b ? 'bot' : a.kind === 'fork' ? 'branch' : 'terminal')}<h2 class="ell" style="min-width:0">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</h2>${kids}${fst(a)}${name}${boxActs(a, 'ghost')}<button class="ghost" data-act="close" data-id="${a.id}" aria-label="Close this chat">×</button></header>${a.usage && open ? `<div class="cuse" title="${esc(a.cmd || '')}">${esc(usageText(a))}</div>` : ''}
+    <div class="fconv" data-conv="${a.id}">${convHTML(a)}</div>${foot}</section>`;
+}
+// "New agent" opens this empty chat first; its first message is the task that starts the agent. It lives only in the page.
+function newColHTML() {
+  return `<section class="panel chcol" data-col="new" aria-label="Chat: new agent"><header>${I('terminal')}<h2 class="ell" style="min-width:0">New agent</h2><span class="muted ell" style="font-size:12px">Not started</span><span style="flex:1"></span><button class="ghost" data-act="close" data-id="new" aria-label="Close this chat without starting an agent">×</button></header>
+    <div class="fconv" data-conv="new"><div class="fsys">Your first message is the task. Sending it starts its own <span class="mono">claude</span> process and session in this repo, with its own lane; it can message other agents by name.</div></div>
+    <div class="fcomp" data-comp="new">${thumbsHTML('new')}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="new" aria-label="Task for the new agent" placeholder="What should this agent do?">${esc(UI.drafts.new || '')}</textarea></div><div class="row">${attachBtn('new')}<label class="row faint" style="font-size:11px">Model<select data-newmodel aria-label="Model for the new agent">${S.models.map((m) => `<option ${m === UI.newChat.model ? 'selected' : ''}>${m}</option>`).join('')}</select></label>${UI.newChat.err ? `<span class="err" style="font-size:11px">${esc(UI.newChat.err)}</span>` : ''}<span class="faint" style="font-size:11px">Enter starts the agent</span></div></div></section>`;
+}
+function chatsHTML() {
+  const open = curChats().filter((id) => inWf(A(id))); // ids from storage may not have arrived yet
+  $('#chatn').textContent = open.length ? `${open.length} open · up to 3` : '';
+  if (!open.length && !UI.newChat) return '<div class="empty">Click a box in the discussion flow to open its chat here.</div>';
+  shown = open;
+  const cols = open.map((id) => colHTML(id));
+  if (UI.newChat) cols.unshift(newColHTML());
+  return `<div class="chcols" style="--n:${UI.cols || cols.length}">${cols.join('')}</div><div class="chgrip" role="separator" aria-orientation="horizontal" aria-label="Chat height" aria-valuenow="${UI.chatH}" tabindex="0" title="Drag to change chat height; double-click to reset"></div>`;
+}
+// Every chat column shares one height, kept across reloads. The variable sits on #chats so re-renders keep it.
+function setChatH(h, save) {
+  UI.chatH = Math.round(Math.min(Math.max(h, 200), Math.max(200, innerHeight - 40)));
+  $('#chats').style.setProperty('--chat-h', UI.chatH + 'px');
+  const g = $('#chats .chgrip'); if (g) g.setAttribute('aria-valuenow', UI.chatH);
+  if (save) store.set('lookout.chatH', UI.chatH);
+}
+// first: put a newly opened chat in the first column, where the new-agent chat it replaces sat.
+function openChat(id, first) {
+  const l = curChats().filter((x) => inWf(A(x)));
+  if (!l.includes(id)) { if (l.length >= 3) l.pop(); first ? l.unshift(id) : l.push(id); }
+  setChats(l);
+  render(true);
+  requestAnimationFrame(() => { const c = document.querySelector(`[data-col="${CSS.escape(id)}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); flash(c); } });
+}
+function flash(el) { el.classList.remove('fflash'); void el.offsetWidth; el.classList.add('fflash'); }
+function jump(id) {
+  const el = document.querySelector(`#flow [data-box="${CSS.escape(id)}"]`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' }); flash(el);
+}
+
+/* ---------- side block: Visual lists the visual companion pages agents wrote (real); Docs, Decisions and Outcomes are mocks ---------- */
+const SIDE = [['docs', 'Docs', 'doc'], ['vis', 'Visual', 'eye'], ['dec', 'Decisions', 'diamond'], ['out', 'Outcomes', 'out']];
+const MDOCS = [['Research', [['OAuth providers compared: Google, GitHub, Apple', 'Research'], ['Where other apps keep login state', 'Research']]],
+  ['Spec', [['Login with OAuth: PRD draft', 'PRD'], ['Account linking rules', 'Spec']]]];
+const MDEC = [['D1', 'Use PKCE with S256 for every provider', 'Q1 · agent-1'], ['D2', 'Keep login state in a server-side store, not a cookie', 'Q2 · agent-1'],
+  ['D3', 'Keep password login next to OAuth', 'Q3 · you'], ['D4', 'Link accounts by verified email only', 'Q4 · agent-1.1']];
+const MOUT = [['O1', 'Sign in with Google and GitHub', 'D1'], ['O2', 'A stolen cookie alone cannot finish a login', 'D2'], ['O3', 'Existing password users keep their login', 'D3'], ['O4', 'One account per person across providers', 'D4']];
+const mockNote = (t) => `<div class="row" style="margin-bottom:8px"><span class="mtag">Mock</span><span class="faint" style="font-size:11px">${t}</span></div>`;
+const wfVisuals = () => { const dirs = (curWf() && curWf().dirs) || []; return S.visuals.filter((v) => v.repo || dirs.includes(v.root)); };
+const sideCount = (k) => k === 'docs' ? MDOCS.reduce((n, g) => n + g[1].length, 0) : k === 'vis' ? wfVisuals().length : k === 'dec' ? MDEC.length : MOUT.length;
+const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
+function visHTML() {
+  const vs = wfVisuals();
+  if (!vs.length) return '<div class="empty">When an agent explains something visually with the brainstorming visual companion, the page lands here. Each one opens in its own window.</div>';
+  return `<div class="slist">${vs.map((v) => `<div class="vrow"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">${I('ext')}Open in window</button></div>
+    <div class="row faint" style="font-size:11px"><span class="mono ell" style="flex:1" title="${esc(v.root + '/' + v.path)}">${esc(v.path.split('/').pop())}</span><span title="${esc(new Date(v.t).toLocaleString())}">${ago(v.t)}</span></div></div>`).join('')}</div>`;
+}
+function sideHTML() {
+  const k = UI.tab, vnew = k !== 'vis' && wfVisuals().some((v) => v.t > UI.seenVis);
+  if (k === 'vis') { const top = Math.max(0, ...wfVisuals().map((v) => v.t)); if (top > UI.seenVis) { UI.seenVis = top; store.set('lookout.seenVis', top); } }
+  const body = k === 'vis' ? visHTML()
+    : k === 'docs' ? mockNote('Docs the agents write: research, the PRD and the spec.') + MDOCS.map(([g, ds]) => `<div class="sgrp"><div class="lbl">${g}</div><ul class="mlist">${ds.map(([t, m]) => li('', t, m)).join('')}</ul></div>`).join('')
+    : k === 'dec' ? mockNote('Each decision links to the question it answers.') + `<div class="slist">${MDEC.map(([r, t, m]) => `<div class="dcard"><div class="row"><span class="ref">${r}</span><span style="flex:1">${t}</span></div><span class="faint" style="font-size:11px">${m}</span></div>`).join('')}</div>`
+    : mockNote('These become PRD, spec and plan items.') + `<ul class="mlist">${MOUT.map(([r, t, m]) => li(`<span class="ref">${r}</span>`, t, `from ${m}`)).join('')}</ul>`;
+  return `<nav class="rail" role="tablist" aria-label="Sections">${SIDE.map(([t, n, ic]) => { const c = sideCount(t), nw = t === 'vis' && vnew;
+    return `<button class="ri${t === k ? ' on' : ''}" role="tab" data-act="stab" data-s="${t}" aria-selected="${t === k}" aria-label="${n}: ${c}${nw ? ', new' : ''}">${I(ic)}${n}${c ? `<span class="cnt">${c}</span>` : ''}${nw ? '<span class="dot"></span>' : ''}</button>`; }).join('')}</nav>
+    <div role="tabpanel" aria-label="${SIDE.find((x) => x[0] === k)[1]}">${body}</div>`;
+}
+// A visual opens in a window named after it, so opening it again reloads that window and brings it to the front.
+function openVisual(id) { const w = window.open(`/visuals/${id}`, `lookout-visual-${id}`); if (w) w.focus(); }
+
+/* ---------- render ---------- */
+let raf = 0;
+function render(now) {
+  cancelAnimationFrame(raf);
+  if (now) return paint();
+  raf = requestAnimationFrame(paint);
+}
+function paint() {
+  if (dragChat) return void (paintLater = true); // re-rendering would drop the chat being dragged
+  // Keep focus, caret and each conversation's scroll position across the full re-render.
+  const ae = document.activeElement, draft = ae && ae.dataset && ae.dataset.draft, sel = draft && [ae.selectionStart, ae.selectionEnd], grip = ae && ae.matches && ae.matches('.chgrip');
+  const scroll = {};
+  document.querySelectorAll('[data-conv]').forEach((c) => { scroll[c.dataset.conv] = c.scrollHeight - c.scrollTop - c.clientHeight < 30 ? 'end' : c.scrollTop; });
+  $('#chats').innerHTML = chatsHTML();
+  $('#cols').innerHTML = segHTML('cols', 'Chat columns', [[0, 'Auto', 'One column per open chat'], [1, '1', '1 column'], [2, '2', '2 columns'], [3, '3', '3 columns']]);
+  $('#flow').innerHTML = flowHTML();
+  $('#side').innerHTML = sideHTML();
+  document.querySelectorAll('[data-conv]').forEach((c) => { const s = scroll[c.dataset.conv]; c.scrollTop = s === undefined || s === 'end' ? c.scrollHeight : s; });
+  if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus(); t.setSelectionRange(...sel); } }
+  if (grip) { const g = $('#chats .chgrip'); if (g) g.focus(); }
+  $('#wfs').innerHTML = wfsHTML();
+  const w = curWf();
+  document.documentElement.style.setProperty('--wf-h', w && Number.isFinite(w.hue) ? w.hue : 195);
+  $('#wfname').textContent = w ? w.name : '';
+  const dirs = (w && w.dirs) || [];
+  $('#wfdirs').innerHTML = `${I('folder')}<span>This repo${dirs.length ? ' plus' : ' only'}</span>${dirs.map((d) => `<span class="wdir" title="${esc(d)}">${esc(d)}</span>`).join('')}`;
+  const all = Object.values(S.agents).filter(inWf), own = all.filter(owned);
+  const cost = own.reduce((t, a) => t + ((a.usage && a.usage.cost) || 0), 0);
+  $('#sum').textContent = live ? `${own.length} agent${own.length === 1 ? '' : 's'} you started · ${all.length - own.length} built-in sub-agent${all.length - own.length === 1 ? '' : 's'} · ${own.filter((a) => a.status === 'working').length} working · $${cost.toFixed(4)} list price, billed to your subscription` : 'Disconnected from the server, reconnecting…';
+}
+
+function segHTML(k, label, opts) {
+  return `<span class="row segw"><span class="muted" style="font-size:12px">${label}</span><span class="seg" role="group" aria-label="${label}">${opts.map(([n, t, tip]) => `<button data-act="seg" data-k="${k}" data-n="${n}" aria-pressed="${UI[k] === n}" title="${tip}">${t}</button>`).join('')}</span></span>`;
+}
+
+/* ---------- layout: blocks are moved between columns by dragging their header grip or with the arrow buttons ---------- */
+// The block sections are moved, never re-created, so their contents and listeners survive.
+function layoutPaint() {
+  const live = $('#live'), n = UI.lc;
+  live.style.setProperty('--lc', n);
+  const blks = Object.fromEntries([...live.querySelectorAll('[data-blk]')].map((b) => [b.dataset.blk, b]));
+  const cols = [...Array(n)].map((_, i) => { const c = document.createElement('div'); c.className = 'lcol'; c.dataset.lcol = i; return c; });
+  for (const p of UI.lay) {
+    const b = blks[p.id]; if (!b) continue;
+    const c = Math.min(p.col, n - 1);
+    cols[c].append(b);
+    b.querySelector('[data-dir="-1"]').disabled = c === 0;
+    b.querySelector('[data-dir="1"]').disabled = c === n - 1;
+  }
+  live.replaceChildren(...cols);
+  $('#lcn').value = n > 3 ? n : ''; // the presets cover 1 to 3
+  document.querySelectorAll('#lcseg button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === n));
+}
+function setLayout(lay, n) {
+  UI.lay = lay; UI.lc = n;
+  store.set('lookout.lay', lay); store.set('lookout.lc', n);
+  layoutPaint();
+}
+// Move a block to column col; before = id of the block it should sit above, or null for the end of that column.
+function moveBlock(id, col, before) {
+  const lay = UI.lay.map((p) => ({ id: p.id, col: Math.min(p.col, UI.lc - 1) })), it = lay.find((p) => p.id === id);
+  lay.splice(lay.indexOf(it), 1); it.col = col;
+  const at = before ? lay.findIndex((p) => p.id === before) : -1;
+  if (at < 0) lay.push(it); else lay.splice(at, 0, it);
+  setLayout(lay, UI.lc);
+}
+
+/* ---------- workflows: each one holds its own agents, chats and phase views ---------- */
+function wfsHTML() {
+  const rows = [...S.workflows].sort(byAge).map((w) => {
+    const ag = Object.values(S.agents).filter((a) => a.wf === w.id), n = ag.filter(owned).length, work = ag.filter((a) => a.status === 'working').length;
+    return `<button class="wf${w.id === UI.wf ? ' on' : ''}" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}" style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b><small>${n} agent${n === 1 ? '' : 's'}${work ? ` · ${work} working` : ''} · ${(PH[w.phase] || PH[0]).n}</small></button>${w.id === UI.wf ? '<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>' : ''}`;
+  }).join('');
+  return `${rows}<button data-act="wfnew">New workflow</button>`;
+}
+
+/* ---------- dialogs ---------- */
+// Top bar color for a workflow: 24 hues 15° apart, shown in this theme's shade. Hues other workflows use are dimmed but still pickable.
+function huesHTML(w) {
+  const used = new Map(S.workflows.filter((x) => x !== w && Number.isFinite(x.hue)).map((x) => [x.hue, x.name]));
+  const cur = w && Number.isFinite(w.hue) ? w.hue : null;
+  return `<fieldset class="hues"><legend>Color${w ? '' : ' (leave unpicked to get the one least like the others)'}</legend>${[...Array(24)].map((_, i) => { const h = i * 15, u = used.get(h);
+    return `<label class="hue${u ? ' used' : ''}" style="--wf-h:${h}" title="${u ? `Used by ${esc(u)}` : `Hue ${h}`}"><input type="radio" name="wfhue" value="${h}"${h === cur ? ' checked' : ''} aria-label="${u ? `Hue ${h}, used by ${esc(u)}` : `Hue ${h}`}"></label>`; }).join('')}</fieldset>`;
+}
+function dlgHTML(d) {
+  const models = (sel) => `<label>Model<select data-f="model">${S.models.map((m) => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('')}</select></label>`;
+  const err = d.err ? `<div class="err">${esc(d.err)}</div>` : '';
+  if (d.kind === 'wfname' && d.confirm) { const w = curWf(), n = Object.values(S.agents).filter((a) => a.wf === UI.wf && a.pid).length;
+    return `<h2>Delete ${esc(w ? w.name : 'this workflow')}?</h2><p>${n ? `Stops its ${n} running agent${n === 1 ? '' : 's'} and moves` : 'Moves'} the workflow's file and its agents' logs to <span class="mono">${esc(S.store)}/trash</span>. Claude Code's own session files stay where they are.</p>
+    ${err}<div class="acts"><button data-act="wfdelno">Keep it</button><button class="pri danger" data-act="wfdelok">Delete workflow</button></div>`; }
+  if (d.kind === 'wf' || d.kind === 'wfname') { const w = curWf(); const ed = d.kind === 'wfname' && w;
+    return `<h2>${ed ? 'Edit workflow' : 'New workflow'}</h2><p>A workflow holds its own agents, chats and phases. Agents only see and message agents in the same workflow.</p>
+    <label>Name<input data-f="name" value="${ed ? esc(w.name) : ''}" placeholder="For example: Add OAuth login" style="background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"></label>
+    ${huesHTML(ed ? w : null)}
+    <div class="flds"><span class="muted" style="font-size:12px">Extra folders</span><div id="dirlist">${dirsHTML(d)}</div>
+      <div class="row"><button data-act="dirpick">${I('folder')}Choose folders…</button><input data-dirin class="mono" placeholder="or type a path, e.g. ~/projects/shared-lib" style="flex:1;min-width:0;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"><button data-act="diradd">Add</button></div></div>
+    <p>Agents work in this repo and can also read these folders, like <span class="mono">/add-dir</span> (passed as <span class="mono">--add-dir</span>). ${ed ? 'Agents already running keep the folders they started with.' : ''}</p>${err}<div class="acts">${ed ? '<button class="danger" data-act="wfdel" style="margin-right:auto">Delete workflow</button>' : ''}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${ed ? 'Save' : 'Create workflow'}</button></div>`; }
+  if (d.kind === 'sub') { const p = A(d.id); return `<h2>New sub-agent of ${esc(p.id)}</h2><p>Forks ${esc(p.id)}'s session into a new process, so it starts with everything ${esc(p.id)} knows. Each of its turn results goes back to ${esc(p.id)} as a message.</p>
+    <label>Task<textarea rows="4" data-f="task" placeholder="What should the sub-agent do?"></textarea></label>${models(p.model)}${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Start the sub-agent</button></div>`; }
+  const others = Object.values(S.agents).filter((o) => owned(o) && inWf(o) && o.id !== d.id).sort(byAge);
+  return `<h2>Connect ${esc(d.id)} to another agent</h2><p>${esc(d.id)} gets your message with the other agent's name and reaches it with the send_to tool.</p>
+    ${others.length ? `<label>Agent<select data-f="to">${others.map((o) => `<option value="${o.id}">${esc(o.id)}: ${esc(o.title)}</option>`).join('')}</select></label><label>Message<textarea rows="3" data-f="text" placeholder="What should they work out together?"></textarea></label>` : '<p>No other agents to connect to.</p>'}
+    ${err}<div class="acts"><button data-act="dlgx">Cancel</button>${others.length ? `<button class="pri" data-act="dlgok">Send to ${esc(d.id)}</button>` : ''}</div>`;
+}
+// The workflow dialog's folder list lives in UI.dlg.dirs until Save; only the list re-renders so typed text stays.
+const dirsHTML = (d) => d.dirs.length ? `<ul class="dlist">${d.dirs.map((x, i) => `<li><span class="mono ell" title="${esc(x)}">${esc(x)}</span><button class="ghost" data-act="dirdel" data-i="${i}" aria-label="Remove ${esc(x)}">×</button></li>`).join('')}</ul>` : '<p class="faint" style="margin:4px 0">None yet: agents only see this repo.</p>';
+function addDirs(list) { const d = UI.dlg; for (const x of list) if (x && !d.dirs.includes(x)) d.dirs.push(x); $('#dirlist').innerHTML = dirsHTML(d); }
+async function pickDirs(btn) {
+  btn.disabled = true; btn.lastChild.textContent = 'Waiting for the folder dialog…';
+  try { const r = await post('/api/pick-folders', {}); addDirs(r.dirs || []); }
+  catch (e) { const el = $('#dlg .err') || $('#dlg .acts').insertAdjacentElement('beforebegin', document.createElement('div')); el.className = 'err'; el.textContent = e.message; }
+  finally { btn.disabled = false; btn.lastChild.textContent = 'Choose folders…'; }
+}
+function openDlg(d) { UI.dlg = d; $('#dlg').innerHTML = `<div class="scrim" data-act="dlgx"><div class="dlg" role="dialog" aria-modal="true">${dlgHTML(d)}</div></div>`; const t = $('#dlg input, #dlg textarea'); if (t) t.focus(); }
+function closeDlg() { UI.dlg = null; $('#dlg').innerHTML = ''; }
+async function post(url, data, method = 'POST') {
+  const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+  return j;
+}
+async function dlgOk() {
+  const d = UI.dlg, f = {};
+  if (d.confirm) return; // deleting needs the button, not Ctrl+Enter
+  document.querySelectorAll('#dlg [data-f]').forEach((x) => (f[x.dataset.f] = x.value.trim()));
+  const hue = $('#dlg input[name=wfhue]:checked'); if (hue) f.hue = +hue.value;
+  if (d.dirs) { const typed = $('#dlg [data-dirin]'); if (typed && typed.value.trim()) addDirs([typed.value.trim()]); f.dirs = d.dirs; }
+  try {
+    if (d.kind === 'wf') { if (!f.name) throw new Error('Write a name first.'); const w = await post('/api/workflows', f); closeDlg(); UI.wf = w.id; store.set('lookout.wf', w.id); render(true); phasesPaint(); }
+    else if (d.kind === 'wfname') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/workflows/${UI.wf}`, f); closeDlg(); }
+    else if (d.kind === 'sub') { if (!f.task) throw new Error('Write a task first.'); const r = await post(`/api/agents/${d.id}/sub`, f); closeDlg(); openChat(r.id); }
+    else { if (!f.text) throw new Error('Write a message first.'); await post(`/api/agents/${d.id}/connect`, f); closeDlg(); openChat(d.id); }
+  } catch (e) { const el = $('#dlg .err') || $('#dlg .acts').insertAdjacentElement('beforebegin', document.createElement('div')); el.className = 'err'; el.textContent = e.message; }
+}
+function openNew() {
+  // Preselect the model of the agent started most recently, in any workflow.
+  const last = Object.values(S.agents).filter((a) => a.kind === 'top').sort(byAge).pop();
+  UI.newChat ||= { model: last ? last.model : S.defaultModel };
+  render(true);
+  requestAnimationFrame(() => { const c = $('[data-col="new"]'); if (!c) return; c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); flash(c); c.querySelector('textarea').focus(); });
+}
+async function startNew() {
+  const task = (UI.drafts.new || '').trim(), atts = UI.atts.new || [];
+  if (!task) { UI.newChat.err = 'Write a task first.'; return render(true); }
+  try { const r = await post('/api/agents', { task, model: UI.newChat.model, wf: UI.wf, images: atts.map(({ type, data }) => ({ type, data })) }); UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; openChat(r.id, true); }
+  catch (e) { UI.newChat.err = e.message; render(true); }
+}
+async function send(id) {
+  if (id === 'new') return startNew();
+  const text = (UI.drafts[id] || '').trim(), atts = UI.atts[id] || [];
+  if (!text && !atts.length) return;
+  try { await post(`/api/agents/${id}/send`, { text, images: atts.map(({ type, data }) => ({ type, data })) }); delete UI.drafts[id]; delete UI.atts[id]; render(true); }
+  catch (e) { alert(e.message); }
+}
+// Images to send with the next message: pasted, dropped on the composer or picked with "Attach image". Same types and size the API takes.
+const IMG_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+function attach(id, files) {
+  const imgs = [...files].filter((f) => f.type.startsWith('image/'));
+  if (!imgs.length) return alert('Only images can be attached: PNG, JPEG, GIF or WebP.');
+  const bad = imgs.find((f) => !IMG_TYPES.includes(f.type)), big = imgs.find((f) => f.size > 5 * 1024 * 1024);
+  if (bad) return alert(`${bad.name || 'This image'} is ${bad.type}; attach a PNG, JPEG, GIF or WebP image.`);
+  if (big) return alert(`${big.name || 'This image'} is over 5 MB; attach a smaller one.`);
+  for (const f of imgs) {
+    const r = new FileReader();
+    r.onload = () => { (UI.atts[id] ||= []).push({ type: f.type, url: r.result, data: r.result.slice(r.result.indexOf(',') + 1) }); render(true); };
+    r.readAsDataURL(f);
   }
 }
-
-function renderAgent(a) {
-  const sub = a.id !== 'main';
-  const acts = a.acts.slice(-8).map((x) => `<li class="${x.kind}${x.ok ? ' ok' : ''}">${esc(x.text)}</li>`).join('');
-  return `<div class="box${sub ? ' sub' : ''}">
-    <div class="hd"><b>${esc(a.title)}</b>${a.type ? `<span class="tag">${esc(a.type)}</span>` : ''}
-      <span class="pill ${a.status}">${a.status}</span>${a.progress ? `<span class="muted">${esc(a.progress)}</span>` : ''}</div>
-    <div class="bd">${a.prompt ? `<div class="prompt">${esc(a.prompt)}</div>` : ''}
-      <ul class="acts">${acts || '<li class="muted">No activity yet</li>'}</ul>
-      ${a.result ? `<div class="result">${esc(a.result)}</div>` : ''}${a.usage ? `<div class="usage">${esc(a.usage)}</div>` : ''}</div>
-    ${a.kids.length ? `<div class="kids">${a.kids.map((k) => renderAgent(agents[k])).join('')}</div>` : ''}
-  </div>`;
+function pickImages(id) {
+  const i = document.createElement('input');
+  i.type = 'file'; i.accept = IMG_TYPES.join(','); i.multiple = true;
+  i.onchange = () => attach(id, i.files);
+  i.click();
 }
-let raf = 0;
-const render = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { $('#tree').innerHTML = renderAgent(agents.main); }); };
-const setStatus = (t) => { $('#status').textContent = t; };
 
-new EventSource('/events').onmessage = (m) => { handle(JSON.parse(m.data)); render(); };
+/* ---------- events ---------- */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  if (b.classList.contains('scrim') && e.target !== b) return; // clicks inside the dialog
+  const id = b.dataset.id;
+  switch (b.dataset.act) {
+    case 'open': return openChat(id);
+    case 'use': UI.use[id] = !UI.use[id]; return render(true);
+    case 'close': if (id === 'new') { UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; return render(true); } setChats(curChats().filter((x) => x !== id)); return render(true);
+    case 'wf': UI.wf = id; store.set('lookout.wf', id); render(true); return phasesPaint();
+    case 'wfnew': return openDlg({ kind: 'wf', dirs: [] });
+    case 'wfdel': UI.dlg.confirm = true; return openDlg(UI.dlg);
+    case 'wfdelno': UI.dlg.confirm = false; return openDlg(UI.dlg);
+    case 'wfdelok': return post(`/api/workflows/${UI.wf}`, {}, 'DELETE').then(closeDlg, (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); });
+    case 'wfrename': { const w = S.workflows.find((x) => x.id === UI.wf); return openDlg({ kind: 'wfname', dirs: [...((w && w.dirs) || [])] }); }
+    case 'dirpick': return pickDirs(b);
+    case 'diradd': { const i = $('#dlg [data-dirin]'); addDirs([i.value.trim()]); i.value = ''; return i.focus(); }
+    case 'dirdel': UI.dlg.dirs.splice(+b.dataset.i, 1); $('#dirlist').innerHTML = dirsHTML(UI.dlg); return;
+    case 'jump': e.stopPropagation(); return jump(id);
+    case 'phase': setWf({ phase: +b.dataset.i }); render(true); return phasesPaint();
+    case 'new': return openNew();
+    case 'sub': return openDlg({ kind: 'sub', id });
+    case 'connect': return openDlg({ kind: 'connect', id });
+    case 'dlgx': return closeDlg();
+    case 'dlgok': return dlgOk();
+    case 'send': return send(id);
+    case 'attach': return pickImages(id);
+    case 'attx': UI.atts[id].splice(+b.dataset.n, 1); return render(true);
+    case 'bmove': { const id2 = b.closest('[data-blk]').dataset.blk, p = UI.lay.find((x) => x.id === id2); return moveBlock(id2, Math.min(p.col, UI.lc - 1) + +b.dataset.dir, null); }
+    case 'stab': UI.tab = b.dataset.s; store.set('lookout.tab', UI.tab); return render(true);
+    case 'vopen': return openVisual(id);
+    case 'lc': return setLayout(UI.lay, +b.dataset.n);
+    case 'seg': UI[b.dataset.k] = +b.dataset.n; store.set(`lookout.${b.dataset.k}`, UI[b.dataset.k]); return render(true);
+    case 'theme': { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; return; }
+  }
+});
+document.addEventListener('input', (e) => { if (e.target.id === 'fq') { UI.q = e.target.value; return render(); } if (e.target.dataset.draft) UI.drafts[e.target.dataset.draft] = e.target.value; });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && UI.dlg) return closeDlg();
+  if (e.key === 'Escape' && e.target.id === 'fq') { e.target.value = UI.q = ''; return render(); }
+  // As in the terminal: Enter sends a chat message, Shift+Enter starts a new line.
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.dataset.draft) { e.preventDefault(); return send(e.target.dataset.draft); }
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && UI.dlg) return dlgOk();
+  // Esc in a busy agent's composer stops its turn; the agent keeps its session.
+  if (e.key === 'Escape' && !UI.dlg && e.target.dataset.draft && e.target.dataset.draft !== 'new') { const a = A(e.target.dataset.draft); if (a && running(a) && a.status === 'working') return post(`/api/agents/${a.id}/interrupt`, {}).catch((er) => alert(er.message)); }
+  if (e.key === 'Enter' && e.target.dataset.dirin !== undefined) { e.preventDefault(); return $('#dlg [data-act="diradd"]').click(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fbox')) { e.preventDefault(); openChat(e.target.dataset.id); }
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('.chgrip')) { e.preventDefault(); setChatH(UI.chatH + (e.key === 'ArrowDown' ? 40 : -40), true); }
+});
+document.addEventListener('change', (e) => { if (e.target.dataset.newmodel !== undefined) UI.newChat.model = e.target.value; if (e.target.id === 'lcn' && e.target.value !== '') { const n = Math.min(6, Math.max(1, Math.round(+e.target.value) || 1)); setLayout(UI.lay, n); } });
+// Drag a block by its grip; dropping over another block puts it above that block, anywhere else in a column puts it last.
+let dragBlk = null, dragChat = null, paintLater = false;
+// Put chat id just before (or after) chat at; the order is the workflow's openChats.
+function moveChat(id, at, after) {
+  const l = curChats().filter((x) => inWf(A(x)) && x !== id);
+  l.splice(l.indexOf(at) + (after ? 1 : 0), 0, id);
+  setChats(l); render(true);
+}
+document.addEventListener('dragstart', (e) => {
+  const cg = e.target.closest && e.target.closest('[data-cgrip]');
+  if (cg) {
+    dragChat = cg.dataset.cgrip; const c = cg.closest('.chcol');
+    e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragChat); e.dataTransfer.setDragImage(c, 20, 20);
+    return requestAnimationFrame(() => c.classList.add('ph'));
+  }
+  const g = e.target.closest && e.target.closest('.bgrip'); if (!g) return;
+  const b = g.closest('[data-blk]'); dragBlk = b.dataset.blk;
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragBlk); e.dataTransfer.setDragImage(b, 20, 20);
+  requestAnimationFrame(() => b.classList.add('dragging'));
+});
+// As in editor tabs: the slot follows the pointer live, and the other chats slide aside to make room for it.
+function slideChats(move) {
+  const cols = [...document.querySelectorAll('#chats .chcol')], before = new Map(cols.map((c) => [c, c.getBoundingClientRect()]));
+  move();
+  for (const c of cols) {
+    const a = before.get(c), b = c.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
+    if (!dx && !dy) continue;
+    c.classList.remove('slide'); c.style.transform = `translate(${dx}px,${dy}px)`; void c.offsetWidth;
+    c.classList.add('slide'); c.style.transform = '';
+    // While it slides it still sits under the pointer; ignore it until it lands or the slot would swap straight back.
+    c.dataset.sliding = 1; clearTimeout(c.slideT); c.slideT = setTimeout(() => delete c.dataset.sliding, 160);
+  }
+}
+document.addEventListener('dragover', (e) => {
+  if (!dragChat || !e.target.closest || !e.target.closest('#chats')) return;
+  e.preventDefault();
+  const ph = document.querySelector(`#chats .chcol[data-col="${CSS.escape(dragChat)}"]`), c = e.target.closest('.chcol');
+  if (!ph || !c || c === ph || c.dataset.sliding) return;
+  const after = ph.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING;
+  slideChats(() => c.parentNode.insertBefore(ph, after ? c.nextSibling : c));
+});
+document.addEventListener('drop', (e) => {
+  if (!dragChat || !e.target.closest || !e.target.closest('#chats')) return;
+  e.preventDefault();
+  const l = [...document.querySelectorAll('#chats .chcol')].map((c) => c.dataset.col);
+  dragChat = null; paintLater = false;
+  setChats(l); render(true);
+});
+document.addEventListener('dragend', () => {
+  if (!dragChat) return;
+  dragChat = null; paintLater = false; render(true); // dropped outside the chats: back to the saved order
+});
+document.addEventListener('dragover', (e) => {
+  const c = dragBlk && e.target.closest && e.target.closest('.lcol'); if (!c) return;
+  e.preventDefault();
+  document.querySelectorAll('.lcol.over').forEach((x) => x !== c && x.classList.remove('over')); c.classList.add('over');
+});
+// Images pasted into a message box or dropped on its composer are attached to that message.
+document.addEventListener('paste', (e) => {
+  const id = e.target.dataset && e.target.dataset.draft, files = e.clipboardData && e.clipboardData.files;
+  if (!id || !files || ![...files].some((f) => f.type.startsWith('image/'))) return;
+  e.preventDefault(); attach(id, files);
+});
+const fileDrag = (e) => !dragBlk && !dragChat && e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+document.addEventListener('dragover', (e) => {
+  if (!fileDrag(e)) return;
+  e.preventDefault(); // also keeps a file dropped elsewhere from replacing the page
+  const c = e.target.closest && e.target.closest('[data-comp]');
+  e.dataTransfer.dropEffect = c ? 'copy' : 'none';
+  document.querySelectorAll('.fcomp.drop').forEach((x) => x !== c && x.classList.remove('drop')); if (c) c.classList.add('drop');
+});
+document.addEventListener('dragleave', (e) => { const c = e.target.closest && e.target.closest('[data-comp]'); if (c && !c.contains(e.relatedTarget)) c.classList.remove('drop'); });
+document.addEventListener('drop', (e) => {
+  if (!fileDrag(e)) return;
+  e.preventDefault();
+  const c = e.target.closest && e.target.closest('[data-comp]');
+  document.querySelectorAll('.fcomp.drop').forEach((x) => x.classList.remove('drop'));
+  if (c) attach(c.dataset.comp, e.dataTransfer.files);
+});
+document.addEventListener('drop', (e) => {
+  const c = dragBlk && e.target.closest && e.target.closest('.lcol'); if (!c) return;
+  e.preventDefault();
+  const over = e.target.closest('[data-blk]'), before = over && over.dataset.blk !== dragBlk ? over.dataset.blk : null;
+  moveBlock(dragBlk, +c.dataset.lcol, over && !before ? UI.lay[UI.lay.findIndex((p) => p.id === dragBlk) + 1]?.id || null : before);
+});
+document.addEventListener('dragend', () => { dragBlk = null; document.querySelectorAll('.lcol.over,.panel.dragging').forEach((x) => x.classList.remove('over', 'dragging')); });
+document.addEventListener('dblclick', (e) => { if (e.target.matches('.chgrip')) setChatH(480, true); });
+// Drag listeners sit on the document because a re-render can replace the grip mid-drag.
+document.addEventListener('pointerdown', (e) => {
+  if (!e.target.matches('.chgrip') || e.button !== 0) return;
+  e.preventDefault();
+  const y0 = e.clientY, h0 = UI.chatH;
+  document.body.style.cursor = 'ns-resize'; e.target.classList.add('drag');
+  const move = (m) => setChatH(h0 + m.clientY - y0);
+  const up = () => { document.removeEventListener('pointermove', move); document.body.style.cursor = ''; const g = $('#chats .chgrip'); if (g) g.classList.remove('drag'); setChatH(UI.chatH, true); };
+  document.addEventListener('pointermove', move);
+  document.addEventListener('pointerup', up, { once: true });
+});
+setChatH(UI.chatH);
+layoutPaint();
 
-$('#send').onclick = async () => {
-  const prompt = $('#prompt').value.trim();
-  if (!prompt) return;
-  const r = await fetch('/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt }) });
-  if (!r.ok) setStatus('Send failed: ' + (await r.text()));
-  else $('#prompt').value = '';
-};
-$('#stop').onclick = () => fetch('/stop', { method: 'POST' });
-render();
+/* ---------- server state over SSE ---------- */
+function apply(p) {
+  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
+  else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
+  else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
+  else if (p.t === 'links') S.links = p.links;
+  else if (p.t === 'workflows') S.workflows = p.workflows;
+  else if (p.t === 'visuals') S.visuals = p.visuals;
+  // Fall back to the first workflow when the remembered one is gone (deleted, or another store).
+  if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('lookout.wf', UI.wf); }
+  if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
+}
+if (typeof EventSource !== 'undefined') {
+  const es = new EventSource('/events');
+  es.onopen = () => { live = true; render(); };
+  es.onerror = () => { live = false; render(); };
+  es.onmessage = (m) => { live = true; apply(JSON.parse(m.data)); render(); };
+}
+render(true); phasesPaint();
 </script>
 </body>
 </html>
