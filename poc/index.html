@@ -276,6 +276,8 @@ body.dragging iframe{pointer-events:none}
 .farch{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px} .farch[aria-pressed="true"],.vrow .pin[aria-pressed="true"]{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
 .panel[data-blk="flow"] > header,.panel[data-blk="vis"] > header{container-type:inline-size}
 @container (max-width:640px){.farch .bl{display:none}}
+.panel[data-blk^="graph"] > header{container-type:inline-size} .gdup{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
+@container (max-width:520px){.gdup .bl{display:none}}
 .vrow{container:vrow/inline-size} @container vrow (max-width:420px){.vrow .bl{display:none}}
 .vrow.arch{background:var(--bg);border-style:dashed;border-color:var(--line-2)} .vrow.arch b{color:var(--faint)}
 .fflash{animation:fflash .9s} @keyframes fflash{30%{box-shadow:0 0 0 3px var(--warn)}}
@@ -397,6 +399,7 @@ const ICON = {
   eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   diamond: '<path d="M12 2 22 12 12 22 2 12z"/>',
   out: '<polyline points="20 6 9 17 4 12"/>',
+  copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
   ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
 };
 const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -931,7 +934,7 @@ function graphOpen(id) {
 }
 // A graph block's section; copies have a × that takes them out of the view.
 function graphSection(k) {
-  $('#live').insertAdjacentHTML('beforeend', `<section class="panel" data-blk="${esc(k)}" aria-label="Git graph"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I('branch')}<h2>Git graph</h2><span class="cnt" id="cnt-${esc(k)}"></span><span style="flex:1"></span><span id="sort-${esc(k)}"></span><button class="ghost" data-act="gdup" title="Add a copy of this block below it, to show another repo or worktree side by side">Duplicate</button>${k === 'graph' ? '' : `<button class="ghost" data-act="bclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button>`}</header><div class="pb gpb" id="b-${esc(k)}"></div></section>`);
+  $('#live').insertAdjacentHTML('beforeend', `<section class="panel" data-blk="${esc(k)}" aria-label="Git graph"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I('branch')}<h2>Git graph</h2><span class="cnt" id="cnt-${esc(k)}"></span><span style="flex:1"></span><span id="sort-${esc(k)}"></span><button class="ghost gdup" data-act="gdup" aria-label="Duplicate" title="Add a copy of this block below it, to show another repo or worktree side by side">${I('copy')}<span class="bl">Duplicate</span></button>${k === 'graph' ? '' : `<button class="ghost" data-act="bclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button>`}</header><div class="pb gpb" id="b-${esc(k)}"></div></section>`);
   graphPaint(k); if (S.workflows.length) graphLoad(k); // before the snapshot the repo list is unknown; it loads them all
 }
 // Copies saved in this view's layout get their sections back.
