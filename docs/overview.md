@@ -33,7 +33,7 @@ Once coding agents arrived, the hard part of the job moved. Today's tools don't 
 - **Agents:** you can start new agents, fork sub-agents off a running one, and watch the sub-agents Claude Code starts on its own (nested to any depth).
 - **Discussion flow:** a tree of every agent's box. Click one to open its chat (up to 3 columns). It supports search and archiving.
 - **Agent-to-agent messages:** a zero-dependency MCP relay (`poc/mcp-relay.js`) gives every agent `list_agents` and `send_to` tools.
-- **Layout blocks:** Chats, Discussion flow, Docs, Visual, Decisions and Outcomes. You can move them, collapse them and resize their columns. Visual lists the brainstorming visual-companion pages agents wrote and opens them in a floating panel. Docs lists the Markdown documents agents wrote.
+- **Layout blocks:** Chats, Discussion flow, Docs, Visual, Decisions and Outcomes. You can move them, collapse them and resize their columns. Visual lists the brainstorming visual-companion pages agents wrote and opens them in a floating panel. Docs lists the Markdown documents agents wrote. Git graph shows a repo's commits with branch lanes, like VS Code's or JetBrains' Git log; click a commit for its files and diffs.
 - **Persistence:** the server owns all state and the page gets live patches over SSE. Restarting the server brings every agent back as stopped, and messaging a stopped agent resumes its session.
 
 ## Where to read next

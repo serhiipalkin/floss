@@ -82,8 +82,6 @@ textarea{width:100%;resize:vertical;line-height:1.4}
 .dlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:180px;overflow:auto}
 .dlist li{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:6px;padding:3px 4px 3px 8px;background:var(--surface-2);font-size:12px;min-width:0}
 .dlist li span{flex:1}
-.wdirs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
-.wdir{font-family:var(--mono);font-size:11.5px;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0}
 .panel > header{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .panel > header h2{font-size:13px;font-weight:600;margin:0}
@@ -95,6 +93,7 @@ textarea{width:100%;resize:vertical;line-height:1.4}
 .step.view{color:var(--accent);background:var(--accent-bg);border-color:var(--line-2)}
 .steps .bar{width:10px;height:1px;background:var(--line-2)}
 .mtag{font-size:11px;font-weight:600;color:var(--warn);background:var(--warn-bg);border-radius:4px;padding:1px 6px}
+.mtag.ok{color:var(--muted);background:var(--surface-2)}
 .mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .mlist li{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--surface-2);min-width:0}
 .mlist .st{font-size:11px;border-radius:4px;padding:1px 6px;flex:none}
@@ -214,7 +213,7 @@ body.dragging iframe{pointer-events:none}
 .fcomp:focus-within .fpr{border-color:var(--muted)} .fcomp:focus-within .pr{color:var(--fg)}
 .fcomp textarea{border:0;border-radius:0;padding:0;resize:none;background:transparent;font:inherit;line-height:inherit;outline:none;field-sizing:content;min-height:var(--tlh);max-height:calc(var(--tlh) * 8)}
 /* as in Claude Code: rows start under the typed text, the selected one marked with ❯ in a 2ch gutter */
-.slm{max-height:calc(var(--tlh) * 12);overflow-y:auto;padding:0 8px 0 calc(8px + 2ch)}
+.slm{position:relative;max-height:calc(var(--tlh) * 12);overflow-y:auto;padding:0 8px 0 calc(8px + 2ch)}
 .slr{display:grid;grid-template-columns:2ch minmax(0,2fr) minmax(0,3fr);column-gap:0;cursor:pointer}
 .slr .slp{color:var(--accent)} .slr .sld{padding-left:2ch}
 .slr .sln{overflow-wrap:anywhere} .slr .sld{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -310,6 +309,23 @@ body.dragging iframe{pointer-events:none}
 /* or sits in the layout as a temporary block of its own: drag its bottom edge to change its height */
 .fblk > .pb{padding:0;height:560px;resize:vertical;overflow:hidden;border-radius:0 0 10px 10px}
 .fblk iframe{display:block;width:100%;height:100%;border:0;background:var(--surface)}
+/* Git graph: one row per commit, lanes in an svg on the left; author, date and hash drop out as the block narrows */
+#live .gpb{padding:0;height:480px;resize:vertical;overflow:auto}
+.gl{display:flex;flex-direction:column;font-size:12px;min-width:0}
+.grow{display:flex;align-items:center;gap:8px;height:26px;padding:0 10px 0 6px;cursor:pointer;min-width:0}
+.grow:hover{background:var(--surface-2)} .grow.on{background:var(--accent-bg)}
+.gsv{flex:none;overflow:visible} .gsv path{fill:none;stroke-width:2}
+.gmsg{flex:1;min-width:0} .gwork .gmsg{color:var(--muted);font-style:italic}
+.gau{width:110px;flex:none;color:var(--muted)} .gdt{width:132px;flex:none;color:var(--faint);font-variant-numeric:tabular-nums;text-align:right} .gsha{width:56px;flex:none;color:var(--faint);font-size:11px}
+@container (max-width:620px){.gau{display:none}} @container (max-width:480px){.gdt{display:none}} @container (max-width:360px){.gsha{display:none}}
+.gref{display:inline-block;font-family:var(--mono);font-size:10.5px;line-height:15px;padding:0 5px;margin-right:5px;border-radius:4px;border:1px solid var(--accent);color:var(--accent);background:var(--accent-bg);vertical-align:1px}
+.gref.ghead{font-weight:700;background:var(--accent);color:var(--on-accent)} .gref.grem{border-color:var(--line-2);color:var(--muted);background:var(--surface-2)} .gref.gtag{border-color:var(--warn);color:var(--warn);background:var(--warn-bg)}
+.gdet{display:flex;flex-direction:column;gap:6px;padding:8px 10px 10px 28px;border-bottom:1px solid var(--line);background:var(--surface-2);font-size:12px}
+.gbody{margin:0;white-space:pre-wrap;font-family:var(--mono);font-size:11.5px;color:var(--fg)}
+.gfiles{display:flex;flex-direction:column;gap:2px}
+.gfile{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:2px 6px;border-radius:4px;font-size:11.5px;min-width:0} .gfile:hover,.gfile[aria-expanded="true"]{background:var(--surface)}
+.gdiff{margin:2px 0 6px;padding:6px 0;max-height:360px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:6px;font-family:var(--mono);font-size:11px;line-height:1.45}
+.gdiff span{display:block;padding:0 8px;white-space:pre} .gadd{background:var(--ok-bg);color:var(--ok)} .gdel{background:var(--bad-bg);color:var(--bad)} .ghunk{color:var(--sub)}
 
 /* arrange: the layout zoomed out, one placeholder card per block, dragged into place */
 .arrs{display:flex;flex-direction:column;gap:12px;max-height:65vh;overflow:auto}
@@ -353,7 +369,7 @@ body.dragging iframe{pointer-events:none}
 </div>
 <div class="sub"><nav class="steps" id="steps" aria-label="Phases"></nav></div>
 <main style="min-width:0">
-<div class="wrap" style="padding-bottom:0"><div class="row"><h2 class="ell" id="wfname" style="font-size:16px;margin:0"></h2><button class="ghost" data-act="wfrename">Edit</button><span class="row lcw" style="margin-left:auto;font-size:12px"><span class="muted">Columns</span><span class="seg" id="lcseg" role="group" aria-label="Layout columns"><button data-act="lc" data-n="1" title="1 column">1</button><button data-act="lc" data-n="2" title="2 columns">2</button><button data-act="lc" data-n="3" title="3 columns">3</button></span><input class="lcn" id="lcn" type="number" min="1" max="6" placeholder="Custom" aria-label="Custom number of layout columns, 1 to 6"><button data-act="arrange" title="See every block as a card and drag them into place">Arrange blocks</button></span><button class="pri" data-act="new" style="flex:none">New agent</button></div><div class="wdirs" id="wfdirs"></div></div>
+<div class="wrap" style="padding-bottom:0"><div class="row"><h2 class="ell" id="wfname" style="font-size:16px;margin:0"></h2><button class="ghost" data-act="wfrename">Edit</button><span class="row lcw" style="margin-left:auto;font-size:12px"><span class="muted">Columns</span><span class="seg" id="lcseg" role="group" aria-label="Layout columns"><button data-act="lc" data-n="1" title="1 column">1</button><button data-act="lc" data-n="2" title="2 columns">2</button><button data-act="lc" data-n="3" title="3 columns">3</button></span><input class="lcn" id="lcn" type="number" min="1" max="6" placeholder="Custom" aria-label="Custom number of layout columns, 1 to 6"><button data-act="arrange" title="See every block as a card and drag them into place">Arrange blocks</button></span><button class="pri" data-act="new" style="flex:none">New agent</button></div></div>
 <div class="wrap" id="live">
   <section class="panel" data-blk="chats" aria-label="Chats"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span><button class="ghost bcoll" data-act="bcoll" aria-expanded="true" aria-label="Collapse this block" title="Collapse"><svg class="lu" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><h2>Chats</h2><span class="muted" id="chatn" style="font-size:12px;flex:1"></span><button class="ghost" data-act="arrange" data-what="chats" id="charr" title="See every open chat as a card and drag them into order">Arrange</button><span id="cols"></span></header><div class="pb" id="chats"></div></section>
   <section class="panel" data-blk="flow" aria-label="Discussion flow"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span><button class="ghost bcoll" data-act="bcoll" aria-expanded="true" aria-label="Collapse this block" title="Collapse"><svg class="lu" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button><h2>Discussion flow</h2><span class="muted" style="font-size:12px">Each agent you start is a lane; its sub-agents hang off it. Click a box to open its chat.</span><span style="flex:1"></span><span id="farch"></span><input class="fq" id="fq" type="search" placeholder="Search chats" aria-label="Search chats in this workflow" title="Matches titles, tasks and every message; Esc clears"></header><div class="pb" id="flow"></div></section>
@@ -387,13 +403,13 @@ const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // Server state (snapshot + patches over SSE) and page-only UI state.
-let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
+let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], repos: [], repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
-const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0) };
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'repos', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
 // Layouts saved before these blocks existed: the old combined block splits into the four, missing ones go to the last column (5 is clamped).
 UI.lay = UI.lay.flatMap((p) => p.id === 'side' ? ['docs', 'vis', 'dec', 'out'].map((id) => ({ id, col: p.col })) : [p]);
-for (const id of ['docs', 'vis', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
+for (const id of ['docs', 'vis', 'wdirs', 'repos', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
 UI.lay0 = UI.lay;
 // lr: each layout row's column count, top to bottom; a block's col counts across rows (row 1's columns first), so lc is their sum.
 const rowsOf = (lr, n) => Array.isArray(lr) && lr.reduce((t, x) => t + x, 0) === n ? lr : [n];
@@ -720,8 +736,10 @@ function fileGroups(vs) {
   for (const x of g.values()) x.t = Math.max(x.t, famAt(x.r));
   return [...g.values()].sort((a, b) => b.t - a.t);
 }
-const sortHTML = (k) => `<span class="seg" role="group" aria-label="Sort">${[[0, 'Newest', 'Newest first by modified time'], [1, 'By agent', 'Grouped by main agent; the group with the latest activity (its files, the agent, its sub-agents or connected agents) goes first']].map(([n, t, tip]) => `<button data-act="seg" data-k="${k}" data-n="${n}" aria-pressed="${UI[k] === n}" title="${tip}">${t}</button>`).join('')}</span>`;
+const sortHTML = (k, what = 'files', newest = 'Newest first by modified time') => `<span class="seg" role="group" aria-label="Sort">${[[0, 'Newest', newest], [1, 'By agent', `Grouped by main agent; the group with the latest activity (its ${what}, the agent, its sub-agents or connected agents) goes first`]].map(([n, t, tip]) => `<button data-act="seg" data-k="${k}" data-n="${n}" aria-pressed="${UI[k] === n}" title="${tip}">${t}</button>`).join('')}</span>`;
 // Archiving one is cosmetic and page-only, like archiving a flow box; Docs and Visual share lookout.varch (ids are unique per file).
+// The header of a By agent group: its main agent, a click opens its chat.
+const grpHTML = (r) => `<div class="fgrp">${I('bot')}<button class="flk" data-act="open" data-id="${esc(r.id)}" title="Open ${esc(nameOf(r))}'s chat">${esc(nameOf(r))}</button><span class="ell faint" style="flex:1">${esc(r.title)}</span></div>`;
 const filesArchN = (blk) => wfFiles(blk).filter((v) => UI.varch[v.id]).length;
 function filesHTML(blk) {
   const [, show, act, noun, empty, sort] = FILES[blk], all = wfFiles(blk), vs = all.filter((v) => UI[show] || !UI.varch[v.id]);
@@ -730,21 +748,214 @@ function filesHTML(blk) {
   const row = (v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button><button data-act="vblock" data-id="${v.id}" title="Show it in the layout as a block of its own, until you close it">Add as block</button><button class="pin" data-act="pin" data-id="${v.id}" aria-pressed="${!!UI.pins[v.id]}" aria-label="${UI.pins[v.id] ? 'Unpin' : 'Pin'}" title="${UI.pins[v.id] ? 'Unpin: show it only on the view it was made on' : 'Pin: also show it on the other views'}">${I('pin')}<span class="bl">${UI.pins[v.id] ? 'Pinned' : 'Pin'}</span></button>${archBtnHTML('varch', v.id, !!UI.varch[v.id], `Archive: hide this ${noun}`)}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
     <div class="row faint" style="font-size:11px"><span class="mono ell" style="flex:1" title="${esc(v.root + '/' + v.path)}">${esc(v.path.split('/').pop())}</span>${viewOf(v) !== curPhase() ? `<span>Pinned from ${PH[viewOf(v)].n}</span>` : ''}<span title="${esc(new Date(v.t).toLocaleString())}">${ago(v.t)}</span></div>${visBy(v)}</div>`;
   if (!UI[sort]) return `<div class="slist">${vs.map(row).join('')}</div>`;
-  return `<div class="slist">${fileGroups(vs).map(({ r, vs }) => `<div class="fgrp">${I('bot')}<button class="flk" data-act="open" data-id="${esc(r.id)}" title="Open ${esc(nameOf(r))}'s chat">${esc(nameOf(r))}</button><span class="ell faint" style="flex:1">${esc(r.title)}</span></div>${vs.map(row).join('')}`).join('')}</div>`;
+  return `<div class="slist">${fileGroups(vs).map(({ r, vs }) => `${grpHTML(r)}${vs.map(row).join('')}`).join('')}</div>`;
 }
 // The agent that wrote it, from its Write or Edit; a click opens its chat.
 function visBy(v) {
   const a = A(v.agent);
   return `<div class="row faint" style="font-size:11px">by <button class="flk" data-act="open" data-id="${esc(a.id)}" title="Open ${esc(nameOf(a))}'s chat">${esc(nameOf(a))}</button><span class="ell" style="flex:1">${esc(a.title)}</span></div>`;
 }
+// Repos: the git checkouts this workflow's agents work in (any view), linked worktrees included, from the folders their tool calls
+// and processes point at (the server sends one row per checkout and agent). Rows of the same checkout merge, listing every agent.
+function mergeRepos(rs) {
+  const m = new Map();
+  for (const r of rs) { const x = m.get(r.id); if (!x) m.set(r.id, { ...r, agents: [r.agent] }); else { x.t = Math.max(x.t, r.t); if (!x.agents.includes(r.agent)) x.agents.push(r.agent); } }
+  return [...m.values()].sort((a, b) => b.t - a.t);
+}
+const base = (f) => f.split('/').pop();
+// Rows of this workflow's agents, minus archived ones: an agent archived itself or under an archived parent (archiving hides sub-agents too).
+const archUp = (a) => { for (; a; a = A(a.parent)) if (isArch(a)) return true; return false; };
+const repoRows = () => S.repos.filter((r) => inWf(A(r.agent)) && !archUp(A(r.agent)));
+// A worktree against its main checkout's current commit: commits it has that the main checkout lacks mean the main one is out of date.
+const s_ = (n) => n === 1 ? '' : 's';
+function divHTML(r) {
+  const d = r.div;
+  if (!d) return '';
+  if (!d.ahead && !d.behind) return `<span class="mtag ok" title="Same commit as ${esc(d.base)} in ${esc(base(r.main))}">Same as ${esc(d.base)}</span>`;
+  return (d.ahead ? `<span class="mtag" title="${esc(base(r.main))} (${esc(d.base)}) lacks ${d.ahead} commit${s_(d.ahead)} from this worktree">${d.ahead} ahead of ${esc(d.base)}</span>` : '')
+    + (d.behind ? `<span class="mtag ok" title="This worktree lacks ${d.behind} commit${s_(d.behind)} from ${esc(d.base)}">${d.behind} behind ${esc(d.base)}</span>` : '');
+}
+// On a main checkout: the listed worktrees of it that have commits it lacks.
+function staleHTML(r) {
+  if (r.wt) return '';
+  const ws = gRepos().filter((w) => w.wt && w.main === r.top && w.div && w.div.ahead);
+  return ws.length ? `<div class="row" style="font-size:11px;flex-wrap:wrap;gap:4px"><span class="mtag">Out of date</span>${ws.map((w) => `<span class="faint" title="${esc(w.top)}">${w.div.ahead} commit${s_(w.div.ahead)} in ${esc(w.branch)} (${esc(base(w.top))})</span>`).join('<span class="faint">·</span>')}</div>` : '';
+}
+// Repos: the folders this workflow was given: the lookout repo, plus the extra folders its agents get as --add-dir.
+const wfDirs = () => [...new Set([S.repo, ...((curWf() || {}).dirs || [])].filter(Boolean))];
+const wdirsHTML = () => `<div class="slist">${wfDirs().map((d) => `<div class="vrow"><div class="row">${I('folder')}<b class="ell" style="flex:1">${esc(base(d))}</b>${d === S.repo ? '<span class="faint" style="font-size:11px">This repo</span>' : ''}</div><div class="mono faint ell" style="font-size:11px" title="${esc(d)}">${esc(d.replace(/^\/Users\/[^/]+/, '~'))}</div></div>`).join('')}</div>`;
+function reposHTML() {
+  const rs = repoRows();
+  if (!rs.length) return `<div class="empty">The git repositories and worktrees this workflow's agents read, write or run commands in land here, newest first.</div>`;
+  const row = (r) => `<div class="vrow"><div class="row">${I(r.wt ? 'branch' : 'folder')}<b class="ell" style="flex:1">${esc(base(r.top))}</b><span class="mono faint ell" style="font-size:11px;max-width:45%" title="Branch">${esc(r.branch)}</span><button data-act="graph" data-id="${r.id}" title="Show this repo's commits in the Git graph block">Graph</button></div>
+    <div class="row faint" style="font-size:11px"><span class="mono ell" style="flex:1" title="${esc(r.top)}">${esc(r.top.replace(/^\/Users\/[^/]+/, '~'))}</span><span title="${esc(new Date(r.t).toLocaleString())}">${ago(r.t)}</span></div>
+    ${r.wt ? `<div class="row faint" style="font-size:11px;flex-wrap:wrap"><span class="ell" title="${esc(r.main)}">Worktree of ${esc(base(r.main))}</span>${divHTML(r)}</div>` : ''}${staleHTML(r)}
+    <div class="row faint" style="font-size:11px;flex-wrap:wrap;gap:4px">by ${r.agents.map((id) => A(id)).filter(Boolean).map((a) => `<button class="flk" data-act="open" data-id="${esc(a.id)}" title="Open ${esc(nameOf(a))}'s chat">${esc(nameOf(a))}</button>`).join('')}</div></div>`;
+  if (!UI.rSort) return `<div class="slist">${mergeRepos(rs).map(row).join('')}</div>`;
+  return `<div class="slist">${fileGroups(rs).map(({ r, vs }) => `${grpHTML(r)}${mergeRepos(vs).map(row).join('')}`).join('')}</div>`;
+}
+// Git graph: the commit graph of one repo, as in VS Code's and JetBrains' Git log: one row per commit, newest first, every branch,
+// lanes drawn on the left. A click on a commit shows its message and changed files; a click on a file shows its diff.
+// Painted on its own (graphPaint), only when its data or selection changes, so the rest of the page re-rendering keeps its scroll.
+// The block can be duplicated ("graph~<id>"), each copy showing its own repo; GS holds each one's state by block id.
+const GS = {}, isGraph = (k) => k === 'graph' || k.startsWith('graph~');
+const gKey = (k) => k === 'graph' ? 'lookout.gRepo' : `lookout.gRepo.${k}`;
+const gst = (k) => GS[k] || (GS[k] = { repo: store.get(gKey(k), ''), n: 300, data: null, err: '', sel: null, det: {}, diff: {}, opts: '' });
+const gBody = (k) => document.getElementById(`b-${k}`);
+const gRepos = () => mergeRepos(repoRows());
+const gq = (G, o) => new URLSearchParams({ repo: G.repo, ...o }).toString();
+// A server started before these routes existed answers 404 with no body.
+async function gget(url) {
+  const r = await fetch(url), t = await r.text(), j = t ? JSON.parse(t) : {};
+  if (r.status === 404 && !t) throw new Error('this server has no git routes yet; restart node poc/server.js');
+  if (!r.ok) throw new Error(j.error || r.statusText || `HTTP ${r.status}`);
+  return j;
+}
+// Reloaded whenever an agent works in a repo; an opened commit and its diffs stay open (commits don't change, the uncommitted ones do).
+async function graphLoad(k) {
+  if (!k) return void Object.keys(GS).forEach((x) => graphLoad(x));
+  const G = gst(k), rs = gRepos();
+  if (!rs.some((r) => r.id === G.repo)) G.repo = rs.length ? rs[0].id : '';
+  const repo = G.repo;
+  try { const d = await gget(`/api/git/log?${gq(G, { n: G.n })}`); if (repo !== G.repo) return; G.data = d; G.err = ''; } catch (e) { G.data = null; G.err = e.message; }
+  delete G.det.WORK; for (const x of Object.keys(G.diff)) if (x.startsWith('WORK:')) delete G.diff[x];
+  graphPaint(k);
+}
+// Another repo: nothing of the last one stays.
+function graphRepo(k, id) { const G = gst(k); G.repo = id; store.set(gKey(k), id); G.sel = null; G.data = null; G.det = {}; G.diff = {}; G.n = 300; graphPaint(k); graphLoad(k); }
+// Lanes: each holds the hash it waits for. A commit takes the lane waiting for it (others waiting for it merge in), its first parent
+// carries on in that lane unless a lane already waits for it, and other parents get a free lane. Per row: edges in the top half
+// (into the dot or passing through) and the bottom half (from the dot to its parents' lanes).
+function gLanes(cs) {
+  const L = [], rows = []; let w = 1;
+  for (const c of cs) {
+    const pre = L.slice();
+    let col = L.indexOf(c.h); if (col < 0) { col = L.indexOf(null); if (col < 0) col = L.length; }
+    for (let i = 0; i < L.length; i++) if (L[i] === c.h) L[i] = null;
+    const outs = c.p.map((p, k) => {
+      let j = L.indexOf(p);
+      if (j < 0) { j = k === 0 ? col : L.indexOf(null); if (j < 0) j = L.length; L[j] = p; }
+      return j;
+    });
+    while (L.length && L[L.length - 1] == null) L.pop();
+    w = Math.max(w, pre.length, L.length, col + 1, ...outs.map((j) => j + 1));
+    rows.push({ c, col, pre, outs });
+  }
+  return { rows, w };
+}
+const GC = ['--accent', '--fam2', '--fam3', '--fam4', '--sub', '--bad'], gcol = (i) => `var(${GC[i % GC.length]})`;
+const GH = 26, GW = 14, gx = (i) => GW / 2 + i * GW;
+const gseg = (x1, y1, x2, y2, i) => `<path d="M${x1} ${y1}${x1 === x2 ? `L${x2} ${y2}` : `C${x1} ${(y1 + y2) / 2} ${x2} ${(y1 + y2) / 2} ${x2} ${y2}`}" stroke="${gcol(i)}"/>`;
+function gSvg({ c, col, pre, outs }, w) {
+  let s = '';
+  pre.forEach((h, i) => { if (h == null) return; s += h === c.h ? gseg(gx(i), 0, gx(col), GH / 2, i) : gseg(gx(i), 0, gx(i), GH, i); });
+  outs.forEach((j) => { s += gseg(gx(col), GH / 2, gx(j), GH, j); });
+  const dot = c.h === 'WORK' ? `<circle cx="${gx(col)}" cy="${GH / 2}" r="4" fill="var(--surface)" stroke="${gcol(col)}" stroke-dasharray="2 2"/>`
+    : `<circle cx="${gx(col)}" cy="${GH / 2}" r="${c.p.length > 1 ? 3 : 4}" fill="${c.p.length > 1 ? 'var(--surface)' : gcol(col)}" stroke="${gcol(col)}"/>`;
+  return `<svg class="gsv" width="${w * GW}" height="${GH}" aria-hidden="true">${s}${dot}</svg>`;
+}
+// %D refs: "HEAD -> main", "tag: v1", "origin/main", "main"; a remote branch starts with one of the repo's remote names.
+function gRefs(refs, remotes) {
+  return refs.map((r) => {
+    if (r === 'HEAD') return `<span class="gref ghead" title="Detached HEAD">HEAD</span>`;
+    if (r.startsWith('HEAD -> ')) return `<span class="gref ghead" title="Current branch (HEAD)">${esc(r.slice(8))}</span>`;
+    if (r.startsWith('tag: ')) return `<span class="gref gtag" title="Tag">${esc(r.slice(5))}</span>`;
+    const remote = remotes.some((m) => r.startsWith(`${m}/`));
+    return `<span class="gref${remote ? ' grem' : ''}" title="${remote ? 'Remote branch' : 'Branch'}">${esc(r)}</span>`;
+  }).join('');
+}
+const gdate = (t) => new Date(t).toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+function gDetHTML(G, c) {
+  const d = G.det[c.h];
+  if (!d) return `<div class="gdet faint">Loading…</div>`;
+  if (d.err) return `<div class="gdet" style="color:var(--bad)">${esc(d.err)}</div>`;
+  const meta = c.h === 'WORK' ? '' : `<div class="row faint" style="font-size:11px;flex-wrap:wrap"><span class="mono" title="Commit hash">${c.h}</span><span>${esc(c.an)} &lt;${esc(c.ae)}&gt;</span><span>${esc(new Date(c.at).toLocaleString())}</span></div>
+    ${c.p.length ? `<div class="row faint" style="font-size:11px;flex-wrap:wrap">${c.p.length > 1 ? 'Parents' : 'Parent'} ${c.p.map((p) => `<button class="flk mono" data-act="gsel" data-id="${p}" title="Go to this commit">${p.slice(0, 7)}</button>`).join(' ')}</div>` : ''}
+    ${d.body && d.body !== c.s ? `<pre class="gbody">${esc(d.body)}</pre>` : ''}`;
+  const f = d.files.map((x) => { const df = G.diff[`${c.h}:${x.path}`];
+    return `<button class="gfile" data-act="gdiff" data-id="${esc(x.path)}" aria-expanded="${!!df}" title="${df ? 'Hide' : 'Show'} the diff of ${esc(x.path)}"><span class="mono ell" style="flex:1;text-align:left">${esc(x.path)}</span>${x.st ? `<span class="mono faint">${esc(x.st)}</span>` : x.a === '-' ? '<span class="faint">binary</span>' : `<span class="mono" style="color:var(--ok)">+${x.a}</span><span class="mono" style="color:var(--bad)">−${x.d}</span>`}</button>${df ? gDiffHTML(df) : ''}`; }).join('');
+  return `<div class="gdet">${meta}<div class="faint" style="font-size:11px">${d.files.length} file${d.files.length === 1 ? '' : 's'} changed</div><div class="gfiles">${f}</div></div>`;
+}
+function gDiffHTML(df) {
+  if (df === 1) return `<div class="gdiff faint">Loading…</div>`;
+  if (df.err) return `<div class="gdiff" style="color:var(--bad)">${esc(df.err)}</div>`;
+  if (!df.text.trim()) return `<div class="gdiff faint">No text diff (new untracked file, binary, or mode change only).</div>`;
+  const ls = df.text.replace(/\n$/, '').split('\n').filter((l) => !/^(diff --git|index |--- |\+\+\+ )/.test(l));
+  return `<pre class="gdiff">${ls.map((l) => `<span class="${l[0] === '+' ? 'gadd' : l[0] === '-' ? 'gdel' : l.startsWith('@@') ? 'ghunk' : ''}">${esc(l) || ' '}</span>`).join('')}</pre>`;
+}
+// The header's picker; the block's label (Arrange's cards) names its repo, so copies can be told apart.
+function graphHead(k) {
+  const G = gst(k), rs = gRepos(), key = JSON.stringify([G.repo, rs.map((r) => [r.id, r.top, r.branch])]);
+  if (key === G.opts) return; G.opts = key;
+  const cur = rs.find((r) => r.id === G.repo);
+  $(`#live [data-blk="${CSS.escape(k)}"]`).setAttribute('aria-label', cur ? `Git graph: ${base(cur.top)} · ${cur.branch}` : 'Git graph');
+  document.getElementById(`sort-${k}`).innerHTML = `<span class="row" style="gap:4px"><select data-grepo="${esc(k)}" aria-label="Repository" title="The repository whose commits are shown">${rs.length ? '' : `<option value="">Lookout repo</option>`}${rs.map((r) => `<option value="${r.id}"${r.id === G.repo ? ' selected' : ''}>${esc(base(r.top))} · ${esc(r.branch)}</option>`).join('')}</select><button class="ghost" data-act="grefresh" title="Read the commits again" aria-label="Refresh the graph">↻</button></span>`;
+}
+function graphPaint(k) {
+  graphHead(k);
+  const G = gst(k), el = gBody(k), d = G.data;
+  document.getElementById(`cnt-${k}`).textContent = d ? d.commits.length + (d.more ? '+' : '') : '';
+  if (G.err) return void (el.innerHTML = `<div class="empty">Couldn't read the commits: ${esc(G.err)}</div>`);
+  if (!d) return void (el.innerHTML = `<div class="empty">Loading the commit graph…</div>`);
+  if (!d.commits.length) return void (el.innerHTML = `<div class="empty">No commits in ${esc(base(d.top))} yet.</div>`);
+  const cs = d.dirty && d.head ? [{ h: 'WORK', p: [d.head], s: `Uncommitted changes (${d.dirty})`, refs: [] }, ...d.commits] : d.commits;
+  const { rows, w } = gLanes(cs), top = el.scrollTop;
+  el.innerHTML = `<div class="gl" role="list" aria-label="Commits in ${esc(base(d.top))}">${rows.map((r) => { const c = r.c, on = G.sel === c.h;
+    return `<div class="grow${on ? ' on' : ''}${c.h === 'WORK' ? ' gwork' : ''}" role="listitem" data-act="gsel" data-id="${c.h}" data-h="${c.h}" aria-expanded="${on}" title="${esc(c.s)}">${gSvg(r, w)}<span class="gmsg ell">${gRefs(c.refs, d.remotes)}${esc(c.s)}</span>${c.h === 'WORK' ? '' : `<span class="gau ell">${esc(c.an)}</span><span class="gdt" title="${esc(new Date(c.at).toLocaleString())}">${gdate(c.at)}</span><span class="gsha mono">${c.h.slice(0, 7)}</span>`}</div>${on ? gDetHTML(G, c) : ''}`; }).join('')}
+    ${d.more ? `<div style="padding:8px;text-align:center"><button data-act="gmore">Load ${G.n} more</button></div>` : ''}</div>`;
+  el.scrollTop = top;
+}
+async function graphSel(k, h) {
+  const G = gst(k), d = G.data; if (!d) return;
+  if (G.sel === h) { G.sel = null; return graphPaint(k); }
+  if (h !== 'WORK' && !d.commits.some((c) => c.h === h)) return; // a parent beyond what's loaded
+  G.sel = h; graphPaint(k);
+  const row = gBody(k).querySelector(`[data-h="${h}"]`); if (row) { row.scrollIntoView({ block: 'nearest' }); }
+  if (!G.det[h]) { try { G.det[h] = await gget(`/api/git/commit?${gq(G, { h })}`); } catch (e) { G.det[h] = { err: e.message }; } if (G.sel === h) graphPaint(k); }
+}
+async function graphDiff(k, path) {
+  const G = gst(k), h = G.sel, key = `${h}:${path}`;
+  if (G.diff[key]) { delete G.diff[key]; return graphPaint(k); }
+  G.diff[key] = 1; graphPaint(k);
+  try { G.diff[key] = await gget(`/api/git/diff?${gq(G, { h, path })}`); } catch (e) { G.diff[key] = { err: e.message }; }
+  graphPaint(k);
+}
+// From a Repos row: show that repo's graph in a graph block of this view (one already showing it, else the first), adding the block if there is none.
+function graphOpen(id) {
+  const gs = UI.lay.filter((p) => isGraph(p.id)).map((p) => p.id);
+  let k = gs.find((x) => gst(x).repo === id) || gs[0];
+  if (!k) { k = 'graph'; const at = UI.lay.findIndex((p) => p.id === 'repos'), lay = UI.lay.slice(); lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col }); setLayout(lay); }
+  if (id !== gst(k).repo || !gst(k).data) graphRepo(k, id);
+  if (UI.coll[k]) { delete UI.coll[k]; store.set('lookout.coll', UI.coll); collPaint(); }
+  const b = $(`#live [data-blk="${CSS.escape(k)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
+}
+// A graph block's section; copies have a × that takes them out of the view.
+function graphSection(k) {
+  $('#live').insertAdjacentHTML('beforeend', `<section class="panel" data-blk="${esc(k)}" aria-label="Git graph"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I('branch')}<h2>Git graph</h2><span class="cnt" id="cnt-${esc(k)}"></span><span style="flex:1"></span><span id="sort-${esc(k)}"></span><button class="ghost" data-act="gdup" title="Add a copy of this block below it, to show another repo or worktree side by side">Duplicate</button>${k === 'graph' ? '' : `<button class="ghost" data-act="bclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button>`}</header><div class="pb gpb" id="b-${esc(k)}"></div></section>`);
+  graphPaint(k); if (S.workflows.length) graphLoad(k); // before the snapshot the repo list is unknown; it loads them all
+}
+// Copies saved in this view's layout get their sections back.
+function graphSections() { for (const p of UI.lay) if (p.id.startsWith('graph~') && !$(`#live [data-blk="${CSS.escape(p.id)}"]`)) graphSection(p.id); }
+// The copy starts on the same repo, right below the block it came from.
+function graphDup(k) {
+  const c = `graph~${Date.now().toString(36)}`, at = UI.lay.findIndex((p) => p.id === k), lay = UI.lay.slice();
+  store.set(gKey(c), gst(k).repo);
+  graphSection(c);
+  lay.splice(at + 1, 0, { id: c, col: UI.lay[at].col });
+  setLayout(lay); collPaint();
+  const b = $(`#live [data-blk="${CSS.escape(c)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
+}
 // [id, title, icon, count, body]; the mocks' bodies never change, Docs' and Visual's (count null) are painted with the rest
 const SIDE = [
   ['docs', 'Docs', 'doc', null],
   ['vis', 'Visual', 'eye', null],
+  ['wdirs', 'Repos', 'folder', null],
+  ['repos', 'Where agents work', 'branch', null],
   ['dec', 'Decisions', 'diamond', MDEC.length, () => mockNote('Each decision links to the question it answers.') + `<div class="slist">${MDEC.map(([r, t, m]) => `<div class="dcard"><div class="row"><span class="ref">${r}</span><span style="flex:1">${t}</span></div><span class="faint" style="font-size:11px">${m}</span></div>`).join('')}</div>`],
   ['out', 'Outcomes', 'out', MOUT.length, () => mockNote('These become PRD, spec and plan items.') + `<ul class="mlist">${MOUT.map(([r, t, m]) => li(`<span class="ref">${r}</span>`, t, `from ${m}`)).join('')}</ul>`],
 ];
 $('#live').insertAdjacentHTML('beforeend', SIDE.map(([id, n, ic, c, body]) => `<section class="panel" data-blk="${id}" aria-label="${n}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I(ic)}<h2>${n}</h2><span class="cnt" id="cnt-${id}">${c ?? ''}</span><span style="flex:1"></span>${c === null ? `<span id="sort-${id}"></span><span id="arch-${id}"></span>` : ''}</header><div class="pb" id="b-${id}">${c === null ? '' : body()}</div></section>`).join(''));
+graphSection('graph');
 $('#live').insertAdjacentHTML('beforeend', `<section class="panel" data-blk="mock" aria-label="Phase"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}<h2 id="mockh"></h2><span class="mtag">Mock</span><span class="muted ell" id="mockn" style="font-size:12px;flex:1"></span></header><div class="pb" id="b-mock"></div></section>`);
 function collPaint() {
   document.querySelectorAll('#live [data-blk]').forEach((b) => {
@@ -825,23 +1036,25 @@ function restoreScroll() { document.querySelectorAll('[data-conv]').forEach((c) 
 function toEnd(id) { const c = document.querySelector(`[data-conv="${CSS.escape(id)}"]`); if (c) c.scrollTop = c.scrollHeight; convScroll[id] = 'end'; }
 function paint() {
   if (dragChat) return void (paintLater = true); // re-rendering would drop the chat being dragged
-  // Keep focus, caret and each conversation's scroll position across the full re-render.
+  // Keep focus, caret and each conversation's scroll position across the full re-render. Focus comes back with preventScroll:
+  // a plain focus() scrolls the page to the chat on every update, even when you've scrolled away to read something else.
   const ae = document.activeElement, draft = ae && ae.dataset && ae.dataset.draft, sel = draft && [ae.selectionStart, ae.selectionEnd], grip = ae && ae.matches && ae.matches('.chgrip');
   saveScroll();
   $('#chats').innerHTML = chatsHTML();
   $('#cols').innerHTML = segHTML('cols', 'Chat columns', [[0, 'Auto', 'One column per open chat'], [1, '1', '1 column'], [2, '2', '2 columns'], [3, '3', '3 columns']]);
   $('#flow').innerHTML = flowHTML(); $('#farch').innerHTML = archToggleHTML(Object.values(S.agents).filter((a) => inWf(a) && isArch(a)).length, UI.showArch, 'showarch');
   for (const [k, [, show, act, , , sort]] of Object.entries(FILES)) { $(`#b-${k}`).innerHTML = filesHTML(k); $(`#sort-${k}`).innerHTML = sortHTML(sort); $(`#cnt-${k}`).textContent = wfFiles(k).length || ''; $(`#arch-${k}`).innerHTML = archToggleHTML(filesArchN(k), UI[show], act); }
+  $('#b-wdirs').innerHTML = wdirsHTML(); $('#sort-wdirs').innerHTML = `<button class="ghost" data-act="wfrename" title="Add or remove this workflow's folders">Edit folders</button>`; $('#cnt-wdirs').textContent = wfDirs().length;
+  $('#b-repos').innerHTML = reposHTML(); $('#sort-repos').innerHTML = sortHTML('rSort', 'repos', 'Newest first by when an agent last worked there'); $('#cnt-repos').textContent = new Set(repoRows().map((r) => r.id)).size || '';
   restoreScroll();
-  if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus(); t.setSelectionRange(...sel); } }
-  if (grip) { const g = $('#chats .chgrip'); if (g) g.focus(); }
-  const so = $('#chats .slr.on'); if (so) so.scrollIntoView({ block: 'nearest' });
+  if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
+  if (grip) { const g = $('#chats .chgrip'); if (g) g.focus({ preventScroll: true }); }
+  const so = $('#chats .slr.on'), sm = so && so.parentElement; // scroll only the command list, never the page
+  if (sm) sm.scrollTop = Math.min(so.offsetTop, Math.max(sm.scrollTop, so.offsetTop + so.offsetHeight - sm.clientHeight));
   $('#wfs').innerHTML = wfsHTML();
   const w = curWf();
   document.documentElement.style.setProperty('--wf-h', w && Number.isFinite(w.hue) ? w.hue : 195);
   $('#wfname').textContent = w ? w.name : '';
-  const dirs = (w && w.dirs) || [];
-  $('#wfdirs').innerHTML = `${I('folder')}<span>This repo${dirs.length ? ' plus' : ' only'}</span>${dirs.map((d) => `<span class="wdir" title="${esc(d)}">${esc(d)}</span>`).join('')}`;
   const all = Object.values(S.agents).filter(inWf), own = all.filter(owned);
   const cost = own.reduce((t, a) => t + ((a.usage && a.usage.cost) || 0), 0);
   $('#sum').textContent = live ? `${own.length} agent${own.length === 1 ? '' : 's'} you started · ${all.length - own.length} built-in sub-agent${all.length - own.length === 1 ? '' : 's'} · ${own.filter((a) => a.status === 'working').length} working · $${cost.toFixed(4)} list price, billed to your subscription` : 'Disconnected from the server, reconnecting…';
@@ -904,10 +1117,10 @@ function viewLoad(p) {
   UI.lay = p ? store.get(viewKey('lay', p), [{ id: 'mock', col: 0 }]) : store.get('lookout.lay', UI.lay0);
   UI.lc = store.get(viewKey('lc', p), 1);
   UI.lr = rowsOf(store.get(viewKey('lr', p)), UI.lc);
-  fileSections(); layoutPaint(); collPaint();
+  graphSections(); fileSections(); layoutPaint(); collPaint();
 }
 // Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
-const BLKS = () => ['chats', 'flow', 'docs', 'vis', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
+const BLKS = () => ['chats', 'flow', 'docs', 'vis', 'wdirs', 'repos', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
 function setLayout(lay, lr = UI.lr) {
   UI.lay = lay; UI.lr = lr; UI.lc = lr.reduce((t, x) => t + x, 0);
   store.set(viewKey('lay', UI.view), lay); store.set(viewKey('lc', UI.view), UI.lc); store.set(viewKey('lr', UI.view), lr);
@@ -1136,11 +1349,18 @@ document.addEventListener('click', (e) => {
     case 'attx': UI.atts[id].splice(+b.dataset.n, 1); return render(true);
     case 'bcoll': { const k = b.closest('[data-blk]').dataset.blk; if (UI.coll[k]) delete UI.coll[k]; else UI.coll[k] = true; store.set('lookout.coll', UI.coll); saveScroll(); collPaint(); return restoreScroll(); }
     case 'vopen': return openVisual(id);
+    case 'graph': return graphOpen(id);
+    case 'gsel': return graphSel(b.closest('[data-blk]').dataset.blk, id);
+    case 'gdiff': return graphDiff(b.closest('[data-blk]').dataset.blk, id);
+    case 'grefresh': return graphLoad(b.closest('[data-blk]').dataset.blk);
+    case 'gmore': { const k = b.closest('[data-blk]').dataset.blk; gst(k).n += 300; return graphLoad(k); }
+    case 'gdup': return graphDup(b.closest('[data-blk]').dataset.blk);
     case 'vimg': if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); return openVisual(id); // modified clicks still open a tab
     case 'vwin': return popVisual(id);
     case 'vclose': return closeVisual();
     case 'vblock': if (b.dataset.move) closeVisual(); return fileBlock(id);
     case 'fbclose': delete UI.fbh[id]; store.set('lookout.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id));
+    case 'bclose': return setLayout(UI.lay.filter((p) => p.id !== id));
     case 'arrange': return openDlg({ kind: 'arrange', what: b.dataset.what });
     case 'arrdel': setLayout(UI.lay.filter((p) => p.id !== id)); return openDlg(UI.dlg);
     case 'arradd': setLayout([...UI.lay, { id, col: 0 }]); collPaint(); return openDlg(UI.dlg);
@@ -1187,7 +1407,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('.chgrip')) { e.preventDefault(); setChatH(UI.chatH + (e.key === 'ArrowDown' ? 40 : -40), true); }
 });
 document.addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('.slr')) e.preventDefault(); }); // the message box keeps focus
-document.addEventListener('change', (e) => { if (e.target.dataset.newmodel !== undefined) UI.newChat.model = e.target.value; if (e.target.id === 'lcn' && e.target.value !== '') { const n = Math.min(6, Math.max(1, Math.round(+e.target.value) || 1)); setLayout(UI.lay, [n]); } });
+document.addEventListener('change', (e) => { if (e.target.dataset.grepo) return graphRepo(e.target.dataset.grepo, e.target.value); if (e.target.dataset.newmodel !== undefined) UI.newChat.model = e.target.value; if (e.target.id === 'lcn' && e.target.value !== '') { const n = Math.min(6, Math.max(1, Math.round(+e.target.value) || 1)); setLayout(UI.lay, [n]); } });
 // Drag a block by its grip; dropping over another block puts it above that block, anywhere else in a column puts it last.
 let dragBlk = null, dragChat = null, paintLater = false;
 // Put chat id just before (or after) chat at; the order is the workflow's openChats.
@@ -1401,11 +1621,11 @@ document.addEventListener('pointerdown', (e) => {
   document.addEventListener('pointerup', up, { once: true }); document.addEventListener('pointercancel', up, { once: true });
 });
 setChatH(UI.chatH);
-layoutPaint(); collPaint();
+graphSections(); layoutPaint(); collPaint();
 
 /* ---------- server state over SSE ---------- */
 function apply(p) {
-  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
+  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], repos: p.repos || [], repo: p.repo || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
   else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
   else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
   else if (p.t === 'items') { const a = S.agents[p.id]; if (a) a.items = p.items; }
@@ -1414,8 +1634,10 @@ function apply(p) {
   else if (p.t === 'visuals') S.visuals = p.visuals;
   else if (p.t === 'commands') S.commands = p.commands;
   else if (p.t === 'docs') S.docs = p.docs;
+  else if (p.t === 'repos') S.repos = p.repos;
   // Fall back to the first workflow when the remembered one is gone (deleted, or another store).
   if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('lookout.wf', UI.wf); }
+  if (p.t === 'snapshot' || p.t === 'repos') graphLoad(); // an agent worked in a repo: it may have committed; after the workflow is known, its repos are
   if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
   if (p.t === 'snapshot') { fileSections(); layoutPaint(); collPaint(); }
 }

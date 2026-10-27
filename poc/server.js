@@ -114,7 +114,7 @@ function newAgent(fields) {
   save(a.wf);
   return a;
 }
-const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, docs, commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
+const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, docs, repos, repo: REPO, commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
 
 // ---------- store ----------
 // Written on every metadata change, debounced, atomically (tmp file + rename). Chats are not stored: they come back from the logs.
@@ -373,6 +373,7 @@ function onEvent(a, p, ev) {
   if (ev.type === 'system') {
     if (ev.subtype === 'init') {
       // Emitted again every turn; a fork learns its new session id here.
+      place(a, ev.cwd);
       if (a.sessionId !== ev.session_id || !a.cliModel) { a.sessionId = ev.session_id; a.cliModel = ev.model; a.auth = ev.apiKeySource; touch(a); save(a.wf); }
     } else if (ev.subtype === 'background_tasks_changed') {
       p.bg = ev.tasks || [];
@@ -406,6 +407,7 @@ function onEvent(a, p, ev) {
         addItem(who, { k: 'spawn', ref: s.id, text: s.title, subtype: s.subtype });
       } else {
         const i = addItem(who, { k: 'tool', name: b.name, text: toolLabel(b.name, b.input) });
+        toolPlaces(who, b.input || {});
         p.tools[b.id] = { id: who.id, i };
         who.activity = toolLabel(b.name, b.input); touch(who);
       }
@@ -539,7 +541,7 @@ function pickFolders() {
 // A visual is a page an agent wrote for the brainstorming visual companion: <root>/.superpowers/brainstorm/<session>/content/*.html,
 // where root is the repo or one of a workflow's extra folders. The companion's idle screens (waiting, ready) are skipped.
 // Agents write them at any time, so the folders are polled and the page gets the list when it changes.
-let visuals = [], docs = [];
+let visuals = [], docs = [], repos = [];
 const tcache = {};
 function visualTitle(file, name) {
   const h = (fs.readFileSync(file, 'utf8').match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i) || [])[1];
@@ -587,8 +589,109 @@ function scanDocs(by) {
   }
   return out.sort((a, b) => b.t - a.t);
 }
+// ---------- repos ----------
+// Where agents work: every folder an agent's tool calls point at (file_path / notebook_path / path, a Bash `cd X`, `git -C X`,
+// `git worktree add … X`) and its process's cwd (init, every turn), each with the time it was last seen. Kept in memory only;
+// a restart rebuilds it by replaying the logs through the same handlers.
+const places = {}; // agent id -> { folder: time }
+function place(a, p) {
+  if (!a || !p || typeof p !== 'string') return;
+  const f = path.resolve(REPO, p.replace(/^~(?=$|\/)/, os.homedir()));
+  (places[a.id] ||= {})[f] = clock ?? Date.now();
+}
+const unq = (t) => t.replace(/^(["'])(.*)\1$/, '$2');
+function toolPlaces(a, input) {
+  for (const k of ['file_path', 'notebook_path', 'path']) place(a, input[k]);
+  const c = typeof input.command === 'string' ? input.command : '', arg = `("[^"]+"|'[^']+'|[^\\s;&|)]+)`;
+  for (const m of c.matchAll(new RegExp(`(?:^|[\\s;&|(])cd\\s+${arg}`, 'g'))) place(a, unq(m[1]));
+  for (const m of c.matchAll(new RegExp(`\\bgit\\s+-C\\s+${arg}`, 'g'))) place(a, unq(m[1]));
+  for (const m of c.matchAll(/\bgit\s+worktree\s+add\s+([^;&|\n]+)/g)) {
+    const t = m[1].trim().split(/\s+/); // the path is the first word that is not an option (-b/-B/--reason take a value)
+    for (let i = 0; i < t.length; i++) { if (/^(-b|-B|--reason)$/.test(t[i])) i++; else if (!t[i].startsWith('-')) { place(a, unq(t[i])); break; } }
+  }
+}
+// The git checkout holding a folder: the nearest folder up with a .git. A .git file means a linked worktree ("gitdir: <repo>/.git/worktrees/<name>"),
+// whose main checkout is the parent of its commondir. Branch comes from HEAD (a short hash when detached). Plain fs reads, no git process.
+function checkout(f) {
+  for (let d = f; ; d = path.dirname(d)) {
+    let st; try { st = fs.statSync(path.join(d, '.git')); } catch {}
+    if (st) {
+      let gitdir = path.join(d, '.git'), main = d;
+      try {
+        if (st.isFile()) {
+          gitdir = path.resolve(d, fs.readFileSync(gitdir, 'utf8').match(/^gitdir:\s*(.+)$/m)[1].trim());
+          main = path.dirname(path.resolve(gitdir, fs.readFileSync(path.join(gitdir, 'commondir'), 'utf8').trim()));
+        }
+        const h = headOf(gitdir, path.join(main, '.git'));
+        const top = fs.realpathSync(d); main = fs.realpathSync(main); // git keeps resolved paths; a symlinked folder must still match
+        return { top, main, wt: main !== top, branch: h.branch || h.sha.slice(0, 7), sha: h.sha };
+      } catch { return null; }
+    }
+    if (d === path.dirname(d)) return null;
+  }
+}
+// A checkout's HEAD: its branch (null when detached) and commit. Branch refs live in the main .git (loose, else packed-refs).
+function headOf(gitdir, common) {
+  const head = fs.readFileSync(path.join(gitdir, 'HEAD'), 'utf8').trim(), ref = (head.match(/^ref: (.+)$/) || [])[1];
+  if (!ref) return { branch: null, sha: head };
+  let sha = ''; try { sha = fs.readFileSync(path.join(common, ref), 'utf8').trim(); } catch { try { sha = (fs.readFileSync(path.join(common, 'packed-refs'), 'utf8').match(new RegExp(`^([0-9a-f]{40}) ${ref.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm')) || [])[1] || ''; } catch {} }
+  return { branch: ref.replace(/^refs\/heads\//, ''), sha };
+}
+// How a worktree stands against its main checkout's current commit: ahead = its commits the main checkout lacks (the main one is
+// out of date), behind = the reverse. Counted with git off the poll, once per pair of commits; the next poll sends the result.
+const divs = {}; // top -> { key, ahead, behind }
+function divergence(c) {
+  let m; try { m = headOf(path.join(c.main, '.git'), path.join(c.main, '.git')); } catch { return null; }
+  const key = `${m.sha} ${c.sha}`, d = divs[c.top];
+  if (!m.sha || !c.sha) return null;
+  if (!d || d.key !== key) {
+    divs[c.top] = { key, ...(d && { ahead: d.ahead, behind: d.behind }) };
+    git(c.top, ['rev-list', '--left-right', '--count', `${m.sha}...${c.sha}`]).then((o) => { const [b, a] = o.trim().split(/\s+/).map(Number); if (divs[c.top].key === key) Object.assign(divs[c.top], { ahead: a, behind: b }); }).catch(() => {});
+  }
+  const x = divs[c.top];
+  return x.ahead == null ? null : { base: m.branch || m.sha.slice(0, 7), ahead: x.ahead, behind: x.behind };
+}
+// One row per checkout and agent, with the last time that agent was seen there; the page merges or groups them.
+function scanRepos() {
+  const out = [], memo = {};
+  for (const [id, seen] of Object.entries(places)) {
+    if (!agents[id]) continue;
+    const by = {};
+    for (const [f, at] of Object.entries(seen)) { const c = (memo[f] ??= checkout(f)); if (c && !(by[c.top] && by[c.top].t >= at)) by[c.top] = { id: fileId(c.top), ...c, agent: id, t: at }; }
+    out.push(...Object.values(by));
+  }
+  for (const r of out) if (r.wt) r.div = divergence(r);
+  return out.sort((a, b) => b.t - a.t);
+}
+// ---------- git graph ----------
+// The commit graph of one checkout: a Repos row by its id, or with none the lookout repo itself. Read-only git commands only.
+const gitTop = (id) => { const t = !id ? REPO : (repos.find((r) => r.id === id) || {}).top; if (!t) throw Object.assign(new Error('Repo not found'), { code: 404 }); return t; };
+const git = (cwd, args) => new Promise((ok, no) => execFile('git', ['-C', cwd, ...args], { maxBuffer: 64 << 20 }, (e, out, err) => e ? no(new Error(String(err || e.message).trim())) : ok(out)));
+// Newest first across every ref (as VS Code's and JetBrains' graphs do); "dirty" counts uncommitted changes, shown as a row above HEAD.
+async function gitLog(top, n) {
+  const [log, head, st, rem] = await Promise.all([
+    git(top, ['log', '--all', '--date-order', `-n${n}`, '--format=%H%x1f%P%x1f%an%x1f%ae%x1f%at%x1f%D%x1f%s%x1e']),
+    git(top, ['rev-parse', 'HEAD']).catch(() => ''), git(top, ['status', '--porcelain']).catch(() => ''), git(top, ['remote']).catch(() => '')]);
+  const commits = log.split('\x1e').map((l) => l.trim()).filter(Boolean).map((l) => {
+    const [h, p, an, ae, at, refs, s] = l.split('\x1f');
+    return { h, p: p ? p.split(' ') : [], an, ae, at: at * 1000, refs: refs ? refs.split(', ') : [], s };
+  });
+  return { top, head: head.trim(), remotes: rem.split('\n').filter(Boolean), dirty: st.split('\n').filter(Boolean).length, commits, more: commits.length === n };
+}
+// One commit's message and changed files (a merge against its first parent, like `git show --first-parent`); "WORK" is the uncommitted changes.
+async function gitCommit(top, h) {
+  if (h === 'WORK') {
+    const st = await git(top, ['status', '--porcelain', '-uall']);
+    return { body: '', files: st.split('\n').filter(Boolean).map((l) => ({ st: l.slice(0, 2).trim(), path: l.slice(3).replace(/^.* -> /, '') })) };
+  }
+  const [body, num] = await Promise.all([git(top, ['show', '-s', '--format=%B', h]), git(top, ['diff-tree', '--root', '-r', '-m', '--first-parent', '--no-commit-id', '--numstat', h])]);
+  return { body: body.trim(), files: num.split('\n').filter(Boolean).map((l) => { const [a, d, ...p] = l.split('\t'); return { a, d, path: p.join('\t') }; }) };
+}
+const gitDiff = (top, h, f) => h === 'WORK' ? git(top, ['diff', 'HEAD', '--', f]) : git(top, ['diff-tree', '--root', '-p', '-m', '--first-parent', '--no-commit-id', h, '--', f]);
+const sha = (h) => { if (h !== 'WORK' && !/^[0-9a-f]{40}$/.test(h || '')) throw new Error('Not a commit hash'); return h; };
 function pollFiles() {
-  const by = writers(), v = scanVisuals(by), d = scanDocs(by);
+  const by = writers(), v = scanVisuals(by), d = scanDocs(by), r = scanRepos();
+  if (JSON.stringify(r) !== JSON.stringify(repos)) emit({ t: 'repos', repos: (repos = r) });
   if (JSON.stringify(v) !== JSON.stringify(visuals)) emit({ t: 'visuals', visuals: (visuals = v) });
   if (JSON.stringify(d) !== JSON.stringify(docs)) emit({ t: 'docs', docs: (docs = d) });
 }
@@ -732,6 +835,9 @@ const server = http.createServer(async (req, res) => {
       req.on('close', () => clients.delete(res));
       return;
     }
+    if (req.method === 'GET' && url.pathname === '/api/git/log') return json(res, 200, await gitLog(gitTop(url.searchParams.get('repo')), Math.min(5000, +url.searchParams.get('n') || 300)));
+    if (req.method === 'GET' && url.pathname === '/api/git/commit') return json(res, 200, await gitCommit(gitTop(url.searchParams.get('repo')), sha(url.searchParams.get('h'))));
+    if (req.method === 'GET' && url.pathname === '/api/git/diff') return json(res, 200, { text: await gitDiff(gitTop(url.searchParams.get('repo')), sha(url.searchParams.get('h')), String(url.searchParams.get('path') || '')) });
     if (req.method === 'GET' && url.pathname === '/api/state') return json(res, 200, { agents: Object.values(agents), links, workflows: Object.values(workflows) });
     // Used by mcp-relay.js for list_agents: agents we own that can receive messages (stopped ones resume when messaged).
     if (req.method === 'GET' && url.pathname === '/api/agents') {
