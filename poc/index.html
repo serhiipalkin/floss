@@ -225,6 +225,16 @@ body.dragging iframe{pointer-events:none}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb .tx{position:absolute;top:2px;right:2px;width:18px;height:18px;padding:0;border-radius:50%;border:0;background:var(--fg);color:var(--bg);font-size:12px;line-height:18px;text-align:center;opacity:.85}
 .thumb .tx:hover{opacity:1}
+.tchips{display:flex;gap:4px;flex-wrap:wrap} .fcomp > .tchips{padding:0 8px 4px}
+.tchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface-2);padding:1px 2px 1px 6px;font-size:11px;color:var(--muted);max-width:100%;min-width:0}
+.tchip .tx{border:0;background:none;padding:0 4px;font-size:12px;color:var(--faint)}
+.tlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:min(55vh,480px);overflow:auto}
+.tlist li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface-2);min-width:0}
+.tthumb{flex:none;width:128px;height:80px;padding:0;border:1px solid var(--line-2);border-radius:6px;overflow:hidden;background:var(--surface);position:relative;cursor:zoom-in}
+.tthumb iframe{position:absolute;top:0;left:0;width:800px;height:500px;border:0;transform:scale(.16);transform-origin:0 0;pointer-events:none}
+.tlist .tb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.tlist .td{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+@media (max-width:480px){.tthumb{width:96px;height:60px}.tthumb iframe{transform:scale(.12)}}
 .attb{display:inline-flex;gap:1ch;align-items:center;padding:0;border-radius:0;font-size:inherit;white-space:nowrap;flex:none;color:var(--faint)}
 .cname{font-size:12px;min-width:0}
 .fsubs{flex:none;padding:0 8px calc(var(--tlh) / 2);font-family:var(--term);font-size:13px;line-height:var(--tlh);display:flex;flex-direction:column}
@@ -276,8 +286,8 @@ body.dragging iframe{pointer-events:none}
 .farch{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px} .farch[aria-pressed="true"],.vrow .pin[aria-pressed="true"]{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
 .panel[data-blk="flow"] > header,.panel[data-blk="vis"] > header{container-type:inline-size}
 @container (max-width:640px){.farch .bl{display:none}}
-.panel[data-blk^="graph"] > header{container-type:inline-size} .gdup{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
-@container (max-width:520px){.gdup .bl{display:none}}
+.panel[data-blk^="graph"] > header{container-type:inline-size} .gdup,.tplb{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
+@container (max-width:520px){.gdup .bl,.tplb .bl{display:none}}
 .vrow{container:vrow/inline-size} @container vrow (max-width:420px){.vrow .bl{display:none}}
 .vrow.arch{background:var(--bg);border-style:dashed;border-color:var(--line-2)} .vrow.arch b{color:var(--faint)}
 .fflash{animation:fflash .9s} @keyframes fflash{30%{box-shadow:0 0 0 3px var(--warn)}}
@@ -400,16 +410,17 @@ const ICON = {
   diamond: '<path d="M12 2 22 12 12 22 2 12z"/>',
   out: '<polyline points="20 6 9 17 4 12"/>',
   copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
+  tpl: '<rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="9" height="7" rx="1"/><rect x="16" y="14" width="5" height="7" rx="1"/>',
   ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
 };
 const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // Server state (snapshot + patches over SSE) and page-only UI state.
-let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], repos: [], repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
+let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], repos: [], repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
-const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'repos', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'repos', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
 // Layouts saved before these blocks existed: the old combined block splits into the four, missing ones go to the last column (5 is clamped).
 UI.lay = UI.lay.flatMap((p) => p.id === 'side' ? ['docs', 'vis', 'dec', 'out'].map((id) => ({ id, col: p.col })) : [p]);
 for (const id of ['docs', 'vis', 'wdirs', 'repos', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
@@ -597,7 +608,7 @@ const ln = (cls, mk, body, at, lbl) => `<div class="ln ${cls}"${at ? ` title="${
 function itemHTML(a, it) {
   if (it.moved) return '';
   const q = it.queued ? ' <span class="qtag">Queued until its turn ends</span>' : it.dropped ? ' <span class="qtag">Not delivered</span>' : it.wasQueued ? ' <span class="faint">(was queued)</span>' : '';
-  if (it.k === 'user') { const t = it.shown || it.text; return ln('you', '&gt;', `${it.imgs ? `<div class="thumbs">${it.imgs.map((n) => `<a class="thumb" href="/images/${esc(n)}" target="_blank" rel="noopener" data-act="vimg" data-id="img:${esc(n)}" title="Open the image"><img src="/images/${esc(n)}" alt="Attached image"></a>`).join('')}</div>` : ''}${t ? `<p>${esc(t)}${q}</p>` : q}`, it.at); }
+  if (it.k === 'user') { const t = it.tpls ? it.shown : it.shown || it.text; return ln('you', '&gt;', `${it.tpls ? tchipsHTML(it.tpls.map((x) => ({ ...x, gone: !S.templates.some((t) => t.id === x.id) }))) : ''}${it.imgs ? `<div class="thumbs">${it.imgs.map((n) => `<a class="thumb" href="/images/${esc(n)}" target="_blank" rel="noopener" data-act="vimg" data-id="img:${esc(n)}" title="Open the image"><img src="/images/${esc(n)}" alt="Attached image"></a>`).join('')}</div>` : ''}${t ? `<p>${esc(t)}${q}</p>` : q}`, it.at); }
   if (it.k === 'msg') {
     const body = String(it.text).replace(/^(Message from [^:]+|Result from sub-agent [^:]+): /, '');
     const lbl = it.via === 'result' ? 'Result from sub-agent' : 'Message from';
@@ -624,6 +635,11 @@ function thumbsHTML(id) {
   const atts = UI.atts[id] || [];
   return atts.length ? `<div class="thumbs">${atts.map((x, n) => `<span class="thumb"><img src="${x.url}" alt="Image to send"><button class="tx" data-act="attx" data-id="${id}" data-n="${n}" aria-label="Remove this image" title="Remove">×</button></span>`).join('')}</div>` : '';
 }
+// Visual templates to send with the next message (UI.tpl: composer id -> template ids); ones deleted or moved since drop out.
+const tplsFor = (id) => (UI.tpl[id] || []).filter((t) => S.templates.some((x) => x.id === t));
+const tchipsHTML = (ts, id) => `<div class="tchips">${ts.map((t, n) => `<span class="tchip" title="${t.gone ? 'Visual template, since deleted or moved' : `Visual template: the agent builds its visual companion pages from it${t.desc ? `. For: ${esc(t.desc)}` : ''}`}">${I('tpl')}${t.gone ? `<span class="ell">${esc(t.name)}</span>` : `<button class="flk ell" data-act="tplview" data-id="${t.id}" title="Preview it in its own window">${esc(t.name)}</button>`}${id ? `<button class="tx" data-act="tplx" data-id="${id}" data-n="${n}" aria-label="Remove ${esc(t.name)}" title="Remove">×</button>` : ''}</span>`).join('')}</div>`;
+const tplComposerHTML = (id) => { const ts = tplsFor(id).map((t) => S.templates.find((x) => x.id === t)); return ts.length ? tchipsHTML(ts, id) : ''; };
+const tplBtn = (id) => `<button class="ghost attb" data-act="tpls" data-id="${id}" title="Send a visual template with this message, so the agent builds its visual companion pages from it">${I('tpl')}Use template</button>`;
 const attachBtn = (id) => `<button class="ghost attb" data-act="attach" data-id="${id}" title="Attach images; you can also paste or drop them here">${I('image')}Attach image</button>`;
 // Slash command menu, as in Claude Code: shown while the message is a lone "/word". Commands come from the CLI
 // (S.commands); name prefix first, then name substring, then the description, then the name's letters in order.
@@ -652,7 +668,7 @@ function pickSlash(id, n, run) {
 function colHTML(id) {
   const a = A(id), b = a.kind === 'builtin', f = famOf(a), kids = kidsOf(a.id).map((k) => nb(k.id, 'c')).join('');
   const hint = !running(a) ? 'Not running: Enter resumes its saved session' : a.status === 'working' ? 'Busy: your message waits for the end of its turn · Esc stops the turn' : 'Enter to send · Shift+Enter for a new line';
-  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${thumbsHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}<div class="row">${attachBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
+  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${tplComposerHTML(a.id)}${thumbsHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}<div class="row">${attachBtn(a.id)}${tplBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
   const label = `${esc(b ? nameOf(a) + ' · read-only' : a.id + ' · ' + a.model)}${a.status === 'stopped' ? ' · Stopped' : ''}`, open = !!UI.use[a.id];
   const name = a.usage ? `<button class="ghost cname ell" data-act="use" data-id="${a.id}" aria-expanded="${open}" title="${open ? 'Hide' : 'Show'} usage">${label}</button>` : `<span class="muted ell cname">${label}</span>`;
   return `<section class="panel chcol${f ? ` fam fam${f}` : ''}" data-col="${a.id}" aria-label="Chat: ${esc(a.title)}"><header><span class="bgrip" draggable="true" data-cgrip="${a.id}" title="Drag to move this chat" aria-hidden="true">⠿</span>${nb(a.id)}${f ? '<span class="fdot" aria-hidden="true"></span>' : ''}${I(b ? 'bot' : a.kind === 'fork' ? 'branch' : 'terminal')}<h2 class="ell" style="min-width:0"><button class="ctitle" data-act="rename" data-id="${a.id}" title="${esc(a.title)}
@@ -674,7 +690,7 @@ setInterval(() => document.querySelectorAll('[data-since]').forEach((e) => (e.te
 function newColHTML() {
   return `<section class="panel chcol" data-col="new" aria-label="Chat: new agent"><header>${I('terminal')}<h2 class="ell" style="min-width:0">New agent</h2><span class="muted ell" style="font-size:12px">Not started</span><span style="flex:1"></span><button class="ghost" data-act="close" data-id="new" aria-label="Close this chat without starting an agent">×</button></header>
     <div class="fconv" data-conv="new"><div class="fsys">Your first message is the task. Sending it starts its own <span class="mono">claude</span> process and session in this repo, with its own lane; it can message other agents by name.</div></div>
-    <div class="fcomp" data-comp="new">${thumbsHTML('new')}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="new" aria-label="Task for the new agent" placeholder="What should this agent do?">${esc(UI.drafts.new || '')}</textarea></div><div class="row">${attachBtn('new')}<label class="row faint" style="font-size:11px">Model<select data-newmodel aria-label="Model for the new agent">${S.models.map((m) => `<option ${m === UI.newChat.model ? 'selected' : ''}>${m}</option>`).join('')}</select></label>${UI.newChat.err ? `<span class="err" style="font-size:11px">${esc(UI.newChat.err)}</span>` : ''}<span class="faint" style="font-size:11px">Enter starts the agent</span></div></div></section>`;
+    <div class="fcomp" data-comp="new">${tplComposerHTML('new')}${thumbsHTML('new')}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="new" aria-label="Task for the new agent" placeholder="What should this agent do?">${esc(UI.drafts.new || '')}</textarea></div><div class="row">${attachBtn('new')}${tplBtn('new')}<label class="row faint" style="font-size:11px">Model<select data-newmodel aria-label="Model for the new agent">${S.models.map((m) => `<option ${m === UI.newChat.model ? 'selected' : ''}>${m}</option>`).join('')}</select></label>${UI.newChat.err ? `<span class="err" style="font-size:11px">${esc(UI.newChat.err)}</span>` : ''}<span class="faint" style="font-size:11px">Enter starts the agent</span></div></div></section>`;
 }
 function chatsHTML() {
   const open = curChats().filter((id) => inWf(A(id))); // ids from storage may not have arrived yet
@@ -748,7 +764,7 @@ function filesHTML(blk) {
   const [, show, act, noun, empty, sort] = FILES[blk], all = wfFiles(blk), vs = all.filter((v) => UI[show] || !UI.varch[v.id]);
   if (!all.length) return `<div class="empty">${empty}</div>`;
   if (!vs.length) return `<div class="empty">Every ${noun} here is archived. <button data-act="${act}">Show archived</button></div>`;
-  const row = (v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button><button data-act="vblock" data-id="${v.id}" title="Show it in the layout as a block of its own, until you close it">Add as block</button><button class="pin" data-act="pin" data-id="${v.id}" aria-pressed="${!!UI.pins[v.id]}" aria-label="${UI.pins[v.id] ? 'Unpin' : 'Pin'}" title="${UI.pins[v.id] ? 'Unpin: show it only on the view it was made on' : 'Pin: also show it on the other views'}">${I('pin')}<span class="bl">${UI.pins[v.id] ? 'Pinned' : 'Pin'}</span></button>${archBtnHTML('varch', v.id, !!UI.varch[v.id], `Archive: hide this ${noun}`)}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
+  const row = (v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button><button data-act="vblock" data-id="${v.id}" title="Show it in the layout as a block of its own, until you close it">Add as block</button><button class="pin" data-act="pin" data-id="${v.id}" aria-pressed="${!!UI.pins[v.id]}" aria-label="${UI.pins[v.id] ? 'Unpin' : 'Pin'}" title="${UI.pins[v.id] ? 'Unpin: show it only on the view it was made on' : 'Pin: also show it on the other views'}">${I('pin')}<span class="bl">${UI.pins[v.id] ? 'Pinned' : 'Pin'}</span></button>${blk === 'vis' ? `<button class="ghost" data-act="tplsave" data-id="${v.id}" title="Save as a visual template, to build later visuals from" aria-label="Save as template">${I('tpl')}</button>` : ''}${archBtnHTML('varch', v.id, !!UI.varch[v.id], `Archive: hide this ${noun}`)}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
     <div class="row faint" style="font-size:11px"><span class="mono ell" style="flex:1" title="${esc(v.root + '/' + v.path)}">${esc(v.path.split('/').pop())}</span>${viewOf(v) !== curPhase() ? `<span>Pinned from ${PH[viewOf(v)].n}</span>` : ''}<span title="${esc(new Date(v.t).toLocaleString())}">${ago(v.t)}</span></div>${visBy(v)}</div>`;
   if (!UI[sort]) return `<div class="slist">${vs.map(row).join('')}</div>`;
   return `<div class="slist">${fileGroups(vs).map(({ r, vs }) => `${grpHTML(r)}${vs.map(row).join('')}`).join('')}</div>`;
@@ -980,8 +996,8 @@ function vfFit() {
 // A visual, a doc, or an image attached in a chat ("img:" + its name) by id, with the page that shows it.
 function fileOf(id) {
   if (id.startsWith('img:')) return { title: 'Attached image', url: `/images/${encodeURIComponent(id.slice(4))}`, ic: 'image' };
-  const v = S.visuals.find((x) => x.id === id), d = !v && S.docs.find((x) => x.id === id);
-  return v ? { ...v, url: `/visuals/${id}`, ic: 'eye' } : d ? { ...d, url: `/docs/${id}`, ic: 'doc' } : null;
+  const v = S.visuals.find((x) => x.id === id), d = !v && S.docs.find((x) => x.id === id), t = !v && !d && S.templates.find((x) => x.id === id);
+  return v ? { ...v, url: `/visuals/${id}`, ic: 'eye' } : d ? { ...d, url: `/docs/${id}`, ic: 'doc' } : t ? { ...t, title: t.name, url: `/templates/${id}`, ic: 'tpl' } : null;
 }
 function openVisual(id) {
   const v = fileOf(id), p = $('#vf');
@@ -1046,7 +1062,7 @@ function paint() {
   $('#chats').innerHTML = chatsHTML();
   $('#cols').innerHTML = segHTML('cols', 'Chat columns', [[0, 'Auto', 'One column per open chat'], [1, '1', '1 column'], [2, '2', '2 columns'], [3, '3', '3 columns']]);
   $('#flow').innerHTML = flowHTML(); $('#farch').innerHTML = archToggleHTML(Object.values(S.agents).filter((a) => inWf(a) && isArch(a)).length, UI.showArch, 'showarch');
-  for (const [k, [, show, act, , , sort]] of Object.entries(FILES)) { $(`#b-${k}`).innerHTML = filesHTML(k); $(`#sort-${k}`).innerHTML = sortHTML(sort); $(`#cnt-${k}`).textContent = wfFiles(k).length || ''; $(`#arch-${k}`).innerHTML = archToggleHTML(filesArchN(k), UI[show], act); }
+  for (const [k, [, show, act, , , sort]] of Object.entries(FILES)) { $(`#b-${k}`).innerHTML = filesHTML(k); $(`#sort-${k}`).innerHTML = (k === 'vis' ? `<button class="ghost tplb" data-act="tpls" aria-label="Templates" title="Rename, move or delete visual templates">${I('tpl')}<span class="bl">Templates</span></button>` : '') + sortHTML(sort); $(`#cnt-${k}`).textContent = wfFiles(k).length || ''; $(`#arch-${k}`).innerHTML = archToggleHTML(filesArchN(k), UI[show], act); }
   $('#b-wdirs').innerHTML = wdirsHTML(); $('#sort-wdirs').innerHTML = `<button class="ghost" data-act="wfrename" title="Add or remove this workflow's folders">Edit folders</button>`; $('#cnt-wdirs').textContent = wfDirs().length;
   $('#b-repos').innerHTML = reposHTML(); $('#sort-repos').innerHTML = sortHTML('rSort', 'repos', 'Newest first by when an agent last worked there'); $('#cnt-repos').textContent = new Set(repoRows().map((r) => r.id)).size || '';
   restoreScroll();
@@ -1210,8 +1226,39 @@ function huesHTML(w) {
   return `<fieldset class="hues"><legend>Color${w ? '' : ' (leave unpicked to get the one least like the others)'}</legend>${[...Array(24)].map((_, i) => { const h = i * 15, u = used.get(h);
     return `<label class="hue${u ? ' used' : ''}" style="--wf-h:${h}" title="${u ? `Used by ${esc(u)}` : `Hue ${h}`}"><input type="radio" name="wfhue" value="${h}"${h === cur ? ' checked' : ''} aria-label="${u ? `Hue ${h}, used by ${esc(u)}` : `Hue ${h}`}"></label>`; }).join('')}</fieldset>`;
 }
+// Visual templates: global ones (every workflow, every repo) and the current workflow's own.
+const myTpls = () => S.templates.filter((t) => !t.wf || t.wf === UI.wf);
+const inp = 'background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px';
+// Save a visual as a template (d.src), or rename or move one (d.id); d.back is the dialog to return to.
+function tplDlgHTML(d) {
+  const t = d.id && S.templates.find((x) => x.id === d.id), v = !t && S.visuals.find((x) => x.id === d.src), w = curWf(), wf = t ? t.wf : UI.wf;
+  if (!t && !v) return `<h2>Gone</h2><p>That ${d.id ? 'template' : 'visual'} no longer exists.</p><div class="acts"><button data-act="dlgback">Close</button></div>`;
+  const opt = (val, label, hint) => `<label style="flex-direction:row;align-items:flex-start;gap:6px;color:var(--fg)"><input type="radio" name="tplscope" value="${esc(val)}"${(wf || '') === val ? ' checked' : ''}><span>${label}<br><span class="faint">${hint}</span></span></label>`;
+  return `<h2>${t ? 'Edit template' : 'Save as template'}</h2><p>${t ? 'Rename it, say what it is for, or change which workflows can use it.' : `Keeps a copy of <b>${esc(v.title)}</b>. Pick it with "Use template" in a chat, and the agent builds its visual companion pages from it.`}</p>
+    <label>Name<input data-f="name" value="${esc(t ? t.name : v.title)}" maxlength="60" style="${inp}"></label>
+    <label>What it's for (optional)<textarea data-f="desc" rows="2" maxlength="300" placeholder="For example: comparing 2 to 4 options side by side" style="${inp};font-family:inherit;resize:vertical">${esc(t ? t.desc : '')}</textarea><span class="faint">Shown here when you pick one, and sent to the agent with the template.</span></label>
+    <fieldset style="border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:6px"><legend class="muted" style="font-size:12px;padding:0;margin-bottom:4px">Use it in</legend>
+      ${opt(UI.wf, `Only ${esc(w ? w.name : 'this workflow')}`, 'This workflow')}
+      ${opt('', 'All workflows', 'Every workflow, in every repo')}</fieldset>
+    ${d.err ? `<div class="err">${esc(d.err)}</div>` : ''}<div class="acts"><button data-act="dlgback">Cancel</button><button class="pri" data-act="dlgok">${t ? 'Save' : 'Save template'}</button></div>`;
+}
+// The template list: rename, move, delete, preview; opened from a composer (d.for), each row can also be added to the message.
+function tplsDlgHTML(d) {
+  const ts = myTpls(), w = curWf();
+  const row = (t) => d.del === t.id
+    ? `<li><span class="ell" style="flex:1">Delete <b>${esc(t.name)}</b>?</span><button data-act="tpldelno">Keep it</button><button class="danger" data-act="tpldelok" data-id="${t.id}">Delete</button></li>`
+    : `<li><button class="tthumb" data-act="tplview" data-id="${t.id}" title="Open it in its own window" aria-label="Preview ${esc(t.name)} in its own window"><iframe src="/templates/${t.id}" tabindex="-1" loading="lazy" scrolling="no" title="${esc(t.name)}"></iframe></button>
+      <div class="tb"><b class="ell" title="${esc(t.name)}">${esc(t.name)}</b>${t.desc ? `<span class="td">${esc(t.desc)}</span>` : '<span class="td faint">No description</span>'}
+      <div class="row" style="gap:6px;flex-wrap:wrap"><button data-act="tpledit" data-id="${t.id}">Edit</button><button data-act="tpldel" data-id="${t.id}">Delete</button>${d.for ? `<button class="pri" data-act="tpluse" data-id="${t.id}"${tplsFor(d.for).includes(t.id) ? ' disabled' : ''}>Use</button>` : ''}</div></div></li>`;
+  const grp = (h, l) => l.length ? `<div class="flds"><span class="muted" style="font-size:12px">${h}</span><ul class="tlist">${l.map(row).join('')}</ul></div>` : '';
+  return `<h2>Visual templates</h2><p>${d.for ? 'Pick one to send with your message. The agent gets its HTML and builds its visual companion pages from it, keeping its look and layout.' : 'Save one from a visual with the template button on its row in the Visual block.'}</p>
+    ${ts.length ? grp(`Only ${esc(w ? w.name : 'this workflow')}`, ts.filter((t) => t.wf)) + grp('All workflows', ts.filter((t) => !t.wf)) : '<p class="faint">No templates yet. Save a visual you like as a template from its row in the Visual block.</p>'}
+    ${d.err ? `<div class="err">${esc(d.err)}</div>` : ''}<div class="acts"><button data-act="dlgx">Close</button></div>`;
+}
 function dlgHTML(d) {
   if (d.kind === 'arrange') return arrangeHTML(d.what);
+  if (d.kind === 'tpl') return tplDlgHTML(d);
+  if (d.kind === 'tpls') return tplsDlgHTML(d);
   const models = (sel) => `<label>Model<select data-f="model">${S.models.map((m) => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('')}</select></label>`;
   const err = d.err ? `<div class="err">${esc(d.err)}</div>` : '';
   if (d.kind === 'wfname' && d.confirm) { const w = curWf(), n = Object.values(S.agents).filter((a) => a.wf === UI.wf && a.pid).length;
@@ -1244,6 +1291,8 @@ async function pickDirs(btn) {
 }
 function openDlg(d) { UI.dlg = d; $('#dlg').innerHTML = `<div class="scrim" data-act="dlgx"><div class="dlg${d.kind === 'arrange' ? ' wide' : ''}" role="dialog" aria-modal="true">${dlgHTML(d)}</div></div>`; const t = $('#dlg input, #dlg textarea'); if (t) t.focus(); }
 function closeDlg() { UI.dlg = null; $('#dlg').innerHTML = ''; }
+// Back to the template list the edit dialog came from, refreshed; else closed.
+function tplBack() { const b = UI.dlg && UI.dlg.back; if (b) { delete b.del; delete b.err; openDlg(b); } else closeDlg(); }
 async function post(url, data, method = 'POST') {
   const r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
   const j = await r.json().catch(() => ({}));
@@ -1252,13 +1301,15 @@ async function post(url, data, method = 'POST') {
 }
 async function dlgOk() {
   const d = UI.dlg, f = {};
-  if (d.confirm || d.kind === 'arrange') return; // deleting needs the button, not Ctrl+Enter; arranging has nothing to submit
+  if (d.confirm || d.kind === 'arrange' || d.kind === 'tpls') return; // deleting needs the button, not Ctrl+Enter; arranging has nothing to submit
   document.querySelectorAll('#dlg [data-f]').forEach((x) => (f[x.dataset.f] = x.value.trim()));
   const hue = $('#dlg input[name=wfhue]:checked'); if (hue) f.hue = +hue.value;
+  const scope = $('#dlg input[name=tplscope]:checked'); if (scope) f.wf = scope.value || null;
   if (d.dirs) { const typed = $('#dlg [data-dirin]'); if (typed && typed.value.trim()) addDirs([typed.value.trim()]); f.dirs = d.dirs; }
   try {
     if (d.kind === 'wf') { if (!f.name) throw new Error('Write a name first.'); const w = await post('/api/workflows', f); closeDlg(); UI.wf = w.id; store.set('lookout.wf', w.id); render(true); phasesPaint(); }
     else if (d.kind === 'wfname') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/workflows/${UI.wf}`, f); closeDlg(); }
+    else if (d.kind === 'tpl') { if (!f.name) throw new Error('Write a name first.'); await post(d.id ? `/api/templates/${d.id}` : '/api/templates', d.id ? f : { ...f, visual: d.src }); tplBack(); }
     else if (d.kind === 'rename') { if (!f.title) throw new Error('Write a name first.'); await post(`/api/agents/${d.id}/rename`, f); closeDlg(); }
     else if (d.kind === 'sub') { if (!f.task) throw new Error('Write a task first.'); const r = await post(`/api/agents/${d.id}/sub`, f); closeDlg(); openChat(r.id); }
     else { if (!f.text) throw new Error('Write a message first.'); await post(`/api/agents/${d.id}/connect`, f); closeDlg(); openChat(d.id); }
@@ -1274,7 +1325,7 @@ function openNew() {
 async function startNew() {
   const task = (UI.drafts.new || '').trim(), atts = UI.atts.new || [];
   if (!task) { UI.newChat.err = 'Write a task first.'; return render(true); }
-  try { const r = await post('/api/agents', { task, model: UI.newChat.model, wf: UI.wf, images: atts.map(({ type, data }) => ({ type, data })) }); UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; openChat(r.id, true); }
+  try { const r = await post('/api/agents', { task, model: UI.newChat.model, wf: UI.wf, images: atts.map(({ type, data }) => ({ type, data })), templates: tplsFor('new') }); UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; delete UI.tpl.new; openChat(r.id, true); }
   catch (e) { UI.newChat.err = e.message; render(true); }
 }
 async function send(id) {
@@ -1282,7 +1333,7 @@ async function send(id) {
   const text = (UI.drafts[id] || '').trim(), atts = UI.atts[id] || [];
   if (!text && !atts.length) return;
   toEnd(id); // what you send, and the reply, show at the bottom even if you had scrolled up
-  try { await post(`/api/agents/${id}/send`, { text, images: atts.map(({ type, data }) => ({ type, data })) }); delete UI.drafts[id]; delete UI.atts[id]; render(true); toEnd(id); }
+  try { await post(`/api/agents/${id}/send`, { text, images: atts.map(({ type, data }) => ({ type, data })), templates: tplsFor(id) }); delete UI.drafts[id]; delete UI.atts[id]; delete UI.tpl[id]; render(true); toEnd(id); }
   catch (e) { alert(e.message); }
 }
 // Images to send with the next message: pasted, dropped on the composer or picked with "Attach image". Same types and size the API takes.
@@ -1350,6 +1401,16 @@ document.addEventListener('click', (e) => {
     case 'slash': return pickSlash(id, +b.dataset.n);
     case 'attach': return pickImages(id);
     case 'attx': UI.atts[id].splice(+b.dataset.n, 1); return render(true);
+    case 'tplx': UI.tpl[id] = tplsFor(id); UI.tpl[id].splice(+b.dataset.n, 1); return render(true);
+    case 'tpls': return openDlg({ kind: 'tpls', for: id });
+    case 'tplsave': return openDlg({ kind: 'tpl', src: id });
+    case 'tplview': return popVisual(id);
+    case 'tpledit': return openDlg({ kind: 'tpl', id, back: UI.dlg });
+    case 'tpldel': UI.dlg.del = id; return openDlg(UI.dlg);
+    case 'tpldelno': delete UI.dlg.del; return openDlg(UI.dlg);
+    case 'tpldelok': return post(`/api/templates/${id}`, {}, 'DELETE').then(() => { delete UI.dlg.del; openDlg(UI.dlg); }, (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); });
+    case 'tpluse': { const f = UI.dlg.for; UI.tpl[f] = [...tplsFor(f), id]; closeDlg(); render(true); return requestAnimationFrame(() => { const t = $(`[data-draft="${CSS.escape(f)}"]`); if (t) t.focus({ preventScroll: true }); }); }
+    case 'dlgback': return tplBack();
     case 'bcoll': { const k = b.closest('[data-blk]').dataset.blk; if (UI.coll[k]) delete UI.coll[k]; else UI.coll[k] = true; store.set('lookout.coll', UI.coll); saveScroll(); collPaint(); return restoreScroll(); }
     case 'vopen': return openVisual(id);
     case 'graph': return graphOpen(id);
@@ -1403,7 +1464,7 @@ document.addEventListener('keydown', (e) => {
   // Esc in a busy agent's composer stops its turn; the agent keeps its session.
   if (e.key === 'Escape' && !UI.dlg && e.target.dataset.draft && e.target.dataset.draft !== 'new') { const a = A(e.target.dataset.draft); if (a && running(a) && a.status === 'working') return post(`/api/agents/${a.id}/interrupt`, {}).catch((er) => alert(er.message)); }
   if (e.key === 'Escape' && !UI.dlg && !$('#vf').hidden && !e.target.dataset.draft && e.target.id !== 'fq') return closeVisual();
-  if (e.key === 'Enter' && UI.dlg && UI.dlg.kind === 'rename') { e.preventDefault(); return dlgOk(); }
+  if (e.key === 'Enter' && UI.dlg && (UI.dlg.kind === 'rename' || UI.dlg.kind === 'tpl') && e.target.tagName === 'INPUT') { e.preventDefault(); return dlgOk(); }
   if (e.key === 'Enter' && e.target.dataset.dirin !== undefined) { e.preventDefault(); return $('#dlg [data-act="diradd"]').click(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fbox')) { e.preventDefault(); openChat(e.target.dataset.id); }
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.matches('.csplit')) { e.preventDefault(); const r = +e.target.dataset.r; moveSplit(r, +e.target.dataset.i, e.key === 'ArrowRight' ? 40 : -40, colPx(r)); colWidths(r, UI.lw[wKey(r)], true); }
@@ -1628,7 +1689,7 @@ graphSections(); layoutPaint(); collPaint();
 
 /* ---------- server state over SSE ---------- */
 function apply(p) {
-  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], repos: p.repos || [], repo: p.repo || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
+  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], repos: p.repos || [], repo: p.repo || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
   else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
   else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
   else if (p.t === 'items') { const a = S.agents[p.id]; if (a) a.items = p.items; }
@@ -1637,10 +1698,12 @@ function apply(p) {
   else if (p.t === 'visuals') S.visuals = p.visuals;
   else if (p.t === 'commands') S.commands = p.commands;
   else if (p.t === 'docs') S.docs = p.docs;
+  else if (p.t === 'templates') S.templates = p.templates;
   else if (p.t === 'repos') S.repos = p.repos;
   // Fall back to the first workflow when the remembered one is gone (deleted, or another store).
   if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('lookout.wf', UI.wf); }
   if (p.t === 'snapshot' || p.t === 'repos') graphLoad(); // an agent worked in a repo: it may have committed; after the workflow is known, its repos are
+  if ((p.t === 'snapshot' || p.t === 'templates') && UI.dlg && UI.dlg.kind === 'tpls') openDlg(UI.dlg); // the list follows saves, edits and deletes
   if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
   if (p.t === 'snapshot') { fileSections(); layoutPaint(); collPaint(); }
 }

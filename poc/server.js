@@ -23,6 +23,10 @@ const WF_DIR = path.join(HOME, 'workflows');
 const LOG_DIR = path.join(HOME, 'logs');
 const TRASH = path.join(HOME, 'trash');
 const IMG_DIR = path.join(HOME, 'images');
+// Visual templates: a visual you liked, saved to build later pages from. Global ones are shared by every repo's workflows
+// (~/.lookout/templates/), a workflow's own sit under its repo folder (templates/<wf-id>/). Each is <slug>.html plus <slug>.json { name, desc, from, created }; desc says what it is for.
+const TPL_GLOBAL = path.join(process.env.POC_HOME || path.join(os.homedir(), '.lookout'), 'templates');
+const TPL_WF = path.join(HOME, 'templates');
 // The image types and per-image size the Anthropic API accepts.
 const IMG_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
 const IMG_MAX = 5 * 1024 * 1024;
@@ -114,7 +118,7 @@ function newAgent(fields) {
   save(a.wf);
   return a;
 }
-const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, docs, repos, repo: REPO, commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
+const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, docs, repos, templates, repo: REPO, commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
 
 // ---------- store ----------
 // Written on every metadata change, debounced, atomically (tmp file + rename). Chats are not stored: they come back from the logs.
@@ -451,13 +455,13 @@ function onEvent(a, p, ev) {
 // ---------- actions ----------
 const pickModel = (m, d = DEFAULT_MODEL) => (MODELS.includes(m) ? m : d);
 
-function createTop({ task, model, wf, images }) {
+function createTop({ task, model, wf, images, tpls: tids }) {
   if (!workflows[wf]) throw new Error('Pick a workflow first');
-  const imgs = saveImages(images); // before spawning, so a bad image leaves no agent behind
+  const imgs = saveImages(images), t = useTemplates(tids, wf); // before spawning, so a bad image or template leaves no agent behind
   // phase: the view it was started on; the page lists its docs and visuals on that view.
   const a = newAgent({ id: `agent-${++seq}`, kind: 'top', wf, parent: null, phase: workflows[wf].phase || 0, title: clip(task, 80), task, model: pickModel(model) });
   spawnAgent(a);
-  deliver(a, `[Lookout: you are ${a.id}. Other agents may message you; reach them with the lookout tools list_agents and send_to.]\n\n${task}`, { k: 'user', from: 'you', shown: task, ...(imgs.length && { imgs }) });
+  deliver(a, `[Lookout: you are ${a.id}. Other agents may message you; reach them with the lookout tools list_agents and send_to.]\n\n${t.text}${task}`, { k: 'user', from: 'you', shown: task, ...(imgs.length && { imgs }), ...(t.tpls.length && { tpls: t.tpls }) });
   return a;
 }
 
@@ -515,6 +519,7 @@ function deleteWorkflow(w) {
   fs.mkdirSync(path.join(dir, 'logs'), { recursive: true });
   const move = (from, to) => { try { fs.renameSync(from, to); } catch (e) { if (e.code !== 'ENOENT') throw e; } };
   move(path.join(WF_DIR, `${w.id}.json`), path.join(dir, `${w.id}.json`));
+  move(path.join(TPL_WF, w.id), path.join(dir, 'templates'));
   for (const a of mine) { if (a.kind !== 'builtin') move(logPath(a.id), path.join(dir, 'logs', `${a.id}.jsonl`)); delete agents[a.id]; delete waiting[a.id]; }
   for (let i = links.length - 1; i >= 0; i--) if (ids.has(links[i].from) || ids.has(links[i].to)) links.splice(i, 1);
   delete workflows[w.id];
@@ -694,6 +699,7 @@ function pollFiles() {
   if (JSON.stringify(r) !== JSON.stringify(repos)) emit({ t: 'repos', repos: (repos = r) });
   if (JSON.stringify(v) !== JSON.stringify(visuals)) emit({ t: 'visuals', visuals: (visuals = v) });
   if (JSON.stringify(d) !== JSON.stringify(docs)) emit({ t: 'docs', docs: (docs = d) });
+  tplRefresh();
 }
 // Content fragments are wrapped in the companion's own frame (its theme and classes), as its server does; full documents are served as they are.
 function frameTemplate() {
@@ -705,6 +711,75 @@ function frameTemplate() {
 function visualPage(v) {
   const raw = fs.readFileSync(v.file, 'utf8'), head = raw.trimStart().slice(0, 9).toLowerCase();
   return head.startsWith('<!doctype') || head.startsWith('<html') ? raw : frameTemplate().replace('<!-- CONTENT -->', () => raw);
+}
+
+// ---------- visual templates ----------
+let templates = [];
+function scanTemplates() {
+  const out = [], ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
+  const dirs = [[TPL_GLOBAL, null], ...ls(TPL_WF).map((wf) => [path.join(TPL_WF, wf), wf])];
+  for (const [dir, wf] of dirs) for (const f of ls(dir)) {
+    if (!f.endsWith('.json')) continue;
+    const file = path.join(dir, f.replace(/\.json$/, '.html'));
+    try {
+      const m = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      out.push({ id: fileId(file), name: m.name, desc: m.desc || '', wf, file, from: m.from || null, created: m.created || 0, t: fs.statSync(file).mtimeMs });
+    } catch {}
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name));
+}
+const tplDir = (wf) => (wf ? path.join(TPL_WF, wf) : TPL_GLOBAL);
+const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'template';
+// Where a template named `name` goes in a scope; another one there with the same file name is refused.
+function tplFile(name, wf, self) {
+  const n = clip(String(name || '').trim(), 60);
+  if (!n) throw new Error('Write a name first');
+  if (wf && !workflows[wf]) throw new Error('No such workflow');
+  const file = path.join(tplDir(wf), `${slug(n)}.html`);
+  if (file !== self && fs.existsSync(file)) throw new Error(`There is already a template named "${n}" ${wf ? 'in this workflow' : 'for all workflows'}`);
+  return { n, file };
+}
+const tplMeta = (file) => file.replace(/\.html$/, '.json');
+function tplRefresh() { const t = scanTemplates(); if (JSON.stringify(t) !== JSON.stringify(templates)) emit({ t: 'templates', templates: (templates = t) }); }
+function saveTemplate({ visual, name, desc, wf }) {
+  const v = visuals.find((x) => x.id === visual);
+  if (!v || !fs.existsSync(v.file)) throw new Error('That visual is gone');
+  const { n, file } = tplFile(name, wf || null);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.copyFileSync(v.file, file);
+  writeAtomic(tplMeta(file), { name: n, desc: clip(String(desc || '').trim(), 300), from: v.file, created: Date.now() });
+  tplRefresh();
+  return templates.find((x) => x.file === file);
+}
+// Rename it or move it to another scope; its id follows its file, so it changes too.
+function editTemplate(t, { name, desc, wf }) {
+  const { n, file } = tplFile(name, wf || null, t.file), meta = JSON.parse(fs.readFileSync(tplMeta(t.file), 'utf8'));
+  if (file !== t.file) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.renameSync(t.file, file); fs.renameSync(tplMeta(t.file), tplMeta(file));
+  }
+  writeAtomic(tplMeta(file), { ...meta, name: n, desc: clip(String(desc || '').trim(), 300) });
+  tplRefresh();
+  return templates.find((x) => x.file === file);
+}
+// Deleted templates go to trash/templates/, like deleted workflows.
+function deleteTemplate(t) {
+  const dir = path.join(TRASH, 'templates', `${path.basename(t.file, '.html')}-${Date.now()}`);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.renameSync(t.file, path.join(dir, path.basename(t.file))); fs.renameSync(tplMeta(t.file), path.join(dir, path.basename(tplMeta(t.file))));
+  tplRefresh();
+  return { trash: dir };
+}
+// Templates attached to a message go in as plain text ahead of it, so any agent can use them: no tool, skill or file access needed.
+// The chat shows only what you typed, with the templates' names.
+function useTemplates(ids, wf) {
+  const ts = (Array.isArray(ids) ? ids : []).map((id) => {
+    const t = templates.find((x) => x.id === id && (!x.wf || x.wf === wf));
+    if (!t || !fs.existsSync(t.file)) throw new Error('An attached template is gone; remove it and pick it again');
+    return t;
+  });
+  const text = ts.map((t) => `[Visual template "${t.name}"${t.desc ? ` (for: ${t.desc})` : ''}: build every page you show with the visual companion in this reply from this template. Keep its look, layout and components (styles, structure, class names); replace its content with what you are showing. Its HTML:]\n\`\`\`html\n${fs.readFileSync(t.file, 'utf8').trim()}\n\`\`\`\n\n`).join('');
+  return { text, tpls: ts.map((t) => ({ id: t.id, name: t.name })) };
 }
 
 // Docs are rendered here by a small Markdown subset (headings, paragraphs, lists, tables, code, links, bold/italic, quotes),
@@ -805,6 +880,7 @@ const server = http.createServer(async (req, res) => {
   const mw = url.pathname.match(/^\/api\/workflows\/([^/]+)$/);
   const mv = url.pathname.match(/^\/visuals\/([0-9a-f]{16})$/);
   const md = url.pathname.match(/^\/docs\/([0-9a-f]{16})$/);
+  const mt = url.pathname.match(/^\/(api\/)?templates\/([0-9a-f]{16})$/), tpl = mt && templates.find((x) => x.id === mt[2]);
   try {
     if (req.method === 'GET' && url.pathname === '/') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
@@ -821,6 +897,16 @@ const server = http.createServer(async (req, res) => {
       if (!v || !fs.existsSync(v.file)) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
       return res.end(visualPage(v));
+    }
+    if (req.method === 'GET' && mt && !mt[1]) {
+      if (!tpl || !fs.existsSync(tpl.file)) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
+      return res.end(visualPage(tpl));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/templates') return json(res, 200, saveTemplate(await body(req)));
+    if (mt && mt[1] && (req.method === 'POST' || req.method === 'DELETE')) {
+      if (!tpl) return json(res, 404, { error: 'That template is gone' });
+      return json(res, 200, req.method === 'DELETE' ? deleteTemplate(tpl) : editTemplate(tpl, await body(req)));
     }
     if (req.method === 'GET' && md) {
       const d = docs.find((x) => x.id === md[1]);
@@ -847,7 +933,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/agents') {
       const b = await body(req);
       if (!String(b.task || '').trim()) return json(res, 400, { error: 'Write a task first' });
-      return json(res, 200, { id: createTop({ task: String(b.task).trim(), model: b.model, wf: b.wf, images: b.images }).id });
+      return json(res, 200, { id: createTop({ task: String(b.task).trim(), model: b.model, wf: b.wf, images: b.images, tpls: b.templates }).id });
     }
     if (req.method === 'POST' && url.pathname === '/api/pick-folders') return json(res, 200, { dirs: await pickFolders() });
     if (req.method === 'POST' && url.pathname === '/api/workflows') { const b = await body(req); return json(res, 200, newWorkflow(b.name, b.dirs, b.hue)); }
@@ -886,9 +972,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; message it through its parent` });
       if (m[2] === 'send') {
-        const text = String(b.text || '').trim(), imgs = saveImages(b.images);
+        const text = String(b.text || '').trim(), imgs = saveImages(b.images), t = useTemplates(b.templates, a.wf);
         if (!text && !imgs.length) return json(res, 400, { error: 'Write a message or attach an image first' });
-        return json(res, 200, deliver(a, text, { k: 'user', from: 'you', ...(imgs.length && { imgs }) }));
+        return json(res, 200, deliver(a, t.text + text, { k: 'user', from: 'you', ...(imgs.length && { imgs }), ...(t.tpls.length && { shown: text, tpls: t.tpls }) }));
       }
       if (!String(b.text || b.task || '').trim()) return json(res, 400, { error: 'Write a message first' });
       if (m[2] === 'sub') return json(res, 200, { id: createFork(a, { task: String(b.task).trim(), model: b.model }).id });

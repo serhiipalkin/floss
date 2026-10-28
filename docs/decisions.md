@@ -28,6 +28,7 @@ In the order they were made. The owner's own words are paraphrased in quotes whe
 24. **No hover highlighting in Discussion.** Removed: the arrangement already shows parent and child.
 25. **Nesting shows parentage in Flow.** A sub-agent's own sub-agents hang off it in a nested rail, at any depth; no highlighting needed.
 26. **Visuals open in a floating panel (POC).** A visual opens in a panel floating over the layout in the same tab; it can be dragged and resized and keeps its place. Its own window is still one click away. Picked from a mockup over a separate pop-up window; replaces the default in 18.
+27. **Visual templates (POC).** A visual the owner likes can be saved as a template, named and kept either for one workflow or for all of them, and managed (renamed, moved, deleted, previewed) in a Templates dialog. To use one, "Use template" in a chat's composer attaches it to the message; Lookout sends the template's HTML ahead of the text, so any agent harness can follow it with no skill, tool or file access. Implemented on the owner's "just implement it"; whether a template fixes only the look or the structure too was not settled (the instruction says keep look, layout and components, replace the content).
 
 ## Rejected or deferred
 
