@@ -1399,7 +1399,7 @@ function arrangeHTML(what) {
   const card = (id) => {
     const b = blks[id]; if (!b) return '';
     const body = UI.coll[id] ? '<span>Collapsed</span>' : id === 'chats' ? curChats().filter((x) => inWf(A(x))).map((x) => `<span class="ell">${esc(A(x).title)}</span>`).join('') || '<span>No open chats</span>' : '<i></i><i style="width:60%"></i>';
-    return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${id}" data-act="arrgo" data-id="${id}" title="Drag to move; click to go to this block"><b class="ell" style="padding-right:22px">${esc(b.getAttribute('aria-label'))}</b>${body}<button class="ghost arrx" data-act="arrdel" data-id="${esc(id)}" aria-label="Remove from this view" title="Remove from this view">×</button></div>`;
+    return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this block"><b class="ell" style="padding-right:22px">${esc(b.getAttribute('aria-label'))}</b>${body}<button class="ghost arrx" data-act="arrdel" data-id="${esc(id)}" aria-label="Remove from this view" title="Remove from this view">×</button></div>`;
   };
   const col = (i, j) => `<div class="arrcol" data-acol="${i}">${n > 1 ? `<div class="arrch" draggable="true" data-acolgrip="${i}" title="Drag onto another column, in this row or another, to move this column there"><span aria-hidden="true">⠿</span>Column ${j + 1}<button class="ghost arrx" data-act="arrcoldel" data-i="${i}" aria-label="Remove this column" title="Remove this column; its blocks move to the column before it">×</button></div>` : ''}${UI.lay.filter((p) => Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`;
   const many = UI.lr.length > 1, rows = UI.lr.map((k, r) => `<div class="arrrow" data-arow="${r}"><div class="arrrh">${many ? `<span draggable="true" data-arowgrip="${r}" title="Drag onto another row to move this row there"><span aria-hidden="true">⠿</span>Row ${r + 1}</span>` : '<span></span>'}<button data-act="arrcoladd" data-i="${r}" title="Split this row: one more column at its right end">Add column</button>${many ? `<button data-act="arrrowdel" data-i="${r}" title="Its blocks move to the row above">Remove row</button>` : ''}</div><div class="arr" style="--lc:${k}">${[...Array(k)].map((_, j) => col(rowStart(r) + j, j)).join('')}</div></div>`);
@@ -1797,7 +1797,7 @@ document.addEventListener('dragover', (e) => {
 document.addEventListener('dragover', (e) => {
   const col = dragArr && e.target.closest && e.target.closest('.arrcol'); if (!col) return;
   e.preventDefault();
-  const ph = $(`[data-arr="${dragArr}"]`), next = [...col.querySelectorAll('[data-arr]')].find((x) => x !== ph && e.clientY < x.getBoundingClientRect().top + x.offsetHeight / 2) || null;
+  const ph = $(`[data-arr="${CSS.escape(dragArr)}"]`), next = [...col.querySelectorAll('[data-arr]')].find((x) => x !== ph && e.clientY < x.getBoundingClientRect().top + x.offsetHeight / 2) || null;
   if (next ? ph.nextElementSibling !== next : col.lastElementChild !== ph) col.insertBefore(ph, next);
 });
 document.addEventListener('drop', (e) => {
