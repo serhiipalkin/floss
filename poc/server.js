@@ -694,6 +694,40 @@ async function gitCommit(top, h) {
 }
 const gitDiff = (top, h, f) => h === 'WORK' ? git(top, ['diff', 'HEAD', '--', f]) : git(top, ['diff-tree', '--root', '-p', '-m', '--first-parent', '--no-commit-id', h, '--', f]);
 const sha = (h) => { if (h !== 'WORK' && !/^[0-9a-f]{40}$/.test(h || '')) throw new Error('Not a commit hash'); return h; };
+// ---------- files ----------
+// One folder's entries for the Files block: a folder of the workflow (the repo or one of its --add-dir folders) and a path inside it.
+// Folders first, then files, by name; .git and .DS_Store left out, as VS Code's default files.exclude does. Read-only.
+const FX_HIDE = new Set(['.git', '.DS_Store']);
+function listDir(wf, root, rel) {
+  const w = workflows[wf];
+  if (!w || ![REPO, ...(w.dirs || [])].includes(root)) throw Object.assign(new Error('Not a folder of this workflow'), { code: 404 });
+  const dir = path.resolve(root, rel || '.');
+  if (dir !== root && !dir.startsWith(root + path.sep)) throw new Error('Outside the folder');
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => !FX_HIDE.has(e.name)).map((e) => {
+    let d = e.isDirectory();
+    if (e.isSymbolicLink()) try { d = fs.statSync(path.join(dir, e.name)).isDirectory(); } catch {}
+    return { n: e.name, d };
+  }).sort((a, b) => b.d - a.d || a.n.localeCompare(b.n, undefined, { numeric: true, sensitivity: 'base' }));
+}
+// One file from the Files block, for the floating panel: images as they are, Markdown rendered as Docs are, other text as source
+// with line numbers; binary or very large files get a note instead. root must be the repo or a workflow's folder.
+const FX_IMG = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', bmp: 'image/bmp' };
+function fileView(res, root, rel) {
+  if (!roots().includes(root)) throw Object.assign(new Error('Not a folder of a workflow'), { code: 404 });
+  const f = path.resolve(root, rel || '');
+  if (!f.startsWith(root + path.sep)) throw new Error('Outside the folder');
+  const st = fs.statSync(f), name = path.basename(f), ext = path.extname(f).slice(1).toLowerCase();
+  const head = { 'cache-control': 'no-cache', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src * data:" };
+  if (FX_IMG[ext]) { res.writeHead(200, { ...head, 'content-type': FX_IMG[ext] }); return fs.createReadStream(f).pipe(res); }
+  const page = (body) => { res.writeHead(200, { ...head, 'content-type': 'text/html; charset=utf-8' }); res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escH(name)}</title><style>${FX_CSS}</style></head><body>${body}</body></html>`); };
+  if (!st.isFile()) return page('<p>Not a file.</p>');
+  if (st.size > 2 << 20) return page(`<p>${escH(name)} is ${(st.size / 1048576).toFixed(1)} MB, too large to show here.</p>`);
+  const buf = fs.readFileSync(f);
+  if (buf.subarray(0, 8000).includes(0)) return page(`<p>${escH(name)} is a binary file.</p>`);
+  if (ext === 'md') { res.writeHead(200, { ...head, 'content-type': 'text/html; charset=utf-8' }); return res.end(docPage({ file: f, title: name })); }
+  const ls = buf.toString('utf8').replace(/\n$/, '').split('\n');
+  page(`<pre>${ls.map((l) => `<span>${escH(l) || ' '}</span>`).join('')}</pre>`);
+}
 function pollFiles() {
   const by = writers(), v = scanVisuals(by), d = scanDocs(by), r = scanRepos();
   if (JSON.stringify(r) !== JSON.stringify(repos)) emit({ t: 'repos', repos: (repos = r) });
@@ -833,8 +867,9 @@ function mdHTML(src) {
   return out.join('\n');
 }
 // A full page with its own light and dark palette; the CSP allows no script at all.
-const DOC_CSS = `:root{color-scheme:light dark;--bg:#FFFFFF;--surface-2:#F4F6F7;--line:#D3DADE;--fg:#16212A;--muted:#55636E;--accent:#0B6A88}
-@media (prefers-color-scheme: dark){:root{--bg:#151D23;--surface-2:#1C252C;--line:#2A3740;--fg:#E2E9ED;--muted:#98A8B3;--accent:#4DB2D3}}
+const DOC_VARS = `:root{color-scheme:light dark;--bg:#FFFFFF;--surface-2:#F4F6F7;--line:#D3DADE;--fg:#16212A;--muted:#55636E;--accent:#0B6A88}
+@media (prefers-color-scheme: dark){:root{--bg:#151D23;--surface-2:#1C252C;--line:#2A3740;--fg:#E2E9ED;--muted:#98A8B3;--accent:#4DB2D3}}`;
+const DOC_CSS = `${DOC_VARS}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 "IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 body > .toc{display:grid;grid-template-columns:minmax(0,816px) 220px;justify-content:center}.toc > main{margin:0;max-width:none}
 main{max-width:760px;margin:0 auto;padding:24px 28px 48px;min-width:0}
@@ -849,6 +884,12 @@ code{font:.88em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:
 pre{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow:auto}pre code{background:none;border:0;padding:0;font-size:.85em}
 blockquote{margin-left:0;padding:0 1em;border-left:3px solid var(--line);color:var(--muted)}
 table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}th{background:var(--surface-2)}`;
+// A file's source in the Files block's view (fileView).
+const FX_CSS = `${DOC_VARS}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+pre{margin:0;padding:10px 0;counter-reset:ln;tab-size:4}pre span{display:block;padding:0 16px 0 0;white-space:pre}
+pre span::before{counter-increment:ln;content:counter(ln);display:inline-block;width:4.5em;padding-right:1.2em;text-align:right;color:var(--muted);opacity:.7;user-select:none}
+p{margin:24px;color:var(--muted);font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}`;
 // The h2 and h3 headings get ids and a contents list on the right (plain links: no script). Hidden when narrow.
 function docPage(d) {
   const toc = [], used = new Set();
@@ -924,6 +965,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/git/log') return json(res, 200, await gitLog(gitTop(url.searchParams.get('repo')), Math.min(5000, +url.searchParams.get('n') || 300)));
     if (req.method === 'GET' && url.pathname === '/api/git/commit') return json(res, 200, await gitCommit(gitTop(url.searchParams.get('repo')), sha(url.searchParams.get('h'))));
     if (req.method === 'GET' && url.pathname === '/api/git/diff') return json(res, 200, { text: await gitDiff(gitTop(url.searchParams.get('repo')), sha(url.searchParams.get('h')), String(url.searchParams.get('path') || '')) });
+    if (req.method === 'GET' && url.pathname === '/files/view') return fileView(res, url.searchParams.get('root'), String(url.searchParams.get('path') || ''));
+    if (req.method === 'GET' && url.pathname === '/api/fs/list') return json(res, 200, { entries: listDir(url.searchParams.get('wf'), url.searchParams.get('root'), String(url.searchParams.get('path') || '')) });
     if (req.method === 'GET' && url.pathname === '/api/state') return json(res, 200, { agents: Object.values(agents), links, workflows: Object.values(workflows) });
     // Used by mcp-relay.js for list_agents: agents we own that can receive messages (stopped ones resume when messaged).
     if (req.method === 'GET' && url.pathname === '/api/agents') {

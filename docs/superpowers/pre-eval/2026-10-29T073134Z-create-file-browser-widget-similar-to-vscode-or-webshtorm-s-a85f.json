@@ -1,0 +1,33 @@
+{
+  "base_commit": "9d587bec37ae499818478f708c1e9cafe119ef11",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:ed94beb0c692cce1d7340d77ebe06ebd7179de0a27ed941fb993029312000dc2",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-29T073134Z-create-file-browser-widget-similar-to-vscode-or-webshtorm-s-a85f",
+  "request_slug": "create-file-browser-widget-similar-to-vscode-or-webshtorm-s",
+  "session_id": "a66d2d66-4b7f-4b29-85d8-4dcec92ce4dd",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-29T07:31:34Z"
+}

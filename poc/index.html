@@ -13,6 +13,8 @@
   --accent:#0B6A88; --accent-bg:#DDEEF4; --on-accent:#FFFFFF;
   --ok:#2C7A4B; --ok-bg:#E1F1E7; --warn:#9A6212; --warn-bg:#FBEFD8; --bad:#B83A33; --bad-bg:#F9E3E1;
   --sub:#6650C7; --sub-bg:#ECE8FB;
+  /* file-type icons in the Files block, after WebStorm's */
+  --ft-yellow:#E8B90F; --ft-on-yellow:#2A2200; --ft-blue:#2F6FC4; --ft-orange:#D4682A;
   --fam1:#0B6A88; --fam1-bg:#DDEEF4; --fam2:#9A6212; --fam2-bg:#FBEFD8; --fam3:#2C7A4B; --fam3-bg:#E1F1E7; --fam4:#B0407A; --fam4-bg:#F8E2EE;
   --scrim:rgba(10,16,20,.45);
   /* each workflow's color: --wf-h is its hue, set on :root for the open one and on its button in the bar */
@@ -29,6 +31,7 @@
   --accent:#4DB2D3; --accent-bg:#11313C; --on-accent:#0B1A20;
   --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
   --sub:#A594F2; --sub-bg:#262044;
+  --ft-yellow:#E8C547; --ft-on-yellow:#2A2200; --ft-blue:#5E9EEA; --ft-orange:#EE8A50;
   --fam1:#4DB2D3; --fam1-bg:#11313C; --fam2:#E3AB4E; --fam2-bg:#3A2A10; --fam3:#5CC085; --fam3-bg:#14301F; --fam4:#E77FB3; --fam4-bg:#3A1A2C;
   --scrim:rgba(0,0,0,.6);
   --wf-bg:hsl(var(--wf-h) 45% 17%); --wf-line:hsl(var(--wf-h) 35% 30%); --wf-dot-l:62%;
@@ -40,6 +43,7 @@
   --accent:#4DB2D3; --accent-bg:#11313C; --on-accent:#0B1A20;
   --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
   --sub:#A594F2; --sub-bg:#262044;
+  --ft-yellow:#E8C547; --ft-on-yellow:#2A2200; --ft-blue:#5E9EEA; --ft-orange:#EE8A50;
   --fam1:#4DB2D3; --fam1-bg:#11313C; --fam2:#E3AB4E; --fam2-bg:#3A2A10; --fam3:#5CC085; --fam3-bg:#14301F; --fam4:#E77FB3; --fam4-bg:#3A1A2C;
   --scrim:rgba(0,0,0,.6);
   --wf-bg:hsl(var(--wf-h) 45% 17%); --wf-line:hsl(var(--wf-h) 35% 30%); --wf-dot-l:62%;
@@ -313,6 +317,7 @@ body.dragging iframe{pointer-events:none}
 .dcard{border:1px solid var(--line);border-radius:9px;padding:8px 10px;display:flex;flex-direction:column;gap:3px;font-size:12.5px;background:var(--surface-2)}
 .ref{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent)}
 /* a visual or a doc opens in a floating panel over the layout: drag by the title bar, resize from the corner */
+.vfloat.ondlg{z-index:25}
 .vfloat{position:fixed;z-index:15;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;resize:both;min-width:260px;min-height:180px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
 .vfloat[hidden]{display:none}
 .vfloat > header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}
@@ -338,6 +343,19 @@ body.dragging iframe{pointer-events:none}
 .gfile{display:flex;align-items:center;gap:8px;width:100%;border:0;background:transparent;padding:2px 6px;border-radius:4px;font-size:11.5px;min-width:0} .gfile:hover,.gfile[aria-expanded="true"]{background:var(--surface)}
 .gdiff{margin:2px 0 6px;padding:6px 0;max-height:360px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:6px;font-family:var(--mono);font-size:11px;line-height:1.45}
 .gdiff span{display:block;padding:0 8px;white-space:pre} .gadd{background:var(--ok-bg);color:var(--ok)} .gdel{background:var(--bad-bg);color:var(--bad)} .ghunk{color:var(--sub)}
+
+/* Files: the workflow's folders as a tree, as in VS Code's explorer; one indent guide per level */
+#live #b-files{padding:4px 0;height:420px;resize:vertical;overflow:auto}
+.fxt{display:flex;flex-direction:column;min-width:0}
+.fxr{display:flex;align-items:center;width:100%;height:26px;padding:0 8px 0 4px;border:0;border-radius:0;background:transparent;text-align:left;font-size:14px;min-width:0}
+.fxr:hover{background:var(--surface-2)} .fxr.on{background:var(--accent-bg)} .fxr:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
+.fxi{flex:none;width:18px;height:18px;margin-right:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.fxi .lu{width:18px;height:18px} .fxi.fill .lu{fill:currentColor;stroke:none}
+.fxi .ft{width:16px;height:16px;overflow:visible} .ft text{font-family:var(--sans);font-weight:700;text-anchor:middle}
+.fxg{flex:none;width:18px;align-self:stretch;background:linear-gradient(var(--line),var(--line)) 8px 0/1px 100% no-repeat}
+.fxc{flex:none;width:18px;display:inline-flex;justify-content:center;color:var(--muted)} .fxc .lu{width:10px;height:10px;fill:currentColor;stroke:none;transition:transform .1s}
+.fxr[aria-expanded="true"] .fxc .lu{transform:rotate(90deg)}
+.fxn{height:26px;display:flex;align-items:center;font-size:13px;color:var(--faint);font-style:italic;padding-right:8px} .fxn.bad{color:var(--bad);font-style:normal}
 
 /* arrange: the layout zoomed out, one placeholder card per block, dragged into place */
 .arrs{display:flex;flex-direction:column;gap:12px;max-height:65vh;overflow:auto}
@@ -411,6 +429,8 @@ const ICON = {
   out: '<polyline points="20 6 9 17 4 12"/>',
   copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
   tpl: '<rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="9" height="7" rx="1"/><rect x="16" y="14" width="5" height="7" rx="1"/>',
+  tri: '<path d="M8 4l10 8-10 8z"/>',
+  fopen: '<path d="M4 19V6a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v2"/><path d="M4 19l2.6-7.3A1 1 0 0 1 7.5 11H21l-2.8 7.3a1 1 0 0 1-.9.7z"/>',
   ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
 };
 const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -420,10 +440,10 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], repos: [], repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
-const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'repos', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
 // Layouts saved before these blocks existed: the old combined block splits into the four, missing ones go to the last column (5 is clamped).
 UI.lay = UI.lay.flatMap((p) => p.id === 'side' ? ['docs', 'vis', 'dec', 'out'].map((id) => ({ id, col: p.col })) : [p]);
-for (const id of ['docs', 'vis', 'wdirs', 'repos', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
+for (const id of ['docs', 'vis', 'wdirs', 'files', 'repos', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
 UI.lay0 = UI.lay;
 // lr: each layout row's column count, top to bottom; a block's col counts across rows (row 1's columns first), so lc is their sum.
 const rowsOf = (lr, n) => Array.isArray(lr) && lr.reduce((t, x) => t + x, 0) === n ? lr : [n];
@@ -637,7 +657,7 @@ function thumbsHTML(id) {
 }
 // Visual templates to send with the next message (UI.tpl: composer id -> template ids); ones deleted or moved since drop out.
 const tplsFor = (id) => (UI.tpl[id] || []).filter((t) => S.templates.some((x) => x.id === t));
-const tchipsHTML = (ts, id) => `<div class="tchips">${ts.map((t, n) => `<span class="tchip" title="${t.gone ? 'Visual template, since deleted or moved' : `Visual template: the agent builds its visual companion pages from it${t.desc ? `. For: ${esc(t.desc)}` : ''}`}">${I('tpl')}${t.gone ? `<span class="ell">${esc(t.name)}</span>` : `<button class="flk ell" data-act="tplview" data-id="${t.id}" title="Preview it in its own window">${esc(t.name)}</button>`}${id ? `<button class="tx" data-act="tplx" data-id="${id}" data-n="${n}" aria-label="Remove ${esc(t.name)}" title="Remove">×</button>` : ''}</span>`).join('')}</div>`;
+const tchipsHTML = (ts, id) => `<div class="tchips">${ts.map((t, n) => `<span class="tchip" title="${t.gone ? 'Visual template, since deleted or moved' : `Visual template: the agent builds its visual companion pages from it${t.desc ? `. For: ${esc(t.desc)}` : ''}`}">${I('tpl')}${t.gone ? `<span class="ell">${esc(t.name)}</span>` : `<button class="flk ell" data-act="tplview" data-id="${t.id}" title="Preview it">${esc(t.name)}</button>`}${id ? `<button class="tx" data-act="tplx" data-id="${id}" data-n="${n}" aria-label="Remove ${esc(t.name)}" title="Remove">×</button>` : ''}</span>`).join('')}</div>`;
 const tplComposerHTML = (id) => { const ts = tplsFor(id).map((t) => S.templates.find((x) => x.id === t)); return ts.length ? tchipsHTML(ts, id) : ''; };
 const tplBtn = (id) => `<button class="ghost attb" data-act="tpls" data-id="${id}" title="Send a visual template with this message, so the agent builds its visual companion pages from it">${I('tpl')}Use template</button>`;
 const attachBtn = (id) => `<button class="ghost attb" data-act="attach" data-id="${id}" title="Attach images; you can also paste or drop them here">${I('image')}Attach image</button>`;
@@ -826,7 +846,7 @@ const gq = (G, o) => new URLSearchParams({ repo: G.repo, ...o }).toString();
 // A server started before these routes existed answers 404 with no body.
 async function gget(url) {
   const r = await fetch(url), t = await r.text(), j = t ? JSON.parse(t) : {};
-  if (r.status === 404 && !t) throw new Error('this server has no git routes yet; restart node poc/server.js');
+  if (r.status === 404 && !t) throw new Error('this server is older than the page; restart node poc/server.js');
   if (!r.ok) throw new Error(j.error || r.statusText || `HTTP ${r.status}`);
   return j;
 }
@@ -964,11 +984,91 @@ function graphDup(k) {
   setLayout(lay); collPaint();
   const b = $(`#live [data-blk="${CSS.escape(c)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
+// Files: the workflow's folders (the Repos rows) as a tree, as in VS Code's and WebStorm's explorer: one root per folder, folders
+// first, then files, by name; a folder's entries are read when it first opens (↻ reads the opened ones again). Painted on its own,
+// like the graph, so the rest of the page re-rendering keeps its scroll. A row's key is "<root>\n<path>" ("" for the root itself);
+// open folders are kept in lookout.fx (key -> true; a root is open unless set false).
+const FX = { open: store.get('lookout.fx', {}), dirs: {}, sel: '', key: '' };
+const fxOpen = (k) => FX.open[k] ?? k.endsWith('\n');
+async function fxLoad(k) {
+  const w = curWf(), [root, path] = k.split('\n');
+  if (!w) return;
+  try { FX.dirs[k] = (await gget(`/api/fs/list?${new URLSearchParams({ wf: w.id, root, path })}`)).entries; } catch (e) { FX.dirs[k] = { err: e.message }; }
+  filesPaint(true);
+}
+const fxNote = (t, lv, bad) => `<div class="fxn${bad ? ' bad' : ''}" style="padding-left:4px">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc"></span><span class="fxi"></span>${esc(t)}</div>`;
+// File-type icons, after WebStorm's: a colored badge or mark per kind of file, matched by name (first match wins), else a plain page.
+const ftBadge = (t, bg, fg) => `<rect x="0.5" y="1.5" width="15" height="13" rx="2" fill="var(${bg})"/><text x="8" y="11" font-size="${t.length > 2 ? 5.5 : 7.5}" fill="var(${fg})">${t}</text>`;
+const ftMark = (t, c, z = 9) => `<text x="8" y="${8 + z * .36}" font-size="${z}" fill="var(${c})">${t}</text>`;
+const FT = {
+  js: ftBadge('JS', '--ft-yellow', '--ft-on-yellow'),
+  ts: ftBadge('TS', '--ft-blue', '--surface'),
+  py: ftBadge('PY', '--ft-blue', '--surface'),
+  go: ftBadge('GO', '--accent', '--surface'),
+  sql: ftBadge('SQL', '--fam2', '--surface'),
+  json: ftMark('{}', '--sub', 11),
+  md: ftMark('M↓', '--ft-blue', 8),
+  html: ftMark('&lt;/&gt;', '--ft-orange', 7.5),
+  css: ftMark('#', '--ft-blue', 12),
+  sh: ftMark('&gt;_', '--ok', 8.5),
+  yml: `<path d="M3 1.5h7l3 3v10H3z" fill="none" stroke="var(--bad)" stroke-width="1.2" stroke-linejoin="round"/>${ftMark('Y', '--bad', 7)}`,
+  ignore: `<circle cx="8" cy="8" r="6" fill="none" stroke="var(--muted)" stroke-width="1.3"/><path d="M3.8 12.2 12.2 3.8" stroke="var(--muted)" stroke-width="1.3"/>`,
+  text: `<path d="M3 4h10M3 7h10M3 10h10M3 13h6" stroke="var(--muted)" stroke-width="1.3" stroke-linecap="round"/>`,
+  lock: `<rect x="3" y="7" width="10" height="7.5" rx="1.5" fill="var(--muted)"/><path d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2" fill="none" stroke="var(--muted)" stroke-width="1.4"/>`,
+  img: `<rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="var(--fam4)" stroke-width="1.2"/><circle cx="5.5" cy="6" r="1.3" fill="var(--fam4)"/><path d="m2 13 4-4 3 3 2-2 3.5 3.5" fill="none" stroke="var(--fam4)" stroke-width="1.2"/>`,
+  git: `<path d="M8 1 15 8 8 15 1 8z" fill="var(--ft-orange)"/><circle cx="8" cy="5.5" r="1.3" fill="var(--surface)"/><circle cx="8" cy="10.5" r="1.3" fill="var(--surface)"/><path d="M8 5.5v5" stroke="var(--surface)" stroke-width="1.2"/>`,
+  docker: `<path d="M1 8.5h12.5c0 3.2-2.8 5.5-6.2 5.5C3.8 14 1.4 11.8 1 8.5z" fill="var(--ft-blue)"/><path d="M3 5h2.4v2.4H3zM6 5h2.4v2.4H6zM9 5h2.4v2.4H9zM6 2h2.4v2.4H6z" fill="var(--ft-blue)"/>`,
+  eslint: `<path d="M8 1 14 4.5v7L8 15 2 11.5v-7z" fill="none" stroke="var(--sub)" stroke-width="1.4"/><path d="M8 4.8 10.8 6.4v3.2L8 11.2 5.2 9.6V6.4z" fill="var(--sub)"/>`,
+};
+const FT_BY = [
+  [/^\.(git|docker|npm|prettier|eslint)ignore$/, 'ignore'], [/^\.gitlab-ci\.ya?ml$|^\.git(attributes|modules)$/, 'git'],
+  [/^dockerfile|^docker-compose|^compose\.ya?ml$/i, 'docker'], [/^eslint\.config\.|^\.eslintrc/, 'eslint'], [/\.lock$/, 'lock'],
+  [/\.(js|mjs|cjs|jsx)$/, 'js'], [/\.(ts|mts|cts|tsx)$/, 'ts'], [/\.(json|jsonc|jsonl)$/, 'json'], [/\.(md|mdx)$/i, 'md'],
+  [/\.ya?ml$/, 'yml'], [/\.(html?|xml|vue|svelte)$/, 'html'], [/\.(css|scss|sass|less)$/, 'css'],
+  [/\.(sh|zsh|bash|fish)$|^\.(zshrc|bashrc|zprofile|profile)$/, 'sh'], [/\.(png|jpe?g|gif|webp|svg|ico|bmp)$/i, 'img'],
+  [/\.py$/, 'py'], [/\.go$/, 'go'], [/\.sql$/, 'sql'], [/^\.|\.(txt|env|ini|conf|cfg|toml|log)$|^(Procfile|LICENSE|Makefile)$/, 'text'],
+];
+function fxIcon(name, dir, o) {
+  if (dir) return o ? `<span class="fxi">${I('fopen')}</span>` : `<span class="fxi fill">${I('folder')}</span>`;
+  const t = FT_BY.find(([re]) => re.test(name));
+  return t ? `<span class="fxi"><svg class="ft" viewBox="0 0 16 16" aria-hidden="true">${FT[t[1]]}</svg></span>` : `<span class="fxi">${I('doc')}</span>`;
+}
+function fxRow(k, name, lv, dir, title) {
+  const o = dir && fxOpen(k);
+  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${esc(name)}</span></button>${o ? fxRows(k, lv + 1) : ''}`;
+}
+function fxRows(k, lv) {
+  const d = FX.dirs[k];
+  if (!d) { FX.dirs[k] = 1; fxLoad(k); }
+  if (!d || d === 1) return fxNote('Loading…', lv);
+  if (d.err) return fxNote(`Couldn't read this folder: ${d.err}`, lv, true);
+  if (!d.length) return fxNote('Empty folder', lv);
+  const [root, path] = k.split('\n');
+  return d.map((e) => { const p = path ? `${path}/${e.n}` : e.n; return fxRow(`${root}\n${p}`, e.n, lv, e.d, `${root}/${p}`); }).join('');
+}
+// Repainted only when the workflow or its folders change, or (force) when a folder opens, closes or loads.
+function filesPaint(force) {
+  const w = curWf(), ds = wfDirs(), key = JSON.stringify([w && w.id, ds]);
+  if (!force && key === FX.key) return; FX.key = key;
+  const el = $('#b-files'), top = el.scrollTop;
+  $('#sort-files').innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button></span>`;
+  el.innerHTML = !w ? `<div class="empty">The workflow's folders show here as a file tree.</div>`
+    : `<div class="fxt" role="tree" aria-label="Files">${ds.map((d) => fxRow(`${d}\n`, base(d), 0, true, d)).join('')}</div>`;
+  el.scrollTop = top;
+}
+// A click selects; a click on the selected file opens it in the floating panel, as visuals and docs open.
+function fxClick(k, dir) {
+  if (!dir && FX.sel === k) return openVisual(`fx:${k}`);
+  FX.sel = k;
+  if (dir) { FX.open[k] = !fxOpen(k); if (FX.open[k] === k.endsWith('\n')) delete FX.open[k]; store.set('lookout.fx', FX.open); }
+  filesPaint(true);
+}
 // [id, title, icon, count, body]; the mocks' bodies never change, Docs' and Visual's (count null) are painted with the rest
 const SIDE = [
   ['docs', 'Docs', 'doc', null],
   ['vis', 'Visual', 'eye', null],
   ['wdirs', 'Repos', 'folder', null],
+  ['files', 'Files', 'doc', null],
   ['repos', 'Where agents work', 'branch', null],
   ['dec', 'Decisions', 'diamond', MDEC.length, () => mockNote('Each decision links to the question it answers.') + `<div class="slist">${MDEC.map(([r, t, m]) => `<div class="dcard"><div class="row"><span class="ref">${r}</span><span style="flex:1">${t}</span></div><span class="faint" style="font-size:11px">${m}</span></div>`).join('')}</div>`],
   ['out', 'Outcomes', 'out', MOUT.length, () => mockNote('These become PRD, spec and plan items.') + `<ul class="mlist">${MOUT.map(([r, t, m]) => li(`<span class="ref">${r}</span>`, t, `from ${m}`)).join('')}</ul>`],
@@ -996,6 +1096,7 @@ function vfFit() {
 // A visual, a doc, or an image attached in a chat ("img:" + its name) by id, with the page that shows it.
 function fileOf(id) {
   if (id.startsWith('img:')) return { title: 'Attached image', url: `/images/${encodeURIComponent(id.slice(4))}`, ic: 'image' };
+  if (id.startsWith('fx:')) { const [root, path] = id.slice(3).split('\n'); return { title: base(path), url: `/files/view?${new URLSearchParams({ root, path })}`, ic: 'doc' }; } // a file from the Files block
   const v = S.visuals.find((x) => x.id === id), d = !v && S.docs.find((x) => x.id === id), t = !v && !d && S.templates.find((x) => x.id === id);
   return v ? { ...v, url: `/visuals/${id}`, ic: 'eye' } : d ? { ...d, url: `/docs/${id}`, ic: 'doc' } : t ? { ...t, title: t.name, url: `/templates/${id}`, ic: 'tpl' } : null;
 }
@@ -1006,17 +1107,25 @@ function openVisual(id) {
   $('#vf h2').textContent = v.title; $('#vft').textContent = v.t ? ago(v.t) : '';
   p.querySelectorAll('[data-act="vwin"],[data-act="vblock"]').forEach((b) => { b.dataset.id = id; });
   p.querySelector('iframe').src = v.url;
+  p.classList.toggle('ondlg', !!UI.dlg); // opened from a dialog (a template's preview): over it, so the dialog stays open underneath
   if (p.hidden) { p.hidden = false; vfFit(); }
 }
 function closeVisual() { const p = $('#vf'); p.hidden = true; p.querySelector('iframe').src = 'about:blank'; }
 // Its own window is named after the file, so opening it again reloads that window and brings it to the front.
 function popVisual(id) { const v = fileOf(id), w = v && window.open(v.url, `lookout-visual-${id}`); if (w) w.focus(); }
+// Every block whose body can be resized (CSS resize on its .pb) keeps the height it was dragged to, per block in lookout.fbh,
+// so a new resizable block needs nothing more; layoutPaint runs this after any block is added. A collapsed or hidden block measures 0 and is skipped.
+function keepHeights() {
+  for (const pb of document.querySelectorAll('#live [data-blk] > .pb')) {
+    if (pb.dataset.kh || getComputedStyle(pb).resize === 'none') continue;
+    const k = pb.parentElement.dataset.blk; pb.dataset.kh = 1;
+    if (UI.fbh[k]) pb.style.height = `${UI.fbh[k]}px`;
+    new ResizeObserver(() => { const h = pb.offsetHeight; if (!h || h === UI.fbh[k] || !pb.isConnected) return; UI.fbh[k] = h; store.set('lookout.fbh', UI.fbh); }).observe(pb);
+  }
+}
 // A file as a block (id "f:" + its id), placed after Chats; it is saved with the layout and re-created once the server's snapshot lists the file.
 function fileSection(k, id, v) {
-  $('#live').insertAdjacentHTML('beforeend', `<section class="panel fblk" data-blk="${esc(k)}" aria-label="${esc(v.title)}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I(v.ic)}<h2 class="ell" style="flex:1">${esc(v.title)}</h2><button class="ghost" data-act="vwin" data-id="${esc(id)}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button><button class="ghost" data-act="fbclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button></header><div class="pb"${UI.fbh[k] ? ` style="height:${UI.fbh[k]}px"` : ''}><iframe title="${esc(v.title)}" src="${esc(v.url)}"></iframe></div></section>`);
-  // Its height (dragged from the corner) is kept per block in lookout.fbh; a collapsed block measures 0 and is skipped.
-  const pb = $(`#live [data-blk="${CSS.escape(k)}"] > .pb`);
-  new ResizeObserver(() => { const h = pb.offsetHeight; if (!h || h === UI.fbh[k] || !pb.isConnected) return; UI.fbh[k] = h; store.set('lookout.fbh', UI.fbh); }).observe(pb);
+  $('#live').insertAdjacentHTML('beforeend', `<section class="panel fblk" data-blk="${esc(k)}" aria-label="${esc(v.title)}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I(v.ic)}<h2 class="ell" style="flex:1">${esc(v.title)}</h2><button class="ghost" data-act="vwin" data-id="${esc(id)}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button><button class="ghost" data-act="fbclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button></header><div class="pb"><iframe title="${esc(v.title)}" src="${esc(v.url)}"></iframe></div></section>`);
 }
 // Saved file blocks of this view get their sections back; ones whose file is gone leave its layout. Before the snapshot nothing is known yet.
 function fileSections() {
@@ -1064,6 +1173,7 @@ function paint() {
   $('#flow').innerHTML = flowHTML(); $('#farch').innerHTML = archToggleHTML(Object.values(S.agents).filter((a) => inWf(a) && isArch(a)).length, UI.showArch, 'showarch');
   for (const [k, [, show, act, , , sort]] of Object.entries(FILES)) { $(`#b-${k}`).innerHTML = filesHTML(k); $(`#sort-${k}`).innerHTML = (k === 'vis' ? `<button class="ghost tplb" data-act="tpls" aria-label="Templates" title="Rename, move or delete visual templates">${I('tpl')}<span class="bl">Templates</span></button>` : '') + sortHTML(sort); $(`#cnt-${k}`).textContent = wfFiles(k).length || ''; $(`#arch-${k}`).innerHTML = archToggleHTML(filesArchN(k), UI[show], act); }
   $('#b-wdirs').innerHTML = wdirsHTML(); $('#sort-wdirs').innerHTML = `<button class="ghost" data-act="wfrename" title="Add or remove this workflow's folders">Edit folders</button>`; $('#cnt-wdirs').textContent = wfDirs().length;
+  filesPaint();
   $('#b-repos').innerHTML = reposHTML(); $('#sort-repos').innerHTML = sortHTML('rSort', 'repos', 'Newest first by when an agent last worked there'); $('#cnt-repos').textContent = new Set(repoRows().map((r) => r.id)).size || '';
   restoreScroll();
   if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
@@ -1086,6 +1196,7 @@ function segHTML(k, label, opts) {
 /* ---------- layout: blocks are moved between columns by dragging their header grip ---------- */
 // The block sections are moved, never re-created, so their contents and listeners survive.
 function layoutPaint() {
+  keepHeights();
   const live = $('#live'), n = UI.lc;
   const blks = Object.fromEntries([...live.querySelectorAll('[data-blk]')].map((b) => [b.dataset.blk, b]));
   const cols = [...Array(n)].map((_, i) => { const c = document.createElement('div'); c.className = 'lcol'; c.dataset.lcol = i; return c; });
@@ -1139,7 +1250,7 @@ function viewLoad(p) {
   graphSections(); fileSections(); layoutPaint(); collPaint();
 }
 // Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
-const BLKS = () => ['chats', 'flow', 'docs', 'vis', 'wdirs', 'repos', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
+const BLKS = () => ['chats', 'flow', 'docs', 'vis', 'wdirs', 'files', 'repos', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
 function setLayout(lay, lr = UI.lr) {
   UI.lay = lay; UI.lr = lr; UI.lc = lr.reduce((t, x) => t + x, 0);
   store.set(viewKey('lay', UI.view), lay); store.set(viewKey('lc', UI.view), UI.lc); store.set(viewKey('lr', UI.view), lr);
@@ -1247,7 +1358,7 @@ function tplsDlgHTML(d) {
   const ts = myTpls(), w = curWf();
   const row = (t) => d.del === t.id
     ? `<li><span class="ell" style="flex:1">Delete <b>${esc(t.name)}</b>?</span><button data-act="tpldelno">Keep it</button><button class="danger" data-act="tpldelok" data-id="${t.id}">Delete</button></li>`
-    : `<li><button class="tthumb" data-act="tplview" data-id="${t.id}" title="Open it in its own window" aria-label="Preview ${esc(t.name)} in its own window"><iframe src="/templates/${t.id}" tabindex="-1" loading="lazy" scrolling="no" title="${esc(t.name)}"></iframe></button>
+    : `<li><button class="tthumb" data-act="tplview" data-id="${t.id}" title="Preview it" aria-label="Preview ${esc(t.name)}"><iframe src="/templates/${t.id}" tabindex="-1" loading="lazy" scrolling="no" title="${esc(t.name)}"></iframe></button>
       <div class="tb"><b class="ell" title="${esc(t.name)}">${esc(t.name)}</b>${t.desc ? `<span class="td">${esc(t.desc)}</span>` : '<span class="td faint">No description</span>'}
       <div class="row" style="gap:6px;flex-wrap:wrap"><button data-act="tpledit" data-id="${t.id}">Edit</button><button data-act="tpldel" data-id="${t.id}">Delete</button>${d.for ? `<button class="pri" data-act="tpluse" data-id="${t.id}"${tplsFor(d.for).includes(t.id) ? ' disabled' : ''}>Use</button>` : ''}</div></div></li>`;
   const grp = (h, l) => l.length ? `<div class="flds"><span class="muted" style="font-size:12px">${h}</span><ul class="tlist">${l.map(row).join('')}</ul></div>` : '';
@@ -1404,7 +1515,7 @@ document.addEventListener('click', (e) => {
     case 'tplx': UI.tpl[id] = tplsFor(id); UI.tpl[id].splice(+b.dataset.n, 1); return render(true);
     case 'tpls': return openDlg({ kind: 'tpls', for: id });
     case 'tplsave': return openDlg({ kind: 'tpl', src: id });
-    case 'tplview': return popVisual(id);
+    case 'tplview': return openVisual(id);
     case 'tpledit': return openDlg({ kind: 'tpl', id, back: UI.dlg });
     case 'tpldel': UI.dlg.del = id; return openDlg(UI.dlg);
     case 'tpldelno': delete UI.dlg.del; return openDlg(UI.dlg);
@@ -1416,6 +1527,9 @@ document.addEventListener('click', (e) => {
     case 'graph': return graphOpen(id);
     case 'gsel': return graphSel(b.closest('[data-blk]').dataset.blk, id);
     case 'gdiff': return graphDiff(b.closest('[data-blk]').dataset.blk, id);
+    case 'fx': return fxClick(id, !!b.dataset.dir);
+    case 'fxrefresh': return Object.keys(FX.dirs).forEach(fxLoad);
+    case 'fxcollapse': FX.open = {}; store.set('lookout.fx', FX.open); return filesPaint(true);
     case 'grefresh': return graphLoad(b.closest('[data-blk]').dataset.blk);
     case 'gmore': { const k = b.closest('[data-blk]').dataset.blk; gst(k).n += 300; return graphLoad(k); }
     case 'gdup': return graphDup(b.closest('[data-blk]').dataset.blk);
@@ -1424,7 +1538,7 @@ document.addEventListener('click', (e) => {
     case 'vclose': return closeVisual();
     case 'vblock': if (b.dataset.move) closeVisual(); return fileBlock(id);
     case 'fbclose': delete UI.fbh[id]; store.set('lookout.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id));
-    case 'bclose': return setLayout(UI.lay.filter((p) => p.id !== id));
+    case 'bclose': delete UI.fbh[id]; store.set('lookout.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id));
     case 'arrange': return openDlg({ kind: 'arrange', what: b.dataset.what });
     case 'arrdel': setLayout(UI.lay.filter((p) => p.id !== id)); return openDlg(UI.dlg);
     case 'arradd': setLayout([...UI.lay, { id, col: 0 }]); collPaint(); return openDlg(UI.dlg);
