@@ -721,6 +721,64 @@ const FX_LANGS = { javascript: 'js mjs cjs jsx', typescript: 'ts mts cts tsx', j
   php: 'php', lua: 'lua', sql: 'sql', ini: 'ini toml conf cfg', diff: 'diff patch', graphql: 'graphql gql', perl: 'pl', r: 'r' };
 const FX_LANG = Object.fromEntries(Object.entries(FX_LANGS).flatMap(([l, es]) => es.split(' ').map((e) => [e, l])));
 const fxLang = (name, ext) => FX_LANG[ext] || (/^\.(zshrc|bashrc|zprofile|profile)$/.test(name) ? 'bash' : /^\.(npmrc|editorconfig|env.*)$/.test(name) ? 'ini' : name === 'Makefile' ? 'makefile' : '');
+// A source file's outline, as a tree like an IDE's Structure view: universal-ctags gives each symbol its kind, parent and
+// signature for most languages; YAML is read by indentation (ctags only sees anchors there). Without universal-ctags (brew install
+// universal-ctags; apt, winget or choco elsewhere) it falls back to plain patterns, flat. Each entry links to its line number (#L12); folding is <details>: no script.
+// The first ctags on PATH (then Homebrew's folders, which a GUI-started server may lack) that is universal-ctags; macOS's own isn't.
+const CTAGS = [...(process.env.PATH || '').split(path.delimiter), '/opt/homebrew/bin', '/usr/local/bin'].filter(Boolean)
+  .map((d) => path.join(d, process.platform === 'win32' ? 'ctags.exe' : 'ctags'))
+  .find((f) => { try { return /Universal Ctags/.test(require('child_process').execFileSync(f, ['--version'], { encoding: 'utf8', timeout: 2000, stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return false; } });
+const FX_SYM = [
+  /^(\s*)(?:(?:export|default|public|private|protected|internal|static|final|abstract|sealed|data|open|async|pub(?:\([^)]*\))?)\s+)*(?:function\*?|class|interface|enum|struct|trait|impl|def|fn|func|type|mod|object|record)\s+(?:\([^)]*\)\s*)?([\w$]+)/,
+  /^(\s*)(?:export\s+)?(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s+)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)/,
+  /^(\s*)(?:function\s+)?([\w-]+)\s*\(\)\s*\{/,
+];
+function ctagsTree(file) {
+  const out = require('child_process').execFileSync(CTAGS, ['--output-format=json', '--fields=+nKSZl', '--sort=no', '-o', '-', file], { encoding: 'utf8', timeout: 3000, maxBuffer: 32 << 20 });
+  const top = [], by = new Map(), all = [];
+  for (const l of out.split('\n')) {
+    if (!l) continue;
+    const t = JSON.parse(l);
+    if (t._type !== 'tag' || /^(heredoc|namespace)$/.test(t.kind) || /<lambda>/.test(t.name + (t.scope || ''))) continue;
+    const n = { name: /^anonymous(Object|Function|Class)\w+$/.test(t.name) ? '{…}' : t.name, kind: t.kind, sh: t.language === 'Sh', sig: (t.signature || '') + (t.typeref ? ': ' + t.typeref.replace(/^typename:/, '') : ''), line: t.line, kids: [] };
+    by.set(t.scope ? `${t.scope}.${t.name}` : t.name, n); all.push([t.scope, n]);
+  }
+  for (const [sc, n] of all) (sc && by.get(sc) || { kids: top }).kids.push(n); // in a second pass: a child can come before its parent
+  return top;
+}
+function yamlTree(lines) {
+  const top = [], st = [{ ind: -1, kids: top }];
+  lines.forEach((l, i) => {
+    const m = /^(\s*)(- +)?(?:([\w.$/-]+|"[^"]*"|'[^']*')\s*:(?=\s|$)\s*(.*)|(\S.*))$/.exec(l);
+    if (!m || /^\s*#/.test(l) || (!m[3] && !m[2])) return;
+    const ind = m[1].length + (m[2] ? m[2].length : 0);
+    while (st[st.length - 1].ind >= ind) st.pop();
+    const v = (m[3] ? m[4] : m[5]).replace(/\s+#.*$/, ''), n = { name: m[3] ? m[3].replace(/^["']|["']$/g, '') : v, kind: 'key', sig: m[3] && v && !/^[|>&*]/.test(v) ? ' ' + v : '', line: i + 1, kids: [] };
+    st[st.length - 1].kids.push(n); st.push({ ind, kids: n.kids });
+  });
+  return top;
+}
+const KIND = [['f', 'f', /^(function|method|member|subroutine|func|constructor|macro)$/], ['c', 'c', /^(class|struct|object|enum|record|union)$/], ['I', 'i', /^(interface|trait|protocol|typedef|type|alias)$/],
+  ['v', 'v', /^(variable|constant|field|local|const|var|enumerator)$/], ['p', 'p', /^(property|key|signal|getter|setter)$/], ['m', 'm', /^(package|module|namespace|section|chapter|subsection)$/]];
+function outlineHTML(nodes) {
+  let count = 0;
+  const row = (n) => {
+    const [ch, c] = n.kind === 'key' ? (n.kids.length ? ['<>', 'm'] : ['p', 'p']) : n.sh && n.kind === 'function' ? ['λ', 'f'] : (KIND.find((k) => k[2].test(n.kind)) || [n.kind[0], 'm']);
+    return `<a href="#L${n.line}" title="${escH(n.kind)}, line ${n.line}"><i class="k${c}">${escH(ch)}</i><span>${escH(n.name)}</span><em>${escH(n.sig)}</em></a>`;
+  };
+  const tree = (l) => l.map((n) => ++count > 3000 ? '' : n.kids.length ? `<details open><summary>${row(n)}</summary>${tree(n.kids)}</details>` : `<div class="leaf">${row(n)}</div>`).join('');
+  const html = tree(nodes);
+  return count > 1 ? `<nav aria-label="Structure"><b>Structure</b>${html}</nav>` : '';
+}
+function fxOutline(file, ext, lines) {
+  try {
+    if (/^ya?ml$/.test(ext)) return outlineHTML(yamlTree(lines));
+    if (CTAGS) return outlineHTML(ctagsTree(file));
+  } catch { /* the plain patterns below */ }
+  const o = [];
+  lines.forEach((l, i) => { for (const re of FX_SYM) { const m = re.exec(l); if (m) { o.push({ name: m[2], kind: 'function', sig: '', line: i + 1, kids: [] }); break; } } });
+  return outlineHTML(o);
+}
 const FX_IMG = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', bmp: 'image/bmp' };
 function fileView(res, root, rel) {
   if (!roots().includes(root)) throw Object.assign(new Error('Not a folder of a workflow'), { code: 404 });
@@ -735,9 +793,9 @@ function fileView(res, root, rel) {
   const buf = fs.readFileSync(f);
   if (buf.subarray(0, 8000).includes(0)) return page(`<p>${escH(name)} is a binary file.</p>`);
   if (ext === 'md') { res.writeHead(200, { ...head, 'content-type': 'text/html; charset=utf-8' }); return res.end(docPage({ file: f, title: name })); }
-  const text = buf.toString('utf8').replace(/\n$/, ''), n = text.split('\n').length, lang = st.size <= 512 << 10 && fxLang(name, ext);
+  const text = buf.toString('utf8').replace(/\n$/, ''), lines = text.split('\n'), lang = st.size <= 512 << 10 && fxLang(name, ext), nav = fxOutline(f, ext, lines);
   if (lang) head['content-security-policy'] = `default-src 'none'; style-src 'unsafe-inline'; script-src ${HLJS} '${HL_RUN_HASH}'`;
-  page(`<div class="src"><pre class="ln" aria-hidden="true">${Array.from({ length: n }, (_, i) => i + 1).join('\n')}</pre><pre><code${lang ? ` class="language-${lang}"` : ''}>${escH(text)}</code></pre></div>${lang ? `<script src="${HLJS}" integrity="${HLJS_SRI}" crossorigin="anonymous"></script><script>${HL_RUN}</script>` : ''}`);
+  page(`<div class="fxo"><div class="code"><div class="src"><pre class="ln" aria-hidden="true">${lines.map((_, i) => `<span id="L${i + 1}">${i + 1}</span>`).join('\n')}</pre><pre><code${lang ? ` class="language-${lang}"` : ''}>${escH(text)}</code></pre></div></div>${nav}</div>${lang ? `<script src="${HLJS}" integrity="${HLJS_SRI}" crossorigin="anonymous"></script><script>${HL_RUN}</script>` : ''}`);
 }
 function pollFiles() {
   const by = writers(), v = scanVisuals(by), d = scanDocs(by), r = scanRepos();
@@ -908,7 +966,18 @@ pre{margin:0;padding-right:16px;tab-size:4}code{font:inherit}
 .hljs-title,.hljs-section,.hljs-name,.hljs-selector-id{color:var(--f)} .hljs-attr,.hljs-attribute,.hljs-property,.hljs-variable,.hljs-template-variable,.hljs-selector-class,.hljs-params{color:var(--a)}
 .hljs-type,.hljs-built_in,.hljs-title.class_,.hljs-link{color:var(--t)} .hljs-meta,.hljs-punctuation{color:var(--muted)} .hljs-deletion{color:var(--d)}
 .hljs-emphasis{font-style:italic} .hljs-strong{font-weight:700}
-p{margin:24px;color:var(--muted);font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}`;
+p{margin:24px;color:var(--muted);font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
+.fxo{display:flex;height:100vh}.code{flex:1;min-width:0;overflow:auto}.ln :target{color:var(--accent);font-weight:700}
+nav{flex:0 0 260px;overflow:auto;box-sizing:border-box;padding:12px 12px 24px;border-left:1px solid var(--line);font:12px/1.4 "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
+nav b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:8px}
+nav a{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:4px;color:var(--fg);text-decoration:none;white-space:nowrap}nav a:hover{background:var(--surface-2)}
+nav a span{overflow:hidden;text-overflow:ellipsis}nav a em{font-style:normal;color:var(--muted);overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+nav i{flex:none;display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1.5px solid;font:700 9px/1 ui-monospace,Menlo,monospace;font-style:normal;box-sizing:border-box}
+nav .kf{color:var(--d)}nav .kc{color:var(--t)}nav .ki{color:var(--s)}nav .kv{color:var(--n)}nav .kp{color:var(--k)}nav .km{color:var(--muted);border-radius:3px}
+nav details > :not(summary){margin-left:14px}nav .leaf{padding-left:14px}nav summary{display:flex;align-items:center;cursor:pointer}nav summary::marker{content:''}
+nav summary::before{content:'›';flex:none;width:14px;color:var(--muted);font-size:14px;line-height:1;transition:transform .1s;text-align:center}nav details[open] > summary::before{transform:rotate(90deg)}
+nav summary a{flex:1;min-width:0}
+@media (max-width:600px){nav{display:none}}`;
 // The h2 and h3 headings get ids and a contents list on the right (plain links: no script). Hidden when narrow.
 function docPage(d) {
   const toc = [], used = new Set();
