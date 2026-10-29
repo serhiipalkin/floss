@@ -1,0 +1,33 @@
+{
+  "base_commit": "355b26f1b9b4942fbe778daaab0410b2ecd74db6",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:ea093d9711ca8a1c46f8c9cb072c34d7c8ec4df96f32ecbca7856e547a07f8d2",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-29T081448Z-add-ability-to-collapse-columns-to-give-more-for-other-colum-40fd",
+  "request_slug": "add-ability-to-collapse-columns-to-give-more-for-other-colum",
+  "session_id": "2a13e2e7-494a-4167-a881-f7df84614727",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-29T08:14:48Z"
+}

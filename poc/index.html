@@ -129,6 +129,16 @@ body.dragging iframe{pointer-events:none}
 .csplit:hover::before,.csplit:focus-visible::before,.csplit.drag::before{background:var(--accent)}
 .lcol.over{outline:2px dashed var(--accent);outline-offset:3px}
 .lcol:not(:has(> [data-blk]))::before{content:"Drag a block here";display:block;color:var(--muted);font-size:12.5px;padding:18px 10px;border:1px dashed var(--line-2);border-radius:9px;text-align:center}
+/* a column folds to a narrow strip naming its blocks, a row to a bar; the others take the room, nothing moves. The fold buttons sit at the top right of a column, over its first block's header */
+.ccb{position:absolute;top:8px;right:6px;z-index:2;padding:2px 4px!important;display:inline-flex} .ccb ~ .rcb{right:30px}
+.lcol:has(> .ccb) > [data-blk]:first-child > header{padding-right:36px} .lcol:has(> .ccb ~ .rcb) > [data-blk]:first-child > header{padding-right:60px}
+.cbar,.rbar{display:none;align-items:center;gap:8px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:12px;min-width:0;overflow:hidden;white-space:nowrap}
+.cbar:hover,.rbar:hover{color:var(--fg);border-color:var(--muted)}
+.cbar{flex:1;writing-mode:vertical-rl;padding:10px 0;min-height:120px}
+.rbar{grid-column:1/-1;padding:6px 12px;text-align:left}
+.lrow.rcoll > .lcol{display:none} .lrow.rcoll > .rbar{display:flex}
+@media (min-width:721px){.lcol.ccoll > :not(.cbar){display:none} .lcol.ccoll > .cbar{display:flex} .lcol.ccoll::before{content:none} .lcol:has(+ .lcol.ccoll) > .csplit{display:none}}
+@media (max-width:720px){.ccb:not(.rcb){display:none}}
 .bgrip{cursor:grab;color:var(--faint);padding:0 2px;font-size:14px;line-height:1;user-select:none}
 .bgrip:active{cursor:grabbing}
 .panel.dragging{opacity:.5}
@@ -441,6 +451,8 @@ const ICON = {
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   tri: '<path d="M8 4l10 8-10 8z"/>',
   fopen: '<path d="M4 19V6a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v2"/><path d="M4 19l2.6-7.3A1 1 0 0 1 7.5 11H21l-2.8 7.3a1 1 0 0 1-.9.7z"/>',
+  foldh: '<path d="M2 12h6"/><path d="M22 12h-6"/><path d="M12 2v2"/><path d="M12 8v2"/><path d="M12 14v2"/><path d="M12 20v2"/><path d="m19 9-3 3 3 3"/><path d="m5 15 3-3-3-3"/>',
+  foldv: '<path d="M12 22v-6"/><path d="M12 8V2"/><path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/><path d="m15 19-3-3-3 3"/><path d="m15 5-3 3-3-3"/>',
   ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
 };
 const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -458,6 +470,9 @@ UI.lay0 = UI.lay;
 // lr: each layout row's column count, top to bottom; a block's col counts across rows (row 1's columns first), so lc is their sum.
 const rowsOf = (lr, n) => Array.isArray(lr) && lr.reduce((t, x) => t + x, 0) === n ? lr : [n];
 UI.lr = rowsOf(store.get('lookout.lr'), UI.lc);
+// cc: the folded columns (c, by index across rows) and rows (r) of this view; a new set of rows or columns unfolds them all.
+const CC0 = () => ({ c: [], r: [] });
+UI.cc = store.get('lookout.cc', CC0());
 const curWf = () => S.workflows.find((x) => x.id === UI.wf);
 const setWf = (fields) => { const w = curWf(); if (!w) return; Object.assign(w, fields); post(`/api/workflows/${w.id}`, fields).catch(() => {}); };
 const curChats = () => (curWf() && curWf().openChats) || [];
@@ -1266,6 +1281,14 @@ function layoutPaint() {
   const rows = UI.lr.map((k, r) => {
     const row = document.createElement('div'), rc = cols.slice(rowStart(r), rowStart(r) + k);
     row.className = 'lrow'; row.dataset.lrow = r; row.style.setProperty('--lc', k);
+    const names = (cs) => cs.flatMap((c) => [...c.querySelectorAll(':scope > [data-blk] > header h2')].map((h) => h.textContent)).join(' · ') || 'No blocks';
+    rc.forEach((c) => { const i = +c.dataset.lcol, f = UI.cc.c.includes(i); c.classList.toggle('ccoll', f);
+      c.insertAdjacentHTML('beforeend', `<button class="cbar" data-act="ccoll" data-i="${i}" title="Unfold this column">${I('foldh')}<span class="ell">${esc(names([c]))}</span></button>`);
+      if (k > 1 && !f) c.insertAdjacentHTML('beforeend', `<button class="ghost ccb" data-act="ccoll" data-i="${i}" aria-label="Fold this column" title="Fold this column to a narrow strip; the other columns in its row get the room">${I('foldh')}</button>`); });
+    const last = rc.filter((c) => !c.classList.contains('ccoll')).pop();
+    if (UI.lr.length > 1 && last) last.insertAdjacentHTML('beforeend', `<button class="ghost ccb rcb" data-act="rcoll" data-i="${r}" aria-label="Fold this row" title="Fold this row to a bar; the rows below move up">${I('foldv')}</button>`);
+    row.classList.toggle('rcoll', UI.lr.length > 1 && UI.cc.r.includes(r));
+    row.insertAdjacentHTML('afterbegin', `<button class="rbar" data-act="rcoll" data-i="${r}" title="Unfold this row">${I('foldv')}<b>Row ${r + 1}</b><span class="ell">${esc(names(rc))}</span></button>`);
     rc.slice(0, -1).forEach((c, i) => c.insertAdjacentHTML('beforeend', `<div class="csplit" data-r="${r}" data-i="${i}" role="separator" aria-orientation="vertical" aria-label="Width of column ${i + 1} and ${i + 2}${UI.lr.length > 1 ? ` in row ${r + 1}` : ''}" tabindex="0" title="Drag to change column widths; double-click to make them equal"></div>`));
     row.append(...rc); return row;
   });
@@ -1283,9 +1306,10 @@ const rowOf = (c) => { let r = 0; while (r < UI.lr.length - 1 && c >= rowStart(r
 // Column widths are kept per row and its column count as fr values, shared by all views (row 1 by count alone); none means equal columns.
 const wKey = (r, lr = UI.lr) => r ? `${r}.${lr[r]}` : lr[0];
 function colWidths(r, w, save) {
-  const k = wKey(r), row = $(`#live > .lrow[data-lrow="${r}"]`);
+  const k = wKey(r), row = $(`#live > .lrow[data-lrow="${r}"]`), r0 = rowStart(r);
   if (w) UI.lw[k] = w; else delete UI.lw[k];
-  if (row) row.style.setProperty('--lt', w ? w.map((x) => `minmax(0,${x.toFixed(3)}fr)`).join(' ') : '');
+  // a folded column keeps its width for when it unfolds
+  if (row) row.style.setProperty('--lt', [...Array(UI.lr[r])].map((_, j) => UI.cc.c.includes(r0 + j) ? '34px' : `minmax(0,${(w ? w[j] : 1).toFixed(3)}fr)`).join(' '));
   if (save) store.set('lookout.lw', UI.lw);
 }
 // Move the divider after column i of row r by dx pixels: column i and the next one trade width, each keeping at least 240px.
@@ -1293,8 +1317,9 @@ function moveSplit(r, i, dx, px) {
   const sum = px[i] + px[i + 1], a = Math.min(sum - 240, Math.max(240, px[i] + dx));
   if (sum < 480) return;
   const w = px.slice(); w[i] = a; w[i + 1] = sum - a;
-  const avg = w.reduce((t, x) => t + x, 0) / w.length;
-  colWidths(r, w.map((x) => x / avg));
+  const f = (j) => UI.cc.c.includes(rowStart(r) + j), old = UI.lw[wKey(r)], open = w.filter((_, j) => !f(j));
+  const avg = open.reduce((t, x) => t + x, 0) / open.length;
+  colWidths(r, w.map((x, j) => f(j) ? (old ? old[j] : 1) : x / avg));
 }
 const colPx = (r) => [...document.querySelectorAll(`#live > .lrow[data-lrow="${r}"] > .lcol`)].map((c) => c.getBoundingClientRect().width);
 // Each phase view has its own blocks, rows and columns: Brainstorm keeps lookout.lay / lookout.lc / lookout.lr, view p keeps
@@ -1305,14 +1330,22 @@ function viewLoad(p) {
   UI.lay = p ? store.get(viewKey('lay', p), [{ id: 'mock', col: 0 }]) : store.get('lookout.lay', UI.lay0);
   UI.lc = store.get(viewKey('lc', p), 1);
   UI.lr = rowsOf(store.get(viewKey('lr', p)), UI.lc);
+  UI.cc = store.get(viewKey('cc', p), CC0());
   graphSections(); fileSections(); layoutPaint(); collPaint();
 }
 // Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
 const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
 function setLayout(lay, lr = UI.lr) {
+  if (lr !== UI.lr) ccSet(CC0());
   UI.lay = lay; UI.lr = lr; UI.lc = lr.reduce((t, x) => t + x, 0);
   store.set(viewKey('lay', UI.view), lay); store.set(viewKey('lc', UI.view), UI.lc); store.set(viewKey('lr', UI.view), lr);
   layoutPaint();
+}
+function ccSet(cc) { UI.cc = cc; store.set(viewKey('cc', UI.view), cc); }
+// Fold or unfold column or row i (k = 'c' or 'r').
+function ccToggle(k, i) {
+  const l = UI.cc[k]; ccSet({ ...UI.cc, [k]: l.includes(i) ? l.filter((x) => x !== i) : [...l, i] });
+  saveScroll(); layoutPaint(); restoreScroll();
 }
 // Move a block to column col; before = id of the block it should sit above, or null for the end of that column.
 function moveBlock(id, col, before) {
@@ -1580,6 +1613,8 @@ document.addEventListener('click', (e) => {
     case 'tpldelok': return post(`/api/templates/${id}`, {}, 'DELETE').then(() => { delete UI.dlg.del; openDlg(UI.dlg); }, (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); });
     case 'tpluse': { const f = UI.dlg.for; UI.tpl[f] = [...tplsFor(f), id]; closeDlg(); render(true); return requestAnimationFrame(() => { const t = $(`[data-draft="${CSS.escape(f)}"]`); if (t) t.focus({ preventScroll: true }); }); }
     case 'dlgback': return tplBack();
+    case 'ccoll': return ccToggle('c', +b.dataset.i);
+    case 'rcoll': return ccToggle('r', +b.dataset.i);
     case 'bcoll': { const k = b.closest('[data-blk]').dataset.blk; if (UI.coll[k]) delete UI.coll[k]; else UI.coll[k] = true; store.set('lookout.coll', UI.coll); saveScroll(); collPaint(); return restoreScroll(); }
     case 'vopen': return openVisual(id);
     case 'graph': return graphOpen(id);
@@ -1740,6 +1775,7 @@ document.addEventListener('drop', (e) => {
   const c = dragBlk && e.target.closest && e.target.closest('.lcol'); if (!c) return;
   e.preventDefault();
   const over = e.target.closest('[data-blk]'), before = over && over.dataset.blk !== dragBlk ? over.dataset.blk : null;
+  if (UI.cc.c.includes(+c.dataset.lcol)) ccSet({ ...UI.cc, c: UI.cc.c.filter((x) => x !== +c.dataset.lcol) }); // dropped on a folded column: it unfolds to show the block
   moveBlock(dragBlk, +c.dataset.lcol, over && !before ? UI.lay[UI.lay.findIndex((p) => p.id === dragBlk) + 1]?.id || null : before);
 });
 document.addEventListener('dragend', () => { dragBlk = null; document.querySelectorAll('.lcol.over,.panel.dragging').forEach((x) => x.classList.remove('over', 'dragging')); });
