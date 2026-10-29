@@ -711,6 +711,16 @@ function listDir(wf, root, rel) {
 }
 // One file from the Files block, for the floating panel: images as they are, Markdown rendered as Docs are, other text as source
 // with line numbers; binary or very large files get a note instead. root must be the repo or a workflow's folder.
+// Source is highlighted in the page by highlight.js (its common bundle, from a CDN, pinned), allowed by the CSP only for that file and
+// the one inline call (by its hash); files over 512 KB, or of a kind it doesn't know, stay plain.
+const HLJS = 'https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/highlight.min.js';
+const HLJS_SRI = 'sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix';
+const HL_RUN = 'hljs.highlightAll()', HL_RUN_HASH = `sha256-${crypto.createHash('sha256').update(HL_RUN).digest('base64')}`;
+const FX_LANGS = { javascript: 'js mjs cjs jsx', typescript: 'ts mts cts tsx', json: 'json jsonc jsonl', yaml: 'yml yaml', xml: 'html htm xml svg vue', css: 'css', scss: 'scss', less: 'less',
+  bash: 'sh bash zsh', python: 'py', go: 'go', rust: 'rs', ruby: 'rb', java: 'java', kotlin: 'kt kts', swift: 'swift', c: 'c h', cpp: 'cpp cc hpp', csharp: 'cs',
+  php: 'php', lua: 'lua', sql: 'sql', ini: 'ini toml conf cfg', diff: 'diff patch', graphql: 'graphql gql', perl: 'pl', r: 'r' };
+const FX_LANG = Object.fromEntries(Object.entries(FX_LANGS).flatMap(([l, es]) => es.split(' ').map((e) => [e, l])));
+const fxLang = (name, ext) => FX_LANG[ext] || (/^\.(zshrc|bashrc|zprofile|profile)$/.test(name) ? 'bash' : /^\.(npmrc|editorconfig|env.*)$/.test(name) ? 'ini' : name === 'Makefile' ? 'makefile' : '');
 const FX_IMG = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', bmp: 'image/bmp' };
 function fileView(res, root, rel) {
   if (!roots().includes(root)) throw Object.assign(new Error('Not a folder of a workflow'), { code: 404 });
@@ -725,8 +735,9 @@ function fileView(res, root, rel) {
   const buf = fs.readFileSync(f);
   if (buf.subarray(0, 8000).includes(0)) return page(`<p>${escH(name)} is a binary file.</p>`);
   if (ext === 'md') { res.writeHead(200, { ...head, 'content-type': 'text/html; charset=utf-8' }); return res.end(docPage({ file: f, title: name })); }
-  const ls = buf.toString('utf8').replace(/\n$/, '').split('\n');
-  page(`<pre>${ls.map((l) => `<span>${escH(l) || ' '}</span>`).join('')}</pre>`);
+  const text = buf.toString('utf8').replace(/\n$/, ''), n = text.split('\n').length, lang = st.size <= 512 << 10 && fxLang(name, ext);
+  if (lang) head['content-security-policy'] = `default-src 'none'; style-src 'unsafe-inline'; script-src ${HLJS} '${HL_RUN_HASH}'`;
+  page(`<div class="src"><pre class="ln" aria-hidden="true">${Array.from({ length: n }, (_, i) => i + 1).join('\n')}</pre><pre><code${lang ? ` class="language-${lang}"` : ''}>${escH(text)}</code></pre></div>${lang ? `<script src="${HLJS}" integrity="${HLJS_SRI}" crossorigin="anonymous"></script><script>${HL_RUN}</script>` : ''}`);
 }
 function pollFiles() {
   const by = writers(), v = scanVisuals(by), d = scanDocs(by), r = scanRepos();
@@ -887,8 +898,16 @@ table{border-collapse:collapse;display:block;overflow:auto}th,td{border:1px soli
 // A file's source in the Files block's view (fileView).
 const FX_CSS = `${DOC_VARS}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-pre{margin:0;padding:10px 0;counter-reset:ln;tab-size:4}pre span{display:block;padding:0 16px 0 0;white-space:pre}
-pre span::before{counter-increment:ln;content:counter(ln);display:inline-block;width:4.5em;padding-right:1.2em;text-align:right;color:var(--muted);opacity:.7;user-select:none}
+:root{--k:#6650C7;--s:#2C7A4B;--n:#9A6212;--c:#85939D;--f:#0B6A88;--a:#B0407A;--t:#2F6FC4;--d:#B83A33}
+@media (prefers-color-scheme: dark){:root{--k:#A594F2;--s:#5CC085;--n:#E3AB4E;--c:#6C7C87;--f:#4DB2D3;--a:#E77FB3;--t:#5E9EEA;--d:#EC766D}}
+.src{display:flex;min-width:max-content;padding:10px 0}
+.ln{position:sticky;left:0;margin:0;padding:0 1.2em 0 1em;min-width:4.5em;box-sizing:border-box;text-align:right;background:var(--bg);color:var(--c);user-select:none}
+pre{margin:0;padding-right:16px;tab-size:4}code{font:inherit}
+.hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-doctag{color:var(--k)} .hljs-string,.hljs-regexp,.hljs-addition{color:var(--s)}
+.hljs-number,.hljs-symbol,.hljs-bullet{color:var(--n)} .hljs-comment,.hljs-quote{color:var(--c);font-style:italic}
+.hljs-title,.hljs-section,.hljs-name,.hljs-selector-id{color:var(--f)} .hljs-attr,.hljs-attribute,.hljs-property,.hljs-variable,.hljs-template-variable,.hljs-selector-class,.hljs-params{color:var(--a)}
+.hljs-type,.hljs-built_in,.hljs-title.class_,.hljs-link{color:var(--t)} .hljs-meta,.hljs-punctuation{color:var(--muted)} .hljs-deletion{color:var(--d)}
+.hljs-emphasis{font-style:italic} .hljs-strong{font-weight:700}
 p{margin:24px;color:var(--muted);font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}`;
 // The h2 and h3 headings get ids and a contents list on the right (plain links: no script). Hidden when narrow.
 function docPage(d) {
