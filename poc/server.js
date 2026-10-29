@@ -789,6 +789,9 @@ function yamlTree(lines) {
   });
   return top;
 }
+// Expand all and Collapse all: the one script on the page besides highlighting, allowed by its hash.
+const OUT_RUN = "document.addEventListener('click',(e)=>{const b=e.target.closest('[data-all]');if(b)document.querySelectorAll('nav details').forEach((d)=>{d.open=!!b.dataset.all})})";
+const OUT_RUN_HASH = `sha256-${crypto.createHash('sha256').update(OUT_RUN).digest('base64')}`;
 const KIND = [['f', 'f', /^(function|method|member|subroutine|func|constructor|macro)$/], ['c', 'c', /^(class|struct|object|enum|record|union)$/], ['I', 'i', /^(interface|trait|protocol|typedef|type|alias)$/],
   ['v', 'v', /^(variable|constant|field|local|const|var|enumerator)$/], ['p', 'p', /^(property|key|signal|getter|setter)$/], ['m', 'm', /^(package|module|namespace|section|chapter|subsection)$/]];
 function outlineHTML(nodes) {
@@ -799,7 +802,7 @@ function outlineHTML(nodes) {
   };
   const tree = (l) => l.map((n) => ++count > 3000 ? '' : n.kids.length ? `<details open><summary>${row(n)}</summary>${tree(n.kids)}</details>` : `<div class="leaf">${row(n)}</div>`).join('');
   const html = tree(nodes);
-  return count > 1 ? `<nav aria-label="Structure"><b>Structure</b>${html}</nav>` : '';
+  return count > 1 ? `<input type="checkbox" id="sx" class="sx" aria-label="Fold or unfold the structure"><nav aria-label="Structure"><div class="nhd"><label for="sx" class="nh" title="Fold or unfold the structure"><b>Structure</b><span aria-hidden="true">»</span></label><button data-all="1" title="Expand all" aria-label="Expand all"><svg viewBox="0 0 24 24"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg></button><button data-all="" title="Collapse all" aria-label="Collapse all"><svg viewBox="0 0 24 24"><path d="M7 11l5-5 5 5M7 18l5-5 5 5"/></svg></button></div>${html}</nav>` : '';
 }
 function fxOutline(file, ext, lines) {
   try {
@@ -825,8 +828,9 @@ function fileView(res, root, rel) {
   if (buf.subarray(0, 8000).includes(0)) return page(`<p>${escH(name)} is a binary file.</p>`);
   if (ext === 'md') { res.writeHead(200, { ...head, 'content-type': 'text/html; charset=utf-8' }); return res.end(docPage({ file: f, title: name })); }
   const text = buf.toString('utf8').replace(/\n$/, ''), lines = text.split('\n'), lang = st.size <= 512 << 10 && fxLang(name, ext), nav = fxOutline(f, ext, lines);
-  if (lang) head['content-security-policy'] = `default-src 'none'; style-src 'unsafe-inline'; script-src ${HLJS} '${HL_RUN_HASH}'`;
-  page(`<div class="fxo"><div class="code"><div class="src"><pre class="ln" aria-hidden="true">${lines.map((_, i) => `<span id="L${i + 1}">${i + 1}</span>`).join('\n')}</pre><pre><code${lang ? ` class="language-${lang}"` : ''}>${escH(text)}</code></pre></div></div>${nav}</div>${lang ? `<script src="${HLJS}" integrity="${HLJS_SRI}" crossorigin="anonymous"></script><script>${HL_RUN}</script>` : ''}`);
+  const src = [lang && `${HLJS} '${HL_RUN_HASH}'`, nav && `'${OUT_RUN_HASH}'`].filter(Boolean).join(' ');
+  if (src) head['content-security-policy'] = `default-src 'none'; style-src 'unsafe-inline'; script-src ${src}`;
+  page(`<div class="fxo"><div class="code"><div class="src"><pre class="ln" aria-hidden="true">${lines.map((_, i) => `<span id="L${i + 1}">${i + 1}</span>`).join('\n')}</pre><pre><code${lang ? ` class="language-${lang}"` : ''}>${escH(text)}</code></pre></div></div>${nav}</div>${lang ? `<script src="${HLJS}" integrity="${HLJS_SRI}" crossorigin="anonymous"></script><script>${HL_RUN}</script>` : ''}${nav ? `<script>${OUT_RUN}</script>` : ''}`);
 }
 function pollFiles() {
   const by = writers(), v = scanVisuals(by), d = scanDocs(by), r = scanRepos();
@@ -1000,7 +1004,18 @@ pre{margin:0;padding-right:16px;tab-size:4}code{font:inherit}
 p{margin:24px;color:var(--muted);font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
 .fxo{display:flex;height:100vh}.code{flex:1;min-width:0;overflow:auto}.ln :target{color:var(--accent);font-weight:700}
 nav{flex:0 0 260px;overflow:auto;box-sizing:border-box;padding:12px 12px 24px;border-left:1px solid var(--line);font:12px/1.4 "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
-nav b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:8px}
+nav b{font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.nhd{display:flex;align-items:center;gap:2px;margin-bottom:8px}.nhd .nh{flex:1;margin:0}
+.nhd button{display:grid;place-items:center;width:20px;height:20px;padding:0;border:0;border-radius:4px;background:none;color:var(--muted);cursor:pointer}.nhd button:hover{background:var(--surface-2);color:var(--accent)}
+.nhd svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.nhd button:focus-visible{outline:2px solid var(--accent)}
+.nh{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;color:var(--muted);cursor:pointer;user-select:none}.nh:hover{color:var(--accent)}.nh span{font-size:14px;line-height:1}
+.sx{position:absolute;opacity:0;pointer-events:none}.sx:focus-visible + nav .nh{outline:2px solid var(--accent);outline-offset:2px}
+/* folded to a strip: when checked, or when narrow, where it starts folded and opens over the code */
+@media (min-width:601px){.sx:checked + nav{flex-basis:28px;padding:10px 0;overflow:hidden}.sx:checked + nav > :not(.nhd),.sx:checked + nav .nhd button{display:none}.sx:checked + nav .nhd{display:block;margin:0}
+.sx:checked + nav .nh{writing-mode:vertical-rl;justify-content:flex-start;gap:10px;margin:0 auto}.sx:checked + nav .nh span{order:-1;writing-mode:horizontal-tb;transform:rotate(180deg)}}
+@media (max-width:600px){.sx:not(:checked) + nav{flex-basis:28px;padding:10px 0;overflow:hidden}.sx:not(:checked) + nav > :not(.nhd),.sx:not(:checked) + nav .nhd button{display:none}.sx:not(:checked) + nav .nhd{display:block;margin:0}
+.sx:not(:checked) + nav .nh{writing-mode:vertical-rl;justify-content:flex-start;gap:10px;margin:0 auto}.sx:not(:checked) + nav .nh span{order:-1;writing-mode:horizontal-tb;transform:rotate(180deg)}
+.fxo{position:relative}.sx:checked + nav{position:absolute;top:0;right:0;bottom:0;width:min(260px,85vw);background:var(--bg);box-shadow:-4px 0 12px rgba(0,0,0,.18)}}
 nav a{display:flex;align-items:center;gap:6px;padding:2px 4px;border-radius:4px;color:var(--fg);text-decoration:none;white-space:nowrap}nav a:hover{background:var(--surface-2)}
 nav a span{overflow:hidden;text-overflow:ellipsis}nav a em{font-style:normal;color:var(--muted);overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
 nav i{flex:none;display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1.5px solid;font:700 9px/1 ui-monospace,Menlo,monospace;font-style:normal;box-sizing:border-box}
@@ -1008,7 +1023,7 @@ nav .kf{color:var(--d)}nav .kc{color:var(--t)}nav .ki{color:var(--s)}nav .kv{col
 nav details > :not(summary){margin-left:14px}nav .leaf{padding-left:14px}nav summary{display:flex;align-items:center;cursor:pointer}nav summary::marker{content:''}
 nav summary::before{content:'›';flex:none;width:14px;color:var(--muted);font-size:14px;line-height:1;transition:transform .1s;text-align:center}nav details[open] > summary::before{transform:rotate(90deg)}
 nav summary a{flex:1;min-width:0}
-@media (max-width:600px){nav{display:none}}`;
+`;
 // The h2 and h3 headings get ids and a contents list on the right (plain links: no script). Hidden when narrow.
 function docPage(d) {
   const toc = [], used = new Set();
