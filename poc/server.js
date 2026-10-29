@@ -379,6 +379,9 @@ function onEvent(a, p, ev) {
       // Emitted again every turn; a fork learns its new session id here.
       place(a, ev.cwd);
       if (a.sessionId !== ev.session_id || !a.cliModel) { a.sessionId = ev.session_id; a.cliModel = ev.model; a.auth = ev.apiKeySource; touch(a); save(a.wf); }
+    } else if (ev.subtype === 'session_title_changed' && ev.title && !replaying) {
+      // /rename in the chat renames its chat too, as in the VS Code extension. Not on replay: a later rename in Lookout stays.
+      a.title = clip(String(ev.title).trim(), 80); touch(a); save(a.wf);
     } else if (ev.subtype === 'background_tasks_changed') {
       p.bg = ev.tasks || [];
     } else if (ev.subtype === 'task_started' && ev.tool_use_id && ev.task_type === 'local_agent') {
