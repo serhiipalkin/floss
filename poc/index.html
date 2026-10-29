@@ -370,7 +370,8 @@ body.dragging iframe{pointer-events:none}
 .fxi .ft{width:16px;height:16px;overflow:visible} .ft text{font-family:var(--sans);font-weight:700;text-anchor:middle}
 .fxg{flex:none;width:18px;align-self:stretch;background:linear-gradient(var(--line),var(--line)) 8px 0/1px 100% no-repeat}
 .fxc{flex:none;width:18px;display:inline-flex;justify-content:center;color:var(--muted)} .fxc .lu{width:10px;height:10px;fill:currentColor;stroke:none;transition:transform .1s}
-.fxr[aria-expanded="true"] .fxc .lu{transform:rotate(90deg)}
+.fxr[aria-expanded="true"] .fxc .lu,.fxc[aria-expanded="true"] .lu{transform:rotate(90deg)}
+button.fxc{padding:0;border:0;background:none;height:18px;cursor:pointer} .fgrp[data-act]{cursor:pointer}
 .fxn{height:26px;display:flex;align-items:center;font-size:13px;color:var(--faint);font-style:italic;padding-right:8px} .fxn.bad{color:var(--bad);font-style:normal}
 
 /* Favourites: a star on Files rows (shown on hover, on the selected row, or when starred), on Docs and Visual rows, and the block listing them */
@@ -469,7 +470,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], repos: [], changes: [], runs: {}, repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
-const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'favs', col: 5 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'chg', col: 5 }, { id: 'tasks', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, at: {}, hist: {}, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), favs: store.get('lookout.favs', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'favs', col: 5 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'chg', col: 5 }, { id: 'tasks', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, at: {}, hist: {}, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), favs: store.get('lookout.favs', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0), cSort: store.get('lookout.cSort', 0), cColl: store.get('lookout.cColl', {}) };
 // Layouts saved before these blocks existed: the old combined block splits into the four, missing ones go to the last column (5 is clamped).
 UI.lay = UI.lay.flatMap((p) => p.id === 'side' ? ['docs', 'vis', 'dec', 'out'].map((id) => ({ id, col: p.col })) : [p]);
 for (const id of ['favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'chg', 'tasks', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
@@ -1052,24 +1053,40 @@ function reposHTML() {
   if (!UI.rSort) return `<div class="slist">${mergeRepos(rs).map(row).join('')}</div>`;
   return `<div class="slist">${fileGroups(rs).map(({ r, vs }) => `${grpHTML(r)}${mergeRepos(vs).map(row).join('')}`).join('')}</div>`;
 }
-// Changed files: what this workflow's agents changed with Write, Edit or MultiEdit, grouped by git checkout (newest first), one row
-// per file with every agent that changed it; files outside any repository come last. Archived agents don't count, as in Where agents work. Bash changes aren't reported.
+// Changed files: what this workflow's agents changed with Write, Edit or MultiEdit, one row per file with every agent that changed it.
+// Grouped (lookout.cSort) by git checkout, by agent (a row per file and agent) or by folder (a checkout's directory); newest group
+// first, files outside any repository last. A click on a group's header folds it (lookout.cColl, per grouping); Collapse all folds
+// every group of the current grouping. Archived agents don't count, as in Where agents work. Bash changes aren't reported.
+const chgRows = () => S.changes.filter((c) => inWf(A(c.agent)) && !archUp(A(c.agent)));
+const chgDir = (c) => { const i = c.path.lastIndexOf('/'); return i < 0 ? '' : c.path.slice(0, i); };
+const chgShort = (p) => p.replace(/^\/Users\/[^/]+/, '~');
+const CHG = { keys: [] }; // the current grouping's group keys, for Collapse all
+const chgAllColl = () => CHG.keys.length > 0 && CHG.keys.every((k) => UI.cColl[k]);
 function chgHTML() {
-  const rs = S.changes.filter((c) => inWf(A(c.agent)) && !archUp(A(c.agent)));
-  if (!rs.length) return `<div class="empty">Files this workflow's agents write or edit land here, by repository and agent, newest first.</div>`;
+  const rs = chgRows(), by = UI.cSort;
+  if (!rs.length) return `<div class="empty">Files this workflow's agents write or edit land here, by repository, agent or folder, newest first.</div>`;
   const g = new Map();
   for (const c of rs) {
-    const gk = c.repo ? c.repo.top : '';
-    if (!g.has(gk)) g.set(gk, { repo: c.repo, files: new Map() });
-    const fs = g.get(gk).files, f = fs.get(c.file);
-    if (!f) fs.set(c.file, { ...c, agents: [c.agent] }); else { f.n += c.n; f.t = Math.max(f.t, c.t); if (!f.agents.includes(c.agent)) f.agents.push(c.agent); }
+    const gk = by === 1 ? c.agent : `${c.repo ? c.repo.top : ''}\n${by === 2 ? chgDir(c) : ''}`;
+    if (!g.has(gk)) g.set(gk, { k: gk, repo: c.repo, agent: c.agent, dir: chgDir(c), t: 0, files: new Map() });
+    const x = g.get(gk), f = x.files.get(c.file);
+    x.t = Math.max(x.t, c.t);
+    if (!f) x.files.set(c.file, { ...c, agents: [c.agent] }); else { f.n += c.n; f.t = Math.max(f.t, c.t); if (!f.agents.includes(c.agent)) f.agents.push(c.agent); }
   }
-  const head = ({ repo }, n) => `<div class="fgrp">${I(repo ? (repo.wt ? 'branch' : 'folder') : 'doc')}<b class="ell" style="flex:1" title="${esc(repo ? repo.top : 'Files outside any git repository')}">${repo ? esc(base(repo.top)) : 'Not in a repository'}</b>${repo ? `<span class="mono faint ell" style="font-size:11px;max-width:40%" title="Branch">${esc(repo.branch)}</span>` : ''}<span class="faint" style="font-size:11px">${n} file${s_(n)}</span></div>`;
-  const row = (f) => `<div class="vrow"><div class="row"><span class="mono ell" style="flex:1;font-size:12px" title="${esc(f.file)}">${esc(f.repo ? f.path : f.path.replace(/^\/Users\/[^/]+/, '~'))}</span>${f.gone ? '<span class="mtag" title="The file is no longer there">Deleted</span>' : f.root ? `<button data-act="vopen" data-id="${esc(`fx:${f.root}\n${f.rpath}`)}" title="Show this file">Open</button>` : ''}</div>
-    <div class="row faint" style="font-size:11px;flex-wrap:wrap;gap:4px">by ${f.agents.map((id) => A(id)).filter(Boolean).map((a) => `<button class="flk" data-act="open" data-id="${esc(a.id)}" title="Open ${esc(nameOf(a))}'s chat">${esc(nameOf(a))}</button>`).join('')}<span style="flex:1"></span><span title="${esc(new Date(f.t).toLocaleString())}">${f.n} change${s_(f.n)} · ${ago(f.t)}</span></div></div>`;
-  return `<div class="slist">${[...g.values()].sort((a, b) => !a.repo - !b.repo).map((x) => { const fs = [...x.files.values()].sort((a, b) => b.t - a.t); return head(x, fs.length) + fs.map(row).join(''); }).join('')}</div>`;
+  const nf = (n) => `<span class="faint" style="font-size:11px">${n} file${s_(n)}</span>`;
+  const grp = ({ ck }) => { const o = !UI.cColl[ck]; return `<div class="fgrp" data-act="cgrp" data-id="${esc(ck)}"><button class="fxc" data-act="cgrp" data-id="${esc(ck)}" aria-expanded="${o}" aria-label="${o ? 'Collapse' : 'Expand'} this group" title="${o ? 'Collapse' : 'Expand'}">${I('tri')}</button>`; };
+  const repoHead = (x, n) => { const { repo, dir } = x; return `${grp(x)}${I(repo ? (repo.wt ? 'branch' : 'folder') : 'doc')}<b class="ell" style="flex:1" title="${esc(repo ? (by === 2 && dir ? `${repo.top}/${dir}` : repo.top) : by === 2 ? chgShort(dir) : 'Files outside any git repository')}">${repo ? esc(base(repo.top)) + (by === 2 && dir ? `<span class="faint"> / ${esc(dir)}</span>` : '') : by === 2 ? esc(chgShort(dir)) : 'Not in a repository'}</b>${repo ? `<span class="mono faint ell" style="font-size:11px;max-width:40%" title="Branch">${esc(repo.branch)}</span>` : ''}${nf(n)}</div>`; };
+  const agentHead = (x, n) => { const a = A(x.agent), agent = x.agent; return `${grp(x)}${I('bot')}<b class="ell" style="flex:1"><button class="flk" data-act="open" data-id="${esc(agent)}" title="Open ${esc(a ? nameOf(a) : agent)}'s chat">${esc(a ? nameOf(a) : agent)}</button></b>${nf(n)}</div>`; };
+  // The path shown: from the group down (by folder only the name; by agent with its repository in front).
+  const shown = (f) => by === 2 ? base(f.path) : !f.repo ? chgShort(f.path) : by === 1 ? `${base(f.repo.top)}/${f.path}` : f.path;
+  const row = (f) => `<div class="vrow"><div class="row"><span class="mono ell" style="flex:1;font-size:12px" title="${esc(f.file)}">${esc(shown(f))}</span>${f.repo ? `<button data-act="vopen" data-id="${esc(`df:${f.repo.id}\n${f.path}`)}" title="Show what changed in this file, side by side">Diff</button>` : ''}${f.gone ? '<span class="mtag" title="The file is no longer there">Deleted</span>' : f.root ? `<button data-act="vopen" data-id="${esc(`fx:${f.root}\n${f.rpath}`)}" title="Show this file">Open</button>` : ''}</div>
+    <div class="row faint" style="font-size:11px;flex-wrap:wrap;gap:4px">${by === 1 ? (f.repo ? `<span class="mono ell" title="Branch">${esc(f.repo.branch)}</span>` : '') : `by ${f.agents.map((id) => A(id)).filter(Boolean).map((a) => `<button class="flk" data-act="open" data-id="${esc(a.id)}" title="Open ${esc(nameOf(a))}'s chat">${esc(nameOf(a))}</button>`).join('')}`}<span style="flex:1"></span><span title="${esc(new Date(f.t).toLocaleString())}">${f.n} change${s_(f.n)} · ${ago(f.t)}</span></div></div>`;
+  const gs = [...g.values()].sort((a, b) => by !== 1 && !a.repo !== !b.repo ? !a.repo - !b.repo : b.t - a.t);
+  CHG.keys = gs.map((x) => (x.ck = `${by}\n${x.k}`));
+  return `<div class="slist">${gs.map((x) => { const fs = [...x.files.values()].sort((a, b) => b.t - a.t); return (by === 1 ? agentHead : repoHead)(x, fs.length) + (UI.cColl[x.ck] ? '' : fs.map(row).join('')); }).join('')}</div>`;
 }
-const chgN = () => new Set(S.changes.filter((c) => inWf(A(c.agent)) && !archUp(A(c.agent))).map((c) => c.file)).size;
+const chgSortHTML = () => `<span class="row" style="gap:4px">${CHG.keys.length ? `<button class="ghost" data-act="call" title="${chgAllColl() ? 'Expand every group' : 'Collapse every group'}">${chgAllColl() ? 'Expand all' : 'Collapse all'}</button>` : ''}<span class="seg" role="group" aria-label="Group">${[[0, 'By repo', 'Grouped by git repository or worktree'], [1, 'By agent', 'Grouped by the agent that changed them'], [2, 'By folder', 'Grouped by the folder they are in, within each repository']].map(([n, t, tip]) => `<button data-act="seg" data-k="cSort" data-n="${n}" aria-pressed="${UI.cSort === n}" title="${tip}">${t}</button>`).join('')}</span></span>`;
+const chgN = () => new Set(chgRows().map((c) => c.file)).size;
 // Git graph: the commit graph of one repo, as in VS Code's and JetBrains' Git log: one row per commit, newest first, every branch,
 // lanes drawn on the left. A click on a commit shows its message and changed files; a click on a file shows its diff.
 // Painted on its own (graphPaint), only when its data or selection changes, so the rest of the page re-rendering keeps its scroll.
@@ -1382,6 +1399,7 @@ function vfFit() {
 // A visual, a doc, or an image attached in a chat ("img:" + its name) by id, with the page that shows it.
 function fileOf(id) {
   if (id.startsWith('img:')) return { title: 'Attached image', url: `/images/${encodeURIComponent(id.slice(4))}`, ic: 'image' };
+  if (id.startsWith('df:')) { const [repo, path] = id.slice(3).split('\n'); return { title: `${base(path)} · diff`, url: `/files/diff?${new URLSearchParams({ repo, path })}`, ic: 'pen' }; } // a Changed files row's diff
   if (id.startsWith('fx:')) { const [root, path] = id.slice(3).split('\n'); return { title: base(path), url: `/files/view?${new URLSearchParams({ root, path })}`, ic: 'doc' }; } // a file from the Files block
   const v = S.visuals.find((x) => x.id === id), d = !v && S.docs.find((x) => x.id === id), t = !v && !d && S.templates.find((x) => x.id === id);
   return v ? { ...v, url: `/visuals/${id}`, ic: 'eye' } : d ? { ...d, url: `/docs/${id}`, ic: 'doc' } : t ? { ...t, title: t.name, url: `/templates/${id}`, ic: 'tpl' } : null;
@@ -1465,7 +1483,7 @@ function paint() {
   if (!dragTask) $('#b-tasks').innerHTML = tasksHTML(); // not while a task is dragged: re-rendering would drop it
   $('#sort-tasks').innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="tedmode" aria-pressed="${TK.edit}" title="${TK.edit ? 'Back to running tasks' : 'Add, change, delete and reorder tasks'}">${TK.edit ? 'Done' : 'Edit'}</button><button class="ghost" data-act="treload" title="Read the tasks.json files again" aria-label="Reload the tasks">↻</button></span>`; $('#cnt-tasks').textContent = TK.roots.reduce((t, g) => t + g.tasks.length, 0) || '';
   $('#b-repos').innerHTML = reposHTML(); $('#sort-repos').innerHTML = sortHTML('rSort', 'repos', 'Newest first by when an agent last worked there'); $('#cnt-repos').textContent = new Set(repoRows().map((r) => r.id)).size || '';
-  $('#b-chg').innerHTML = chgHTML(); $('#cnt-chg').textContent = chgN() || '';
+  $('#b-chg').innerHTML = chgHTML(); $('#sort-chg').innerHTML = chgSortHTML(); $('#cnt-chg').textContent = chgN() || '';
   restoreScroll();
   if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
   if (grip) { const g = $('#chats .chgrip'); if (g) g.focus({ preventScroll: true }); }
@@ -1883,6 +1901,8 @@ document.addEventListener('click', (e) => {
       return;
     }
     case 'lc': return setLayout(UI.lay, [+b.dataset.n]);
+    case 'cgrp': if (UI.cColl[id]) delete UI.cColl[id]; else UI.cColl[id] = 1; store.set('lookout.cColl', UI.cColl); return render(true);
+    case 'call': { const c = !chgAllColl(); for (const k of CHG.keys) if (c) UI.cColl[k] = 1; else delete UI.cColl[k]; store.set('lookout.cColl', UI.cColl); return render(true); }
     case 'seg': UI[b.dataset.k] = +b.dataset.n; store.set(`lookout.${b.dataset.k}`, UI[b.dataset.k]); return render(true);
     case 'theme': { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; return; }
   }

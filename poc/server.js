@@ -1044,6 +1044,101 @@ nav details > :not(summary){margin-left:14px}nav .leaf{padding-left:14px}nav sum
 nav summary::before{content:'›';flex:none;width:14px;color:var(--muted);font-size:14px;line-height:1;transition:transform .1s;text-align:center}nav details[open] > summary::before{transform:rotate(90deg)}
 nav summary a{flex:1;min-width:0}
 `;
+// ---------- file diff ----------
+// One changed file's diff, as VS Code, WebStorm and GitLab show it: side by side (old left, new right) or unified, with line numbers,
+// the changed part of a changed line marked, and only the changes with 3 lines around them or the whole file. The diff is the
+// working tree against HEAD; with nothing uncommitted, the last commit that touched the file; an untracked file is all added.
+// Plain links switch the view (?view=unified, ?ctx=all): the CSP allows no script. Below 700px it is always unified.
+const DIFF_CSS = `${DOC_VARS}
+:root{--add:#E3F4E8;--addw:#B5E2C2;--del:#FBE6E4;--delw:#F2BDB8;--ok:#2C7A4B;--bad:#B83A33;--num:#85939D}
+@media (prefers-color-scheme: dark){:root{--add:#16301F;--addw:#22543A;--del:#3A1D1C;--delw:#6B2C29;--ok:#5CC085;--bad:#EC766D;--num:#6C7C87}}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+header{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:8px 12px;background:var(--surface-2);border-bottom:1px solid var(--line);font:12px/1.4 "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
+header b{font-family:ui-monospace,Menlo,monospace;font-size:12.5px}header .m{color:var(--muted)}header .sp{flex:1}.pa{color:var(--ok);font-weight:600}.pd{color:var(--bad);font-weight:600}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}.seg a{padding:2px 8px;color:var(--muted);text-decoration:none}.seg a + a{border-left:1px solid var(--line)}
+.seg a[aria-current]{background:var(--bg);color:var(--accent);font-weight:600}.seg a:hover{color:var(--accent)}
+table{border-collapse:collapse;width:100%;table-layout:fixed}td{padding:0 8px;vertical-align:top;white-space:pre-wrap;word-break:break-all;tab-size:4}
+col.w{width:3.5em}col.ws{width:1.2em}td.n{padding:0 6px;text-align:right;color:var(--num);user-select:none;white-space:nowrap;overflow:hidden}.split td.n + td.c + td.n{border-left:1px solid var(--line)}
+td.s{padding:0 0 0 4px;color:var(--num);user-select:none}
+.a{background:var(--add)}.d{background:var(--del)}.a ins{background:var(--addw);text-decoration:none;border-radius:2px}.d del{background:var(--delw);text-decoration:none;border-radius:2px}
+.e{background:var(--surface-2)}tr.h td{background:var(--surface-2);color:var(--muted);padding:3px 8px}
+p{margin:24px;color:var(--muted);font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
+.uni{display:none}@media (max-width:700px){.split{display:none}.uni{display:table}}`;
+// The changed part of a changed line: what is left between the common start and the common end of the old and new line.
+function wordMark(o, n) {
+  let a = 0, z = 0;
+  while (a < o.length && a < n.length && o[a] === n[a]) a++;
+  while (z < o.length - a && z < n.length - a && o[o.length - 1 - z] === n[n.length - 1 - z]) z++;
+  const mark = (s, tag) => a + z >= s.length || (a === 0 && z === 0) ? escH(s) : `${escH(s.slice(0, a))}<${tag}>${escH(s.slice(a, s.length - z))}</${tag}>${escH(s.slice(s.length - z))}`;
+  return [mark(o, 'del'), mark(n, 'ins')];
+}
+// Unified diff text -> hunks of rows { t: ' ' | '-' | '+', o, n, s }.
+function parseDiff(text) {
+  const hunks = []; let h = null, o = 0, n = 0;
+  for (const l of text.split('\n')) {
+    const m = l.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@(.*)$/);
+    if (m) { hunks.push(h = { head: l, at: m[3].trim(), rows: [] }); o = +m[1]; n = +m[2]; continue; }
+    if (!h || l.startsWith('\\')) continue;
+    if (l[0] === ' ') h.rows.push({ t: ' ', o: o++, n: n++, s: l.slice(1) });
+    else if (l[0] === '-') h.rows.push({ t: '-', o: o++, s: l.slice(1) });
+    else if (l[0] === '+') h.rows.push({ t: '+', n: n++, s: l.slice(1) });
+  }
+  return hunks;
+}
+function diffTables(hunks) {
+  const split = [], uni = [];
+  for (const h of hunks) {
+    const hd = `<tr class="h"><td colspan="4">${escH(h.head)}</td></tr>`;
+    split.push(hd); uni.push(`<tr class="h"><td colspan="4">${escH(h.head)}</td></tr>`);
+    for (let i = 0; i < h.rows.length;) {
+      const r = h.rows[i];
+      if (r.t === ' ') { split.push(`<tr><td class="n">${r.o}</td><td class="c">${escH(r.s)}</td><td class="n">${r.n}</td><td class="c">${escH(r.s)}</td></tr>`); uni.push(`<tr><td class="n">${r.o}</td><td class="n">${r.n}</td><td class="s"> </td><td>${escH(r.s)}</td></tr>`); i++; continue; }
+      const dels = [], adds = [];
+      while (i < h.rows.length && h.rows[i].t === '-') dels.push(h.rows[i++]);
+      while (i < h.rows.length && h.rows[i].t === '+') adds.push(h.rows[i++]);
+      const md = [], ma = [];
+      for (let k = 0; k < Math.max(dels.length, adds.length); k++) {
+        const d = dels[k], a = adds[k];
+        [md[k], ma[k]] = d && a ? wordMark(d.s, a.s) : [d && escH(d.s), a && escH(a.s)];
+        split.push(`<tr>${d ? `<td class="n d">${d.o}</td><td class="c d">${md[k]}</td>` : '<td class="n e"></td><td class="c e"></td>'}${a ? `<td class="n a">${a.n}</td><td class="c a">${ma[k]}</td>` : '<td class="n e"></td><td class="c e"></td>'}</tr>`);
+      }
+      dels.forEach((d, k) => uni.push(`<tr class="d"><td class="n">${d.o}</td><td class="n"></td><td class="s">−</td><td>${md[k]}</td></tr>`));
+      adds.forEach((a, k) => uni.push(`<tr class="a"><td class="n"></td><td class="n">${a.n}</td><td class="s">+</td><td>${ma[k]}</td></tr>`));
+    }
+  }
+  // Fixed layout takes the widths from the first row, a hunk header spanning them all; the colgroups set them.
+  return { split: `<table class="split"><colgroup><col class="w"><col><col class="w"><col></colgroup>${split.join('')}</table>`, uni: (cls) => `<table class="${cls}"><colgroup><col class="w"><col class="w"><col class="ws"><col></colgroup>${uni.join('')}</table>` };
+}
+const chgTop = (id) => { const c = changes.find((x) => x.repo && x.repo.id === id), r = c ? c.repo : repos.find((x) => x.id === id); if (!r) throw Object.assign(new Error('Repo not found'), { code: 404 }); return r.top; };
+async function fileDiff(res, id, rel, view, ctx) {
+  const top = chgTop(id), f = path.resolve(top, rel || '');
+  if (!f.startsWith(top + path.sep)) throw new Error('Outside the repository');
+  const U = ctx === 'all' ? '-U100000' : '-U3', name = path.basename(f);
+  let text = '', what = 'Uncommitted changes';
+  const tracked = await git(top, ['ls-files', '--error-unmatch', '--', rel]).then(() => true, () => false);
+  if (tracked) {
+    text = await git(top, ['diff', U, 'HEAD', '--', rel]);
+    if (!text.trim()) {
+      const [h, ...sub] = (await git(top, ['log', '-1', '--format=%H%x09%s', '--', rel])).trim().split('\t');
+      if (h) { text = await git(top, ['diff-tree', '--root', '-p', U, '-m', '--first-parent', '--no-commit-id', h, '--', rel]); what = `No uncommitted changes. Last commit ${h.slice(0, 7)}: ${sub.join('\t')}`; }
+    }
+  } else if (fs.existsSync(f)) {
+    const buf = fs.readFileSync(f);
+    if (!buf.subarray(0, 8000).includes(0) && buf.length <= 2 << 20) { const ls = buf.toString('utf8').replace(/\n$/, '').split('\n'); text = `@@ -0,0 +1,${ls.length} @@\n${ls.map((l) => '+' + l).join('\n')}`; }
+    what = 'New file, not in git yet';
+  }
+  const hunks = parseDiff(text), rows = hunks.flatMap((h) => h.rows), plus = rows.filter((r) => r.t === '+').length, minus = rows.filter((r) => r.t === '-').length;
+  const q = (o) => `?${new URLSearchParams({ repo: id, path: rel, view, ctx, ...o })}`, cur = (b) => b ? ' aria-current="true"' : '';
+  const head = `<header><b title="${escH(f)}">${escH(rel)}</b><span class="m">${escH(what)}</span>${rows.length ? `<span class="pa">+${plus}</span><span class="pd">−${minus}</span>` : ''}<span class="sp"></span>
+    <span class="seg"><a href="${q({ view: 'split' })}"${cur(view !== 'unified')}>Split</a><a href="${q({ view: 'unified' })}"${cur(view === 'unified')}>Unified</a></span>
+    <span class="seg"><a href="${q({ ctx: '' })}"${cur(ctx !== 'all')}>Changes only</a><a href="${q({ ctx: 'all' })}"${cur(ctx === 'all')}>Whole file</a></span></header>`;
+  let body;
+  if (/^Binary files /m.test(text)) body = '<p>Binary file: no text diff.</p>';
+  else if (!hunks.length) body = `<p>${tracked || fs.existsSync(f) ? 'No changes to show.' : 'The file is gone and was never committed.'}</p>`;
+  else { const t = diffTables(hunks); body = view === 'unified' ? t.uni('') : t.split + t.uni('uni'); }
+  res.writeHead(200, { 'cache-control': 'no-cache', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'", 'content-type': 'text/html; charset=utf-8' });
+  res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escH(name)} · diff</title><style>${DIFF_CSS}</style></head><body>${head}${body}</body></html>`);
+}
 // The h2 and h3 headings get ids and a contents list on the right (plain links: no script). Hidden when narrow.
 function docPage(d) {
   const toc = [], used = new Set();
@@ -1261,6 +1356,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/git/log') return json(res, 200, await gitLog(gitTop(url.searchParams.get('repo')), Math.min(5000, +url.searchParams.get('n') || 300)));
     if (req.method === 'GET' && url.pathname === '/api/git/commit') return json(res, 200, await gitCommit(gitTop(url.searchParams.get('repo')), sha(url.searchParams.get('h'))));
     if (req.method === 'GET' && url.pathname === '/api/git/diff') return json(res, 200, { text: await gitDiff(gitTop(url.searchParams.get('repo')), sha(url.searchParams.get('h')), String(url.searchParams.get('path') || '')) });
+    if (req.method === 'GET' && url.pathname === '/files/diff') return await fileDiff(res, url.searchParams.get('repo'), String(url.searchParams.get('path') || ''), url.searchParams.get('view') || 'split', url.searchParams.get('ctx') || '');
     if (req.method === 'GET' && url.pathname === '/files/view') return fileView(res, url.searchParams.get('root'), String(url.searchParams.get('path') || ''));
     if (req.method === 'GET' && url.pathname === '/api/fs/list') return json(res, 200, { entries: listDir(url.searchParams.get('wf'), url.searchParams.get('root'), String(url.searchParams.get('path') || '')) });
     if (req.method === 'GET' && url.pathname === '/api/fs/find') return json(res, 200, { roots: await findFiles(url.searchParams.get('wf')) });
