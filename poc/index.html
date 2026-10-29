@@ -459,19 +459,20 @@ const ICON = {
   fopen: '<path d="M4 19V6a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v2"/><path d="M4 19l2.6-7.3A1 1 0 0 1 7.5 11H21l-2.8 7.3a1 1 0 0 1-.9.7z"/>',
   foldh: '<path d="M2 12h6"/><path d="M22 12h-6"/><path d="M12 2v2"/><path d="M12 8v2"/><path d="M12 14v2"/><path d="M12 20v2"/><path d="m19 9-3 3 3 3"/><path d="m5 15 3-3-3-3"/>',
   foldv: '<path d="M12 22v-6"/><path d="M12 8V2"/><path d="M4 12H2"/><path d="M10 12H8"/><path d="M16 12h-2"/><path d="M22 12h-2"/><path d="m15 19-3-3-3 3"/><path d="m15 5-3 3-3-3"/>',
+  pen: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
   ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
 };
 const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // Server state (snapshot + patches over SSE) and page-only UI state.
-let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], repos: [], runs: {}, repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
+let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], repos: [], changes: [], runs: {}, repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
-const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'favs', col: 5 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'tasks', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, at: {}, hist: {}, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), favs: store.get('lookout.favs', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'favs', col: 5 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'chg', col: 5 }, { id: 'tasks', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, at: {}, hist: {}, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), favs: store.get('lookout.favs', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
 // Layouts saved before these blocks existed: the old combined block splits into the four, missing ones go to the last column (5 is clamped).
 UI.lay = UI.lay.flatMap((p) => p.id === 'side' ? ['docs', 'vis', 'dec', 'out'].map((id) => ({ id, col: p.col })) : [p]);
-for (const id of ['favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'tasks', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
+for (const id of ['favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'chg', 'tasks', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
 UI.lay0 = UI.lay;
 // lr: each layout row's column count, top to bottom; a block's col counts across rows (row 1's columns first), so lc is their sum.
 const rowsOf = (lr, n) => Array.isArray(lr) && lr.reduce((t, x) => t + x, 0) === n ? lr : [n];
@@ -1051,6 +1052,24 @@ function reposHTML() {
   if (!UI.rSort) return `<div class="slist">${mergeRepos(rs).map(row).join('')}</div>`;
   return `<div class="slist">${fileGroups(rs).map(({ r, vs }) => `${grpHTML(r)}${mergeRepos(vs).map(row).join('')}`).join('')}</div>`;
 }
+// Changed files: what this workflow's agents changed with Write, Edit or MultiEdit, grouped by git checkout (newest first), one row
+// per file with every agent that changed it; files outside any repository come last. Archived agents don't count, as in Where agents work. Bash changes aren't reported.
+function chgHTML() {
+  const rs = S.changes.filter((c) => inWf(A(c.agent)) && !archUp(A(c.agent)));
+  if (!rs.length) return `<div class="empty">Files this workflow's agents write or edit land here, by repository and agent, newest first.</div>`;
+  const g = new Map();
+  for (const c of rs) {
+    const gk = c.repo ? c.repo.top : '';
+    if (!g.has(gk)) g.set(gk, { repo: c.repo, files: new Map() });
+    const fs = g.get(gk).files, f = fs.get(c.file);
+    if (!f) fs.set(c.file, { ...c, agents: [c.agent] }); else { f.n += c.n; f.t = Math.max(f.t, c.t); if (!f.agents.includes(c.agent)) f.agents.push(c.agent); }
+  }
+  const head = ({ repo }, n) => `<div class="fgrp">${I(repo ? (repo.wt ? 'branch' : 'folder') : 'doc')}<b class="ell" style="flex:1" title="${esc(repo ? repo.top : 'Files outside any git repository')}">${repo ? esc(base(repo.top)) : 'Not in a repository'}</b>${repo ? `<span class="mono faint ell" style="font-size:11px;max-width:40%" title="Branch">${esc(repo.branch)}</span>` : ''}<span class="faint" style="font-size:11px">${n} file${s_(n)}</span></div>`;
+  const row = (f) => `<div class="vrow"><div class="row"><span class="mono ell" style="flex:1;font-size:12px" title="${esc(f.file)}">${esc(f.repo ? f.path : f.path.replace(/^\/Users\/[^/]+/, '~'))}</span>${f.gone ? '<span class="mtag" title="The file is no longer there">Deleted</span>' : f.root ? `<button data-act="vopen" data-id="${esc(`fx:${f.root}\n${f.rpath}`)}" title="Show this file">Open</button>` : ''}</div>
+    <div class="row faint" style="font-size:11px;flex-wrap:wrap;gap:4px">by ${f.agents.map((id) => A(id)).filter(Boolean).map((a) => `<button class="flk" data-act="open" data-id="${esc(a.id)}" title="Open ${esc(nameOf(a))}'s chat">${esc(nameOf(a))}</button>`).join('')}<span style="flex:1"></span><span title="${esc(new Date(f.t).toLocaleString())}">${f.n} change${s_(f.n)} · ${ago(f.t)}</span></div></div>`;
+  return `<div class="slist">${[...g.values()].sort((a, b) => !a.repo - !b.repo).map((x) => { const fs = [...x.files.values()].sort((a, b) => b.t - a.t); return head(x, fs.length) + fs.map(row).join(''); }).join('')}</div>`;
+}
+const chgN = () => new Set(S.changes.filter((c) => inWf(A(c.agent)) && !archUp(A(c.agent))).map((c) => c.file)).size;
 // Git graph: the commit graph of one repo, as in VS Code's and JetBrains' Git log: one row per commit, newest first, every branch,
 // lanes drawn on the left. A click on a commit shows its message and changed files; a click on a file shows its diff.
 // Painted on its own (graphPaint), only when its data or selection changes, so the rest of the page re-rendering keeps its scroll.
@@ -1335,6 +1354,7 @@ const SIDE = [
   ['wdirs', 'Repos', 'folder', null],
   ['files', 'Files', 'doc', null],
   ['repos', 'Where agents work', 'branch', null],
+  ['chg', 'Changed files', 'pen', null],
   ['tasks', 'Tasks', 'terminal', null],
   ['dec', 'Decisions', 'diamond', MDEC.length, () => mockNote('Each decision links to the question it answers.') + `<div class="slist">${MDEC.map(([r, t, m]) => `<div class="dcard"><div class="row"><span class="ref">${r}</span><span style="flex:1">${t}</span></div><span class="faint" style="font-size:11px">${m}</span></div>`).join('')}</div>`],
   ['out', 'Outcomes', 'out', MOUT.length, () => mockNote('These become PRD, spec and plan items.') + `<ul class="mlist">${MOUT.map(([r, t, m]) => li(`<span class="ref">${r}</span>`, t, `from ${m}`)).join('')}</ul>`],
@@ -1445,6 +1465,7 @@ function paint() {
   if (!dragTask) $('#b-tasks').innerHTML = tasksHTML(); // not while a task is dragged: re-rendering would drop it
   $('#sort-tasks').innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="tedmode" aria-pressed="${TK.edit}" title="${TK.edit ? 'Back to running tasks' : 'Add, change, delete and reorder tasks'}">${TK.edit ? 'Done' : 'Edit'}</button><button class="ghost" data-act="treload" title="Read the tasks.json files again" aria-label="Reload the tasks">↻</button></span>`; $('#cnt-tasks').textContent = TK.roots.reduce((t, g) => t + g.tasks.length, 0) || '';
   $('#b-repos').innerHTML = reposHTML(); $('#sort-repos').innerHTML = sortHTML('rSort', 'repos', 'Newest first by when an agent last worked there'); $('#cnt-repos').textContent = new Set(repoRows().map((r) => r.id)).size || '';
+  $('#b-chg').innerHTML = chgHTML(); $('#cnt-chg').textContent = chgN() || '';
   restoreScroll();
   if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
   if (grip) { const g = $('#chats .chgrip'); if (g) g.focus({ preventScroll: true }); }
@@ -1531,7 +1552,7 @@ function viewLoad(p) {
   graphSections(); fileSections(); layoutPaint(); collPaint();
 }
 // Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
-const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'tasks', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
+const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'chg', 'tasks', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
 function setLayout(lay, lr = UI.lr) {
   if (lr !== UI.lr) ccSet(CC0());
   UI.lay = lay; UI.lr = lr; UI.lc = lr.reduce((t, x) => t + x, 0);
@@ -2146,7 +2167,7 @@ graphSections(); layoutPaint(); collPaint();
 
 /* ---------- server state over SSE ---------- */
 function apply(p) {
-  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], repos: p.repos || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
+  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], repos: p.repos || [], changes: p.changes || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
   else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
   else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
   else if (p.t === 'items') { const a = S.agents[p.id]; if (a) a.items = p.items; }
@@ -2157,6 +2178,7 @@ function apply(p) {
   else if (p.t === 'docs') S.docs = p.docs;
   else if (p.t === 'templates') S.templates = p.templates;
   else if (p.t === 'repos') S.repos = p.repos;
+  else if (p.t === 'changes') S.changes = p.changes;
   else if (p.t === 'run') S.runs[p.run.id] = p.run;
   else if (p.t === 'runout') { const r = S.runs[p.id]; if (r) r.out = (r.out + p.s).slice(-200000); }
   // Fall back to the first workflow when the remembered one is gone (deleted, or another store).

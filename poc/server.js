@@ -118,7 +118,7 @@ function newAgent(fields) {
   save(a.wf);
   return a;
 }
-const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, docs, repos, runs: Object.values(runs).map(runPub), templates, repo: REPO, commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
+const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, docs, repos, changes, runs: Object.values(runs).map(runPub), templates, repo: REPO, commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
 
 // ---------- store ----------
 // Written on every metadata change, debounced, atomically (tmp file + rename). Chats are not stored: they come back from the logs.
@@ -549,7 +549,7 @@ function pickFolders() {
 // A visual is a page an agent wrote for the brainstorming visual companion: <root>/.superpowers/brainstorm/<session>/content/*.html,
 // where root is the repo or one of a workflow's extra folders. The companion's idle screens (waiting, ready) are skipped.
 // Agents write them at any time, so the folders are polled and the page gets the list when it changes.
-let visuals = [], docs = [], repos = [];
+let visuals = [], docs = [], repos = [], changes = [];
 const tcache = {};
 function visualTitle(file, name) {
   const h = (fs.readFileSync(file, 'utf8').match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i) || [])[1];
@@ -670,6 +670,25 @@ function scanRepos() {
   }
   for (const r of out) if (r.wt) r.div = divergence(r);
   return out.sort((a, b) => b.t - a.t);
+}
+// ---------- changed files ----------
+// Every file an agent changed with Write, Edit or MultiEdit (from its chat's tool items), one row per file and agent, with how many
+// times and when last. Each is placed in its git checkout (null outside one) and, for opening, the deepest of roots() holding it.
+// Changes made through Bash (sed -i, mv, rm, a formatter) don't show: the harness reports no file list for a command.
+function scanChanges() {
+  const out = {}, memo = {}, rs = roots().sort((a, b) => b.length - a.length);
+  for (const a of Object.values(agents)) for (const it of a.items || []) {
+    if (!it || it.k !== 'tool' || !['Write', 'Edit', 'MultiEdit'].includes(it.name)) continue;
+    const p = it.text.slice(it.name.length + 1);
+    if (!p) continue;
+    const file = path.resolve(REPO, p), k = `${a.id}\n${file}`;
+    if (out[k]) { out[k].n++; out[k].t = Math.max(out[k].t, it.at || 0); continue; }
+    const dir = path.dirname(file), c = (memo[dir] ??= checkout(dir)), root = rs.find((r) => file.startsWith(r + path.sep)) || null;
+    let real = file; try { real = path.join(fs.realpathSync(dir), path.basename(file)); } catch {} // checkout() resolves symlinks
+    out[k] = { id: fileId(k), agent: a.id, file, n: 1, t: it.at || 0, gone: !fs.existsSync(file), root, rpath: root && path.relative(root, file),
+      repo: c && { id: fileId(c.top), top: c.top, branch: c.branch, wt: c.wt }, path: c ? path.relative(c.top, real) : file };
+  }
+  return Object.values(out).sort((a, b) => b.t - a.t);
 }
 // ---------- git graph ----------
 // The commit graph of one checkout: a Repos row by its id, or with none the lookout repo itself. Read-only git commands only.
@@ -833,8 +852,9 @@ function fileView(res, root, rel) {
   page(`<div class="fxo"><div class="code"><div class="src"><pre class="ln" aria-hidden="true">${lines.map((_, i) => `<span id="L${i + 1}">${i + 1}</span>`).join('\n')}</pre><pre><code${lang ? ` class="language-${lang}"` : ''}>${escH(text)}</code></pre></div></div>${nav}</div>${lang ? `<script src="${HLJS}" integrity="${HLJS_SRI}" crossorigin="anonymous"></script><script>${HL_RUN}</script>` : ''}${nav ? `<script>${OUT_RUN}</script>` : ''}`);
 }
 function pollFiles() {
-  const by = writers(), v = scanVisuals(by), d = scanDocs(by), r = scanRepos();
+  const by = writers(), v = scanVisuals(by), d = scanDocs(by), r = scanRepos(), ch = scanChanges();
   if (JSON.stringify(r) !== JSON.stringify(repos)) emit({ t: 'repos', repos: (repos = r) });
+  if (JSON.stringify(ch) !== JSON.stringify(changes)) emit({ t: 'changes', changes: (changes = ch) });
   if (JSON.stringify(v) !== JSON.stringify(visuals)) emit({ t: 'visuals', visuals: (visuals = v) });
   if (JSON.stringify(d) !== JSON.stringify(docs)) emit({ t: 'docs', docs: (docs = d) });
   tplRefresh();
