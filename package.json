@@ -4,7 +4,8 @@
   "description": "Companion UI for working with coding agents. Clickable prototype.",
   "scripts": {
     "check": "node tools/check.js",
-    "serve": "npx serve prototype"
+    "serve": "npx serve prototype",
+    "poc:restart": "sh tools/poc-restart.sh"
   },
   "devDependencies": {
     "jsdom": "24.1.3"

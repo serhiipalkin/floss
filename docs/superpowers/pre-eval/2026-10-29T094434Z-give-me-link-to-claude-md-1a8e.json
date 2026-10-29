@@ -1,0 +1,37 @@
+{
+  "base_commit": "ce9716fb0b2992aa4db0bf4682c8630a11266614",
+  "confidence": "localization:exact; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [
+    "claude.md"
+  ],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:89512455e9ffcbeb44074089e3db443eed3ff3f9949742e9d88f16f5cedb8375",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "exact",
+    "fan_out": 1,
+    "flags": [],
+    "resolved_paths": [
+      "claude.md"
+    ]
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-29T094434Z-give-me-link-to-claude-md-1a8e",
+  "request_slug": "give-me-link-to-claude-md",
+  "session_id": "f1a05aa8-47c7-40cb-ba68-e703899c7675",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-29T09:44:34Z"
+}

@@ -118,7 +118,7 @@ function newAgent(fields) {
   save(a.wf);
   return a;
 }
-const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, docs, repos, templates, repo: REPO, commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
+const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, docs, repos, runs: Object.values(runs).map(runPub), templates, repo: REPO, commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
 
 // ---------- store ----------
 // Written on every metadata change, debounced, atomically (tmp file + rename). Chats are not stored: they come back from the logs.
@@ -709,6 +709,34 @@ function listDir(wf, root, rel) {
     return { n: e.name, d };
   }).sort((a, b) => b.d - a.d || a.n.localeCompare(b.n, undefined, { numeric: true, sensitivity: 'base' }));
 }
+// Every file under a workflow's folders, for the composer's "@" menu: tracked and untracked files git doesn't ignore, or, outside a
+// git checkout, a walk that skips .git and node_modules (at most FIND_MAX files). Kept FIND_TTL ms per folder.
+const FIND_MAX = 20000, FIND_TTL = 10000, findCache = {}; // root -> { t, files }
+function walkFiles(root) {
+  const out = [], walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (out.length >= FIND_MAX) return;
+      if (FX_HIDE.has(e.name) || e.name === 'node_modules') continue;
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { try { walk(p); } catch {} } else out.push(path.relative(root, p));
+    }
+  };
+  walk(root);
+  return out;
+}
+async function findFiles(wf) {
+  const w = workflows[wf];
+  if (!w) throw Object.assign(new Error('No such workflow'), { code: 404 });
+  return Promise.all([...new Set([REPO, ...(w.dirs || [])])].map(async (root) => {
+    const c = findCache[root];
+    if (c && Date.now() - c.t < FIND_TTL) return { root, files: c.files };
+    let files;
+    try { files = (await git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])).split('\0').filter(Boolean).slice(0, FIND_MAX); }
+    catch { try { files = walkFiles(root); } catch { files = []; } }
+    findCache[root] = { t: Date.now(), files };
+    return { root, files };
+  }));
+}
 // One file from the Files block, for the floating panel: images as they are, Markdown rendered as Docs are, other text as source
 // with line numbers; binary or very large files get a note instead. root must be the repo or a workflow's folder.
 // Source is highlighted in the page by highlight.js (its common bundle, from a CDN, pinned), allowed by the CSP only for that file and
@@ -991,6 +1019,148 @@ function docPage(d) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(d.title)}</title><style>${DOC_CSS}</style></head><body><div${nav ? ' class="toc"' : ''}><main>${body}</main>${nav}</div></body></html>`;
 }
 
+// ---------- tasks ----------
+// The Tasks block: each workflow folder's .vscode/tasks.json, in VS Code's format (JSON with comments and trailing commas), so the same
+// file works in VS Code. Shell, process and npm tasks run here, in that folder; dependsOn runs first (dependsOrder "sequence" one at a
+// time, else together); a background dependency is started, not waited for. ${workspaceFolder}, ${workspaceFolderBasename},
+// ${userHome}, ${pathSeparator} and ${env:NAME} are filled in; a task using any other variable (${file}, ${input:…}) can't run here.
+// The platform's block (osx, linux, windows) overrides the task's fields. One run per task is kept, its output capped at TASK_OUT.
+const TASK_OUT = 200000, PLAT = { darwin: 'osx', win32: 'windows' }[process.platform] || 'linux';
+const runs = {}; // `${root}\n${label}` -> { id, root, label, status: running | done | failed | stopped, code, t0, t1, out }, child kept off the wire
+const runPub = ({ child, ...r }) => r;
+function jsonc(s) {
+  let o = '', i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '"') { const j = s.slice(i).match(/^"(?:[^"\\]|\\.)*"/); const q = j ? j[0] : s.slice(i); o += q; i += q.length; }
+    else if (s.startsWith('//', i)) { while (i < s.length && s[i] !== '\n') i++; }
+    else if (s.startsWith('/*', i)) { const e = s.indexOf('*/', i + 2); i = e < 0 ? s.length : e + 2; }
+    else { o += c; i++; }
+  }
+  return JSON.parse(o.replace(/,(\s*[}\]])/g, '$1'));
+}
+function taskVars(v, root) {
+  return String(v).replace(/\$\{(workspaceFolder|workspaceRoot|workspaceFolderBasename|userHome|pathSeparator|env:([^}]+))\}/g, (m, k, env) =>
+    env ? process.env[env] || '' : k === 'workspaceFolderBasename' ? path.basename(root) : k === 'userHome' ? os.homedir() : k === 'pathSeparator' ? path.sep : root);
+}
+const taskLabel = (t) => String(t.label || (t.type === 'npm' ? `npm: ${t.script}` : t.command || '')).trim();
+const argOf = (a) => (a && typeof a === 'object' ? a.value : a);
+const shq = (a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`);
+// One folder's tasks, as the page shows them: what runs (cmd), where (cwd), or why it can't run here (why).
+function readTasks(root) {
+  const f = path.join(root, '.vscode', 'tasks.json');
+  if (!fs.existsSync(f)) return null;
+  let j;
+  try { j = jsonc(fs.readFileSync(f, 'utf8')); } catch (e) { return { root, err: `.vscode/tasks.json: ${e.message}`, tasks: [] }; }
+  const g = { ...j, ...(j[PLAT] || {}) };
+  const tasks = (Array.isArray(j.tasks) ? j.tasks : []).map((t0, i) => {
+    const t = { ...t0, ...(t0[PLAT] || {}), options: { ...g.options, ...t0.options, ...(t0[PLAT] || {}).options } };
+    const type = t.type || (t.command ? 'process' : ''), label = taskLabel(t);
+    const group = typeof t.group === 'object' && t.group ? t.group.kind : t.group, deps = [].concat(t.dependsOn || []).map(String);
+    let cmd = '', why = '';
+    if (type === 'npm') cmd = `npm run ${shq(String(t.script || ''))}`;
+    else if (type === 'shell') cmd = [argOf(t.command), ...(t.args || []).map((a) => shq(String(argOf(a))))].filter((x) => x != null).join(' ');
+    else if (type === 'process') cmd = [argOf(t.command), ...(t.args || []).map(argOf)].map((a) => shq(String(a))).join(' ');
+    else if (type) why = `"${type}" tasks come from a VS Code extension; only shell, process and npm tasks run here`;
+    if (!type && !deps.length) why = 'No command';
+    const cwd = taskVars(type === 'npm' && t.path ? path.join(root, t.path) : t.options.cwd || root, root);
+    cmd = taskVars(cmd, root);
+    const unknown = `${cmd} ${cwd}`.match(/\$\{[^}]*\}/);
+    if (unknown) why = `Uses ${unknown[0]}, which only VS Code can fill in`;
+    return { i, raw: t0, plat: !!t0[PLAT], label, type, cmd, cwd, env: t.options.env, deps, seq: t.dependsOrder === 'sequence', bg: !!t.isBackground, group: group || '', def: !!(t.group && t.group.isDefault), detail: t.detail || '', hide: !!t.hide, why };
+  }).filter((t) => t.label && !t.hide);
+  return { root, tasks };
+}
+// Saves an edit from the Tasks block: put (b.i null: a new task at the end), del or move (to b.to) one task, found by its index and
+// checked by its label, so an edit made elsewhere in the meantime isn't overwritten. Only the "tasks" array's text is rewritten:
+// comments elsewhere in the file stay, comments inside the array go. A folder without the file gets one.
+function saveTasks(wf, root, b) {
+  if (!wfRoots(wf).includes(root)) throw Object.assign(new Error('Not a folder of this workflow'), { code: 404 });
+  const f = path.join(root, '.vscode', 'tasks.json');
+  let s = fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '{\n  "version": "2.0.0",\n  "tasks": []\n}\n';
+  const j = jsonc(s), ts = Array.isArray(j.tasks) ? j.tasks : [];
+  const at = (i) => { if (!ts[i] || taskLabel(ts[i]) !== b.label) throw new Error('tasks.json changed since it was read; press ↻ and try again'); };
+  if (b.op === 'put') {
+    const label = taskLabel(b.task || {});
+    if (!label) throw new Error('Write a name first.');
+    if (ts.some((t, i) => i !== b.i && taskLabel(t) === label)) throw new Error(`There is already a task named "${label}"`);
+    if (b.i == null) ts.push(b.task); else { at(b.i); ts[b.i] = b.task; }
+    // A renamed task: the tasks that depend on it follow.
+    if (b.i != null && label !== b.label) for (const t of ts) if (t.dependsOn) t.dependsOn = Array.isArray(t.dependsOn) ? t.dependsOn.map((d) => (d === b.label ? label : d)) : t.dependsOn === b.label ? label : t.dependsOn;
+  } else if (b.op === 'del') { at(b.i); ts.splice(b.i, 1); }
+  else if (b.op === 'move') { at(b.i); ts.splice(Math.max(0, Math.min(+b.to, ts.length - 1)), 0, ts.splice(b.i, 1)[0]); }
+  else throw new Error('Unknown change');
+  const sp = tasksSpan(s);
+  if (sp) { const ind = s.slice(s.lastIndexOf('\n', sp[0]) + 1, sp[0]).match(/^\s*/)[0]; s = s.slice(0, sp[0]) + JSON.stringify(ts, null, 2).replace(/\n/g, `\n${ind}`) + s.slice(sp[1]); }
+  else s = `${JSON.stringify({ ...j, tasks: ts }, null, 2)}\n`;
+  fs.mkdirSync(path.dirname(f), { recursive: true });
+  fs.writeFileSync(f, s);
+}
+// Where the top-level "tasks" array is in the file's text: [start, end), skipping strings and comments.
+function tasksSpan(s) {
+  let depth = 0, key = false, start = -1;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"') { const m = s.slice(i).match(/^"(?:[^"\\]|\\.)*"/); if (!m) return null; if (depth === 1 && m[0] === '"tasks"') key = true; i += m[0].length - 1; }
+    else if (s.startsWith('//', i)) { const e = s.indexOf('\n', i); i = e < 0 ? s.length : e; }
+    else if (s.startsWith('/*', i)) { const e = s.indexOf('*/', i + 2); i = e < 0 ? s.length : e + 1; }
+    else if (c === '[' || c === '{') { if (key && c === '[' && depth === 1) start = i; key = false; depth++; }
+    else if (c === ']' || c === '}') { depth--; if (start >= 0 && depth === 1) return [start, i + 1]; }
+    else if (c === ',') key = false;
+  }
+  return null;
+}
+function wfRoots(wf) {
+  const w = workflows[wf];
+  if (!w) throw Object.assign(new Error('No such workflow'), { code: 404 });
+  return [...new Set([REPO, ...(w.dirs || [])])];
+}
+const listTasks = (wf) => wfRoots(wf).map(readTasks).filter(Boolean);
+// Runs a task by label (its dependencies first); resolves with whether it succeeded. A running task isn't started twice.
+function findTask(wf, root, label) {
+  if (!wfRoots(wf).includes(root)) throw Object.assign(new Error('Not a folder of this workflow'), { code: 404 });
+  const t = ((readTasks(root) || {}).tasks || []).find((x) => x.label === label);
+  if (!t) throw Object.assign(new Error(`No task "${label}" in ${path.basename(root)}`), { code: 404 });
+  if (t.why) throw new Error(t.why);
+  return t;
+}
+async function runTask(wf, root, label, seen = new Set()) {
+  const t = findTask(wf, root, label);
+  if (seen.has(label)) throw new Error(`"${label}" depends on itself`);
+  seen.add(label);
+  const id = `${root}\n${label}`;
+  if (runs[id] && runs[id].status === 'running') return true;
+  const r = runs[id] = { id, root, label, status: 'running', code: null, t0: Date.now(), t1: null, out: '' };
+  const out = (s) => { r.out = (r.out + s).slice(-TASK_OUT); emit({ t: 'runout', id, s }); };
+  emit({ t: 'run', run: runPub(r) });
+  // Stop marks it stopped at once; its end only adds the exit code and time then.
+  const end = (status, code) => { if (r.t1) return; Object.assign(r, { status: r.status === 'stopped' ? 'stopped' : status, code, t1: Date.now(), child: null }); emit({ t: 'run', run: runPub(r) }); };
+  try {
+    const go = (d) => runTask(wf, root, d, new Set(seen));
+    const ok = t.seq ? await t.deps.reduce((p, d) => p.then((k) => k && go(d)), Promise.resolve(true)) : (await Promise.all(t.deps.map(go))).every(Boolean);
+    if (!ok) { out('A task it depends on failed.\n'); end('failed', null); return false; }
+  } catch (e) { out(`${e.message}\n`); end('failed', null); return false; }
+  if (r.status !== 'running') { end('stopped', null); return false; } // stopped while its dependencies ran
+  if (!t.cmd) { end('done', 0); return true; }
+  out(`> ${t.cmd}\n`);
+  return new Promise((ok) => {
+    // Its own process group, so Stop ends what the shell started too.
+    const child = r.child = spawn(t.cmd, { cwd: t.cwd, env: { ...process.env, ...t.env }, shell: process.env.SHELL || true, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
+    child.stdout.on('data', (b) => out(b.toString()));
+    child.stderr.on('data', (b) => out(b.toString()));
+    child.on('error', (e) => { out(`${e.message}\n`); end('failed', null); ok(false); });
+    child.on('close', (code, sig) => { end(sig ? 'stopped' : code ? 'failed' : 'done', code); ok(code === 0); });
+    if (t.bg) ok(true); // a watcher or server: what depends on it starts now
+  });
+}
+function stopTask(id) {
+  const r = runs[id];
+  if (!r || r.status !== 'running') return;
+  r.status = 'stopped'; emit({ t: 'run', run: runPub(r) });
+  if (r.child) try { process.kill(-r.child.pid, 'SIGTERM'); } catch { r.child.kill('SIGTERM'); }
+}
+const stopTasks = () => Object.keys(runs).forEach(stopTask);
+
 // ---------- http ----------
 function body(req) {
   return new Promise((resolve) => {
@@ -1055,6 +1225,18 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/git/diff') return json(res, 200, { text: await gitDiff(gitTop(url.searchParams.get('repo')), sha(url.searchParams.get('h')), String(url.searchParams.get('path') || '')) });
     if (req.method === 'GET' && url.pathname === '/files/view') return fileView(res, url.searchParams.get('root'), String(url.searchParams.get('path') || ''));
     if (req.method === 'GET' && url.pathname === '/api/fs/list') return json(res, 200, { entries: listDir(url.searchParams.get('wf'), url.searchParams.get('root'), String(url.searchParams.get('path') || '')) });
+    if (req.method === 'GET' && url.pathname === '/api/fs/find') return json(res, 200, { roots: await findFiles(url.searchParams.get('wf')) });
+    if (req.method === 'GET' && url.pathname === '/api/tasks') return json(res, 200, { roots: listTasks(url.searchParams.get('wf')) });
+    // JSON only: a page on another site can't send that without asking first, so it can't start or stop a task.
+    if (req.method === 'POST' && url.pathname.startsWith('/api/tasks/') && !/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'Send JSON' });
+    if (req.method === 'POST' && url.pathname === '/api/tasks/run') {
+      const b = await body(req);
+      findTask(b.wf, b.root, b.label);
+      runTask(b.wf, b.root, b.label).catch(() => {});
+      return json(res, 200, runPub(runs[`${b.root}\n${b.label}`]));
+    }
+    if (req.method === 'POST' && url.pathname === '/api/tasks/save') { const b = await body(req); saveTasks(b.wf, b.root, b); return json(res, 200, { roots: listTasks(b.wf) }); }
+    if (req.method === 'POST' && url.pathname === '/api/tasks/stop') { const b = await body(req); stopTask(`${b.root}\n${b.label}`); return json(res, 200, { ok: true }); }
     if (req.method === 'GET' && url.pathname === '/api/state') return json(res, 200, { agents: Object.values(agents), links, workflows: Object.values(workflows) });
     // Used by mcp-relay.js for list_agents: agents we own that can receive messages (stopped ones resume when messaged).
     if (req.method === 'GET' && url.pathname === '/api/agents') {
@@ -1186,6 +1368,7 @@ function shutdown() {
   closing = true;
   flush();
   for (const p of Object.values(procs)) { p.stopped = 'server'; p.child.kill('SIGTERM'); }
+  stopTasks();
   const t0 = Date.now();
   (function wait() {
     if (Object.keys(procs).length && Date.now() - t0 < 3000) return setTimeout(wait, 50);
@@ -1193,6 +1376,6 @@ function shutdown() {
     process.exit(0);
   })();
 }
-process.on('exit', () => { for (const p of Object.values(procs)) p.child.kill('SIGTERM'); });
+process.on('exit', () => { for (const p of Object.values(procs)) p.child.kill('SIGTERM'); stopTasks(); });
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

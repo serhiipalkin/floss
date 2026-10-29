@@ -1,0 +1,33 @@
+{
+  "base_commit": "9802e085f364ef9fa0a2c49500223027e8c58173",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:ab4771072c9b4c69eda8eb5ac2e9e0f89990be961730ecf7b99dcbabf5165c90",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-29T105023Z-i-wan-t-to-mention-or-add-refs-or-whatever-is-best-here-file-ac73",
+  "request_slug": "i-wan-t-to-mention-or-add-refs-or-whatever-is-best-here-file",
+  "session_id": "1090f5c2-d1d6-440f-a60f-a2b2b9f3720a",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-29T10:50:23Z"
+}

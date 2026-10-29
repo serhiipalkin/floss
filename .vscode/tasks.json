@@ -1,0 +1,29 @@
+{
+  // Shown and run by Lookout's Tasks block, and by VS Code (Terminal > Run Task).
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Restart POC server",
+      "type": "npm",
+      "script": "poc:restart",
+      "detail": "Stops the POC server (it saves first) and starts it again detached; logs to poc/logs/server.log",
+      "problemMatcher": []
+    },
+    {
+      "label": "Check",
+      "type": "npm",
+      "script": "check",
+      "group": { "kind": "test", "isDefault": true },
+      "detail": "Renders the prototype and runs its replay; script errors fail it",
+      "problemMatcher": []
+    },
+    {
+      "label": "Prototype server",
+      "type": "shell",
+      "command": "npx serve . -l 3000",
+      "isBackground": true,
+      "detail": "Serves the prototype at http://localhost:3000/prototype/",
+      "problemMatcher": []
+    },
+  ]
+}

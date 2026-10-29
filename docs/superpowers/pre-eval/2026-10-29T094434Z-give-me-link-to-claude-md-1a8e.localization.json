@@ -1,0 +1,9 @@
+{
+  "confidence": "exact",
+  "digest": "sha256:381c236c90a50b0ecae32b58a51163bb8c6a04c0025b07302ef5ccf1d00f872d",
+  "fan_out": 1,
+  "flags": [],
+  "resolved_paths": [
+    "claude.md"
+  ]
+}

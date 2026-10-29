@@ -103,6 +103,10 @@ textarea{width:100%;resize:vertical;line-height:1.4}
 .mlist .st{font-size:11px;border-radius:4px;padding:1px 6px;flex:none}
 .st.ok{color:var(--ok);background:var(--ok-bg)} .st.run{color:var(--accent);background:var(--accent-bg)} .st.todo{color:var(--muted);background:var(--surface)} .st.bad{color:var(--bad);background:var(--bad-bg)} .st.warn{color:var(--warn);background:var(--warn-bg)}
 pre.mock{margin:0;font-family:var(--mono);font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;white-space:pre-wrap}
+.trow .st{font-size:11px;border-radius:4px;padding:1px 6px;flex:none}
+.tgrip{cursor:grab;color:var(--faint);padding:0 2px} .trow.over{outline:2px solid var(--accent);outline-offset:-2px;border-radius:6px}
+.dlg label.chk{flex-direction:row;align-items:center;gap:6px} .dlg .tin{background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px}
+.tout{max-height:240px;overflow:auto;margin:4px 0 0;padding:6px 8px;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}
 .empty{color:var(--muted);font-size:12.5px;padding:10px;border:1px dashed var(--line-2);border-radius:9px;text-align:center}
 
 /* chats: up to three agent conversations side by side; Discussion's flow boxes pick which */
@@ -233,6 +237,7 @@ body.dragging iframe{pointer-events:none}
 .slr .slp{color:var(--accent)} .slr .sld{padding-left:2ch}
 .slr .sln{overflow-wrap:anywhere} .slr .sld{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .slr:hover .sln{text-decoration:underline} .slr.on .sln,.slr.on .sld{color:var(--accent)}
+.slr .sln .fxi{vertical-align:-4px;margin-right:5px}
 .fcomp.drop .fpr{border-color:var(--accent);background:var(--accent-bg)}
 .fcomp > .row{gap:1ch;color:var(--faint);padding:calc(var(--tlh) / 2) 8px 0 calc(8px + 2ch)} .fcomp > .thumbs{padding:0 8px 4px} .fcomp > .row .faint{font-size:inherit!important}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap}
@@ -460,13 +465,13 @@ const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
 // Server state (snapshot + patches over SSE) and page-only UI state.
-let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], repos: [], repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
+let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], repos: [], runs: {}, repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
-const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'favs', col: 5 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, hist: {}, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), favs: store.get('lookout.favs', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'favs', col: 5 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'tasks', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, at: {}, hist: {}, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), favs: store.get('lookout.favs', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
 // Layouts saved before these blocks existed: the old combined block splits into the four, missing ones go to the last column (5 is clamped).
 UI.lay = UI.lay.flatMap((p) => p.id === 'side' ? ['docs', 'vis', 'dec', 'out'].map((id) => ({ id, col: p.col })) : [p]);
-for (const id of ['favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
+for (const id of ['favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'tasks', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
 UI.lay0 = UI.lay;
 // lr: each layout row's column count, top to bottom; a block's col counts across rows (row 1's columns first), so lc is their sum.
 const rowsOf = (lr, n) => Array.isArray(lr) && lr.reduce((t, x) => t + x, 0) === n ? lr : [n];
@@ -635,7 +640,7 @@ function pathLinks(html) {
     const rel = full.slice(root.length + 1), id = `fx:${root}\n${rel}`;
     const s = document.createElement('span');
     s.className = 'plink';
-    s.innerHTML = `<a class="mono" href="/files/view?${esc(new URLSearchParams({ root, path: rel }))}" target="_blank" rel="noopener" data-act="plink" data-id="${esc(id)}" title="${esc(full + line)}">${esc(rel + line)}</a><button class="ghost" data-act="pcopy" data-path="${esc(full + line)}" aria-label="Copy the full path" title="Copy the full path">${I('copy')}</button>`;
+    s.innerHTML = `<a class="mono" href="/files/view?${esc(new URLSearchParams({ root, path: rel }))}" target="_blank" rel="noopener" data-act="plink" data-id="${esc(id)}" data-ref="${esc(full)}" title="${esc(full + line)}">${esc(rel + line)}</a><button class="ghost" data-act="pcopy" data-path="${esc(full + line)}" aria-label="Copy the full path" title="Copy the full path">${I('copy')}</button>`;
     el.replaceWith(s);
   }
   return tp.innerHTML;
@@ -720,9 +725,80 @@ function slashList(id) {
   const rank = (c) => { const n = c.name.toLowerCase(); return n.split(':').some((x) => x.startsWith(q)) ? 0 : n.includes(q) ? 1 : (c.description || '').toLowerCase().includes(q) ? 2 : inOrder(n) ? 3 : -1; };
   return S.commands.map((c) => [rank(c), c]).filter(([r]) => r >= 0).sort((x, y) => x[0] - y[0]).map(([, c]) => c);
 }
-function slashHTML(id) {
-  const l = slashList(id), sel = UI.slash.id === id ? Math.min(UI.slash.sel, l.length - 1) : 0;
-  return l.length ? `<div class="slm" role="listbox" aria-label="Commands">${l.map((c, n) => `<div class="slr${n === sel ? ' on' : ''}" role="option" aria-selected="${n === sel}" data-act="slash" data-id="${id}" data-n="${n}"><span class="slp" aria-hidden="true">${n === sel ? '❯' : ''}</span><span class="sln">/${esc(c.name)}${c.argumentHint ? ` <span class="faint">${esc(c.argumentHint)}</span>` : ''}</span><span class="sld">${esc(c.description || '')}</span></div>`).join('')}</div>` : '';
+// The menu under a message box: rows of [name HTML, description HTML]; st is its state ({ id, sel }), act its click action.
+function menuHTML(id, rows, st, act, label) {
+  const sel = st.id === id ? Math.min(st.sel, rows.length - 1) : 0;
+  return rows.length ? `<div class="slm" role="listbox" aria-label="${label}">${rows.map(([nm, d], n) => `<div class="slr${n === sel ? ' on' : ''}" role="option" aria-selected="${n === sel}" data-act="${act}" data-id="${id}" data-n="${n}"><span class="slp" aria-hidden="true">${n === sel ? '❯' : ''}</span><span class="sln">${nm}</span><span class="sld">${d}</span></div>`).join('')}</div>` : '';
+}
+const slashHTML = (id) => menuHTML(id, slashList(id).map((c) => [`/${esc(c.name)}${c.argumentHint ? ` <span class="faint">${esc(c.argumentHint)}</span>` : ''}`, esc(c.description || '')]), UI.slash, 'slash', 'Commands');
+// "@" mentions, as in Claude Code: while the word at the caret starts with "@", a menu lists this workflow's docs and visuals and
+// every file in its folders (GET /api/fs/find, read again after 10 s); picking one puts its path in the message, relative to the
+// repo when it is in it, quoted when it has a space. The agent reads it with its own tools. UI.at: { id, sel, start, end, q }.
+const FIND = { wf: null, t: 0, roots: [], err: '' };
+function findLoad() {
+  const wf = UI.wf;
+  if (!wf || (FIND.wf === wf && Date.now() - FIND.t < 10000)) return;
+  Object.assign(FIND, { wf, t: Date.now() });
+  gget(`/api/fs/find?wf=${encodeURIComponent(wf)}`).then((j) => { if (FIND.wf === wf) Object.assign(FIND, { roots: j.roots, err: '' }); render(); })
+    .catch((e) => { Object.assign(FIND, { t: 0, err: e.message }); render(); });
+}
+const mentionOf = (file) => { const p = file.startsWith(S.repo + '/') ? file.slice(S.repo.length + 1) : file; return /\s/.test(p) ? `@"${p}"` : `@${p}`; };
+function atList(id) {
+  const st = UI.at;
+  if (st.id !== id) return [];
+  const q = st.q.toLowerCase(), seen = new Set(), out = [];
+  const add = (kind, file, title, t) => { if (!seen.has(file)) { seen.add(file); out.push({ kind, file, title, t }); } };
+  for (const [kind, l] of [['Visual', S.visuals], ['Doc', S.docs]]) for (const v of l) if (inWf(A(v.agent))) add(kind, v.file, v.title, v.t);
+  if (FIND.wf === UI.wf) for (const r of FIND.roots) for (const f of r.files) add('File', `${r.root}/${f}`, base(f), 0);
+  // A bare "@" lists docs and visuals, newest first; a query scores every row by its path and, for docs and visuals, its title.
+  const score = (x) => { if (!q) return x.kind === 'File' ? null : 0;
+    const p = fuzzy(q, mentionOf(x.file).slice(1)), t = x.kind === 'File' ? null : fuzzy(q, x.title);
+    return p === null ? t : t === null ? p : Math.max(p, t); };
+  return out.map((x) => [score(x), x]).filter(([r]) => r !== null)
+    .sort((a, b) => b[0] - a[0] || (a[1].kind === 'File') - (b[1].kind === 'File') || b[1].t - a[1].t || a[1].file.length - b[1].file.length)
+    .slice(0, 50).map(([, x]) => x);
+}
+// Fuzzy match, like fzf and VS Code's quick open: the query's letters in order anywhere in s, scored by the best way to place them.
+// A letter scores more at the start of a word (after / - _ . or a space, or a capital after a lower-case letter) and a little more in
+// the file name; a run of letters right after each other keeps the bonus of the letter that starts it (at least 4), so "read" finds
+// README before "-reach-d"; a gap between two matched letters costs 3, plus 1 for each skipped letter after the first.
+// null when the letters are not all there. q is lower case.
+function fuzzy(q, s) {
+  const l = s.toLowerCase(), n = l.length, m = q.length, nameAt = s.lastIndexOf('/') + 1;
+  for (let i = 0, j = 0; i < m; i++, j++) if ((j = l.indexOf(q[i], j)) < 0) return null; // cheap check before scoring
+  const bonus = (j) => { const p = s[j - 1]; return (!j || '/-_. '.includes(p) ? 8 : p === p.toLowerCase() && s[j] !== s[j].toLowerCase() ? 7 : 0) + (j >= nameAt ? 2 : 0); };
+  // M[j]: best score with the letters so far placed and the last one at j; R[j]: the bonus of the run that letter is in.
+  // P: the best M[k] + k with k at least two before j, so a jump from k costs 3 + (j - k - 2) without looking at every k.
+  let M = [], R = [];
+  for (let i = 0; i < m; i++) {
+    const nm = new Array(n).fill(-Infinity), nr = new Array(n).fill(0);
+    for (let j = i, P = -Infinity; j < n; j++) {
+      if (i && j >= 2) P = Math.max(P, M[j - 2] + j - 2);
+      if (l[j] !== q[i]) continue;
+      const b = bonus(j), run = i ? M[j - 1] + 1 + Math.max(b, R[j - 1], 4) : -Infinity, jump = (i ? P - j : 1) + b;
+      if (run >= jump) { nm[j] = run; nr[j] = R[j - 1]; } else { nm[j] = jump; nr[j] = b; }
+    }
+    M = nm; R = nr;
+  }
+  return Math.max(...M); // letters after the last match cost nothing
+}
+const atHTML = (id) => menuHTML(id, atList(id).map((x) => [`${fxIcon(base(x.file))}${esc(x.title)}`, `${x.kind === 'File' ? '' : `${x.kind} · `}${esc(mentionOf(x.file).slice(1))}`]), UI.at, 'at', 'Files, docs and visuals')
+  + (UI.at.id === id && FIND.err ? `<div class="slm err" style="font-size:11px">Files can't be listed: ${esc(FIND.err)}</div>` : '');
+function pickAt(id, n) {
+  const x = atList(id)[n], { start, end } = UI.at, d = UI.drafts[id] || '';
+  UI.at = {};
+  if (!x) return render(true);
+  const m = mentionOf(x.file) + ' ';
+  UI.drafts[id] = d.slice(0, start) + m + d.slice(end);
+  render(true);
+  const t = document.querySelector(`[data-draft="${CSS.escape(id)}"]`); if (t) t.setSelectionRange(start + m.length, start + m.length);
+}
+// The "@" token the caret is in, after typing: opens, narrows or closes the menu.
+function atTrack(t) {
+  const id = t.dataset.draft, c = t.selectionStart, m = t.selectionEnd === c && t.value.slice(0, c).match(/(?:^|\s)@([^\s@]*)$/);
+  if (m) { UI.at = { id, sel: 0, start: c - m[1].length - 1, end: c, q: m[1] }; findLoad(); return true; }
+  if (UI.at.id === id) { UI.at = {}; return true; }
+  return false;
 }
 // Tab or a click fills the command in; Enter also sends it unless it needs an argument. Optional ones are hinted
 // "[name]" or "<optional …>" (/clear, /compact).
@@ -753,7 +829,7 @@ const histHTML = (id) => { const h = UI.hist[id]; if (!h) return ''; const n = h
 function colHTML(id) {
   const a = A(id), b = a.kind === 'builtin', f = famOf(a), kids = kidsOf(a.id).map((k) => nb(k.id, 'c')).join('');
   const hint = !running(a) ? 'Not running: Enter resumes its saved session' : a.status === 'working' ? 'Busy: your message waits for the end of its turn · Esc stops the turn' : 'Enter to send · Shift+Enter for a new line';
-  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${tplComposerHTML(a.id)}${thumbsHTML(a.id)}${histHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}<div class="row">${attachBtn(a.id)}${tplBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
+  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${tplComposerHTML(a.id)}${thumbsHTML(a.id)}${histHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}${atHTML(a.id)}<div class="row">${attachBtn(a.id)}${tplBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
   const label = `${esc(b ? nameOf(a) + ' · read-only' : a.id + ' · ' + a.model)}${a.status === 'stopped' ? ' · Stopped' : ''}`, open = !!UI.use[a.id];
   const name = a.usage ? `<button class="ghost cname ell" data-act="use" data-id="${a.id}" aria-expanded="${open}" title="${open ? 'Hide' : 'Show'} usage">${label}</button>` : `<span class="muted ell cname">${label}</span>`;
   return `<section class="panel chcol${f ? ` fam fam${f}` : ''}" data-col="${a.id}" aria-label="Chat: ${esc(a.title)}"><header><span class="bgrip" draggable="true" data-cgrip="${a.id}" title="Drag to move this chat" aria-hidden="true">⠿</span>${nb(a.id)}${f ? '<span class="fdot" aria-hidden="true"></span>' : ''}${I(b ? 'bot' : a.kind === 'fork' ? 'branch' : 'terminal')}<h2 class="ell" style="min-width:0"><button class="ctitle" data-act="rename" data-id="${a.id}" title="${esc(a.title)}
@@ -775,7 +851,7 @@ setInterval(() => document.querySelectorAll('[data-since]').forEach((e) => (e.te
 function newColHTML() {
   return `<section class="panel chcol" data-col="new" aria-label="Chat: new agent"><header>${I('terminal')}<h2 class="ell" style="min-width:0">New agent</h2><span class="muted ell" style="font-size:12px">Not started</span><span style="flex:1"></span><button class="ghost" data-act="close" data-id="new" aria-label="Close this chat without starting an agent">×</button></header>
     <div class="fconv" data-conv="new"><div class="fsys">Your first message is the task. Sending it starts its own <span class="mono">claude</span> process and session in this repo, with its own lane; it can message other agents by name.</div></div>
-    <div class="fcomp" data-comp="new">${tplComposerHTML('new')}${thumbsHTML('new')}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="new" aria-label="Task for the new agent" placeholder="What should this agent do?">${esc(UI.drafts.new || '')}</textarea></div><div class="row">${attachBtn('new')}${tplBtn('new')}<label class="row faint" style="font-size:11px">Model<select data-newmodel aria-label="Model for the new agent">${S.models.map((m) => `<option ${m === UI.newChat.model ? 'selected' : ''}>${m}</option>`).join('')}</select></label>${UI.newChat.err ? `<span class="err" style="font-size:11px">${esc(UI.newChat.err)}</span>` : ''}<span class="faint" style="font-size:11px">Enter starts the agent</span></div></div></section>`;
+    <div class="fcomp" data-comp="new">${tplComposerHTML('new')}${thumbsHTML('new')}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="new" aria-label="Task for the new agent" placeholder="What should this agent do?">${esc(UI.drafts.new || '')}</textarea></div>${atHTML('new')}<div class="row">${attachBtn('new')}${tplBtn('new')}<label class="row faint" style="font-size:11px">Model<select data-newmodel aria-label="Model for the new agent">${S.models.map((m) => `<option ${m === UI.newChat.model ? 'selected' : ''}>${m}</option>`).join('')}</select></label>${UI.newChat.err ? `<span class="err" style="font-size:11px">${esc(UI.newChat.err)}</span>` : ''}<span class="faint" style="font-size:11px">Enter starts the agent</span></div></div></section>`;
 }
 function chatsHTML() {
   const open = curChats().filter((id) => inWf(A(id))); // ids from storage may not have arrived yet
@@ -849,7 +925,7 @@ function filesHTML(blk) {
   const [, show, act, noun, empty, sort] = FILES[blk], all = wfFiles(blk), vs = all.filter((v) => UI[show] || !UI.varch[v.id]);
   if (!all.length) return `<div class="empty">${empty}</div>`;
   if (!vs.length) return `<div class="empty">Every ${noun} here is archived. <button data-act="${act}">Show archived</button></div>`;
-  const row = (v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button><button data-act="vblock" data-id="${v.id}" title="Show it in the layout as a block of its own, until you close it">Add as block</button>${favBtn(v.id, blk === 'docs' ? 'doc' : 'vis', v.title)}<button class="pin" data-act="pin" data-id="${v.id}" aria-pressed="${!!UI.pins[v.id]}" aria-label="${UI.pins[v.id] ? 'Unpin' : 'Pin'}" title="${UI.pins[v.id] ? 'Unpin: show it only on the view it was made on' : 'Pin: also show it on the other views'}">${I('pin')}<span class="bl">${UI.pins[v.id] ? 'Pinned' : 'Pin'}</span></button>${blk === 'vis' ? `<button class="ghost" data-act="tplsave" data-id="${v.id}" title="Save as a visual template, to build later visuals from" aria-label="Save as template">${I('tpl')}</button>` : ''}${archBtnHTML('varch', v.id, !!UI.varch[v.id], `Archive: hide this ${noun}`)}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
+  const row = (v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}" draggable="true" data-ref="${esc(v.file)}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button><button data-act="vblock" data-id="${v.id}" title="Show it in the layout as a block of its own, until you close it">Add as block</button>${favBtn(v.id, blk === 'docs' ? 'doc' : 'vis', v.title)}<button class="pin" data-act="pin" data-id="${v.id}" aria-pressed="${!!UI.pins[v.id]}" aria-label="${UI.pins[v.id] ? 'Unpin' : 'Pin'}" title="${UI.pins[v.id] ? 'Unpin: show it only on the view it was made on' : 'Pin: also show it on the other views'}">${I('pin')}<span class="bl">${UI.pins[v.id] ? 'Pinned' : 'Pin'}</span></button>${blk === 'vis' ? `<button class="ghost" data-act="tplsave" data-id="${v.id}" title="Save as a visual template, to build later visuals from" aria-label="Save as template">${I('tpl')}</button>` : ''}${archBtnHTML('varch', v.id, !!UI.varch[v.id], `Archive: hide this ${noun}`)}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
     <div class="row faint" style="font-size:11px"><span class="mono ell" style="flex:1" title="${esc(v.root + '/' + v.path)}">${esc(v.path.split('/').pop())}</span>${viewOf(v) !== curPhase() ? `<span>Pinned from ${PH[viewOf(v)].n}</span>` : ''}<span title="${esc(new Date(v.t).toLocaleString())}">${ago(v.t)}</span></div>${visBy(v)}</div>`;
   if (!UI[sort]) return `<div class="slist">${vs.map(row).join('')}</div>`;
   return `<div class="slist">${fileGroups(vs).map(({ r, vs }) => `${grpHTML(r)}${vs.map(row).join('')}`).join('')}</div>`;
@@ -888,6 +964,83 @@ function staleHTML(r) {
 // Repos: the folders this workflow was given: the lookout repo, plus the extra folders its agents get as --add-dir.
 const wfDirs = () => [...new Set([S.repo, ...((curWf() || {}).dirs || [])].filter(Boolean))];
 const wdirsHTML = () => `<div class="slist">${wfDirs().map((d) => `<div class="vrow"><div class="row">${I('folder')}<b class="ell" style="flex:1">${esc(base(d))}</b>${d === S.repo ? '<span class="faint" style="font-size:11px">This repo</span>' : ''}</div><div class="mono faint ell" style="font-size:11px" title="${esc(d)}">${esc(d.replace(/^\/Users\/[^/]+/, '~'))}</div></div>`).join('')}</div>`;
+// Tasks: each workflow folder's .vscode/tasks.json, in VS Code's format, so VS Code runs the same tasks. Read again when the workflow
+// or its folders change, and by ↻; runs and their output come from the server (runs, {t:'run'}, {t:'runout'}). Open outputs are page-only.
+const TK = { key: null, roots: [], err: '', open: {}, edit: false };
+async function tasksLoad() {
+  TK.key = `${UI.wf}\n${wfDirs().join('\n')}`;
+  try { TK.roots = (await gget(`/api/tasks?wf=${encodeURIComponent(UI.wf)}`)).roots; TK.err = ''; } catch (e) { TK.roots = []; TK.err = e.message; }
+  render();
+}
+const ansi = (s) => s.replace(/\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07/g, '');
+const TST = { running: ['run', 'Running'], done: ['ok', 'Done'], failed: ['bad', 'Failed'], stopped: ['todo', 'Stopped'] };
+function taskHTML(root, t) {
+  const id = `${root}\n${t.label}`, r = S.runs[id], on = r && r.status === 'running', [c, n] = r ? TST[r.status] : [], open = r && TK.open[id];
+  const what = t.cmd || (t.deps.length ? `Runs ${t.deps.join(', ')}` : '');
+  return `<div class="vrow trow" data-root="${esc(root)}" data-ti="${t.i}"><div class="row">${TK.edit ? `<span class="tgrip" draggable="true" title="Drag to move this task" aria-hidden="true">⠿</span>` : I('terminal')}<b class="ell" style="flex:1" title="${esc(t.label)}">${esc(t.label)}</b>${t.group ? `<span class="mtag ok" title="${t.def ? 'The default ' + esc(t.group) + ' task' : 'In the ' + esc(t.group) + ' group'}">${esc(t.group)}</span>` : ''}${r ? `<span class="st ${c}" title="${r.t1 ? `Ended ${esc(new Date(r.t1).toLocaleString())}` : `Started ${esc(new Date(r.t0).toLocaleString())}`}">${n}${r.status === 'failed' && r.code != null ? ` (exit ${r.code})` : ''}</span>` : ''}${TK.edit ? taskEditHTML(root, t) : t.why ? '' : `<button data-act="${on ? 'tstop' : 'trun'}" data-root="${esc(root)}" data-label="${esc(t.label)}" title="${on ? 'Stop this task and what it started' : `Run this task in ${esc(base(root))}${t.deps.length ? ', after what it depends on' : ''}`}">${on ? 'Stop' : r ? 'Run again' : 'Run'}</button>`}</div>
+    ${what ? `<div class="mono faint ell" style="font-size:11px" title="${esc(what)}${t.cwd !== root ? `\nin ${esc(t.cwd)}` : ''}">${esc(what)}</div>` : ''}${t.detail ? `<div class="faint" style="font-size:11px">${esc(t.detail)}</div>` : ''}${t.why ? `<div class="faint" style="font-size:11px">${esc(t.why)}</div>` : ''}
+    ${r ? `<div class="row faint" style="font-size:11px"><button class="flk" data-act="tout" data-id="${esc(id)}" aria-expanded="${!!open}">${open ? 'Hide output' : 'Show output'}</button><span style="flex:1"></span><span>${ago(r.t1 || r.t0)}</span></div>${open ? `<pre class="mono tout" data-conv="task:${esc(id)}">${esc(ansi(r.out)) || '<span class="faint">No output yet</span>'}</pre>` : ''}` : ''}</div>`;
+}
+// In edit mode every folder of the workflow shows, so a task can be added to one without a tasks.json yet.
+function tasksHTML() {
+  if (TK.err) return `<div class="empty">${esc(TK.err)}</div>`;
+  const rs = TK.edit ? wfDirs().map((root) => TK.roots.find((g) => g.root === root) || { root, tasks: [], none: true }) : TK.roots;
+  if (!rs.length) return `<div class="empty">Add .vscode/tasks.json to a folder of this workflow, in VS Code's format, and its tasks show here to run. Edit adds tasks from here.</div>`;
+  const many = rs.length > 1 || rs[0].root !== S.repo;
+  const head = (g) => `<div class="fgrp">${I('folder')}<b class="ell" style="flex:1" title="${esc(g.root)}">${esc(base(g.root))}</b>${TK.edit && !g.none ? `<button class="ghost" data-act="vopen" data-id="${esc(`fx:${g.root}\n.vscode/tasks.json`)}" title="Show this folder's .vscode/tasks.json">Open file</button>` : ''}${TK.edit ? `<button class="ghost" data-act="tadd" data-root="${esc(g.root)}" title="Add a task to ${esc(base(g.root))}'s .vscode/tasks.json${g.none ? ', creating it' : ''}">+ Add task</button>` : ''}</div>`;
+  const none = (g) => g.tasks.length || g.err ? '' : `<div class="faint" style="font-size:12px">${g.none ? 'No .vscode/tasks.json yet' : 'No tasks in .vscode/tasks.json'}</div>`;
+  return `<div class="slist">${rs.map((g) => `${many || TK.edit ? head(g) : ''}${g.err ? `<div class="empty">${esc(g.err)}</div>` : ''}${none(g)}${g.tasks.map((t) => taskHTML(g.root, t)).join('')}`).join('')}</div>`;
+}
+const taskOf = (root, i) => ((TK.roots.find((g) => g.root === root) || {}).tasks || []).find((t) => t.i === +i);
+// Edit mode's controls on a task: up and down (to the place of the task above or below it), and its dialog.
+function taskEditHTML(root, t) {
+  const ts = TK.roots.find((g) => g.root === root).tasks, k = ts.indexOf(t);
+  const mv = (d, n, ic) => `<button class="ghost" data-act="tmove" data-root="${esc(root)}" data-ti="${t.i}" data-to="${ts[k + d] ? ts[k + d].i : ''}" ${ts[k + d] ? '' : 'disabled'} aria-label="${n}" title="${n}">${ic}</button>`;
+  return `${mv(-1, 'Move up', '↑')}${mv(1, 'Move down', '↓')}<button data-act="tedit" data-root="${esc(root)}" data-ti="${t.i}" title="Change or delete this task">Edit</button>`;
+}
+// Saves one change to a folder's tasks.json and shows the list the server read back.
+async function taskSave(root, b) {
+  const r = await post('/api/tasks/save', { wf: UI.wf, root, ...b });
+  TK.roots = r.roots; render();
+}
+const TGRP = [['', 'None'], ['build', 'Build'], ['test', 'Test']];
+const argsOf = (t) => (t.args || []).map((a) => (a && typeof a === 'object' ? a.value : a)).join('\n');
+function taskDlgHTML(d) {
+  const t = d.raw, grp = typeof t.group === 'object' && t.group ? t.group.kind : t.group || '', type = t.type || (t.command ? 'process' : 'shell');
+  const inp = (f, n, v, ph = '', mono = false) => `<label>${n}<input class="tin${mono ? ' mono' : ''}" data-f="${f}" value="${esc(v ?? '')}" placeholder="${esc(ph)}"></label>`;
+  const chk = (f, n, on, tip) => `<label class="chk" title="${esc(tip)}"><input type="checkbox" data-c="${f}" ${on ? 'checked' : ''}>${n}</label>`;
+  const err = d.err ? `<div class="err">${esc(d.err)}</div>` : '';
+  if (d.del) return `<h2>Delete ${esc(d.label)}?</h2><p>Takes it out of ${esc(base(d.root))}/.vscode/tasks.json.</p>${err}<div class="acts"><button data-act="tdelno">Keep it</button><button class="pri danger" data-act="tdelok">Delete task</button></div>`;
+  return `<h2>${d.i == null ? `New task in ${esc(base(d.root))}` : `Edit ${esc(d.label)}`}</h2><p>Saved to ${esc(base(d.root))}/.vscode/tasks.json in VS Code's format; settings not shown here are kept.${d.plat ? ' It has settings for this system (osx, linux or windows) that override these.' : ''}</p>
+    ${inp('label', 'Name', t.label, 'For example: Run tests')}
+    <label>Type<select data-f="type">${[['shell', 'Shell: the command runs in your shell'], ['process', 'Process: runs the program directly'], ['npm', 'npm: runs a package.json script']].map(([v, n]) => `<option value="${v}" ${v === type ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    ${inp('cmd', "Command, or for npm the script's name", type === 'npm' ? t.script : t.command, 'For example: npm test', true)}
+    <label>Arguments, one per line<textarea class="mono" rows="2" data-f="args">${esc(argsOf(t))}</textarea></label>
+    ${inp('deps', "Runs first: other tasks' names, comma separated", [].concat(t.dependsOn || []).join(', '))}
+    ${chk('seq', 'Run those one at a time, in order', t.dependsOrder === 'sequence', 'Otherwise they run together')}
+    ${inp('cwd', 'Run in', (t.options || {}).cwd, '${workspaceFolder}', true)}
+    ${inp('detail', 'Description', t.detail)}
+    <div class="row" style="gap:12px;align-items:flex-end"><label>Group<select data-f="group">${TGRP.map(([v, n]) => `<option value="${v}" ${v === grp ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${chk('def', 'Default in its group', !!(t.group && t.group.isDefault), 'VS Code runs it for Run Build Task or Run Test Task')}</div>
+    ${chk('bg', 'Keeps running (a server or watcher)', !!t.isBackground, 'Tasks that depend on it start without waiting for it to end')}
+    ${err}<div class="acts">${d.i == null ? '' : '<button class="danger" data-act="tdel" style="margin-right:auto">Delete task</button>'}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${d.i == null ? 'Add task' : 'Save task'}</button></div>`;
+}
+// The dialog's fields onto the task as it is in the file: what the dialog doesn't show stays; a field left empty is taken out.
+function taskFromDlg(d) {
+  const f = {}, c = {};
+  document.querySelectorAll('#dlg [data-f]').forEach((x) => (f[x.dataset.f] = x.value.trim()));
+  document.querySelectorAll('#dlg [data-c]').forEach((x) => (c[x.dataset.c] = x.checked));
+  const t = JSON.parse(JSON.stringify(d.raw)), set = (k, v) => { if (v === '' || v == null || v === false || (Array.isArray(v) && !v.length)) delete t[k]; else t[k] = v; };
+  set('label', f.label); t.type = f.type;
+  if (f.type === 'npm') { set('script', f.cmd); delete t.command; delete t.args; }
+  else { set('command', f.cmd); delete t.script; if (f.args !== argsOf(d.raw)) set('args', f.args.split('\n').map((a) => a.trim()).filter(Boolean)); }
+  const deps = f.deps.split(',').map((x) => x.trim()).filter(Boolean);
+  set('dependsOn', deps.length === 1 ? deps[0] : deps); set('dependsOrder', deps.length > 1 && c.seq ? 'sequence' : '');
+  t.options = { ...t.options }; if (f.cwd) t.options.cwd = f.cwd; else delete t.options.cwd; if (!Object.keys(t.options).length) delete t.options;
+  set('detail', f.detail);
+  set('group', f.group && (c.def ? { kind: f.group, isDefault: true } : f.group));
+  set('isBackground', c.bg);
+  return t;
+}
 function reposHTML() {
   const rs = repoRows();
   if (!rs.length) return `<div class="empty">The git repositories and worktrees this workflow's agents read, write or run commands in land here, newest first.</div>`;
@@ -1104,7 +1257,7 @@ function fxIcon(name, dir, o) {
 }
 function fxRow(k, name, lv, dir, title) {
   const o = dir && fxOpen(k);
-  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${esc(name)}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(k, lv + 1) : ''}`;
+  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${esc(name)}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(k, lv + 1) : ''}`;
 }
 function fxRows(k, lv) {
   const d = FX.dirs[k];
@@ -1156,7 +1309,7 @@ function favsHTML() {
     const ic = fx ? fxIcon(f.name, f.t === 'dir', false) : `<span class="fxi">${I(f.t === 'doc' ? 'doc' : 'eye')}</span>`;
     const sub = fx ? `${base(root)}/${path}` : gone ? 'No longer there' : v.path;
     const tip = gone ? 'Its file is gone' : f.t === 'dir' ? 'Show it in Files' : 'Open it in the floating panel';
-    return `<div class="favr${gone ? ' gone' : ''}"><button class="favo" data-act="favgo" data-id="${esc(f.id)}" data-t="${f.t}" title="${tip}"${gone ? ' disabled' : ''}>${ic}<span class="ell">${esc(name)}</span></button><span class="fpath mono faint ell" title="${esc(fx ? `${root}/${path}` : sub)}">${esc(sub)}</span>${favBtn(f.id, f.t, f.name)}</div>`;
+    return `<div class="favr${gone ? ' gone' : ''}"${gone ? '' : ` draggable="true" data-ref="${esc(fx ? `${root}/${path}` : v.file)}"`}><button class="favo" data-act="favgo" data-id="${esc(f.id)}" data-t="${f.t}" title="${tip}"${gone ? ' disabled' : ''}>${ic}<span class="ell">${esc(name)}</span></button><span class="fpath mono faint ell" title="${esc(fx ? `${root}/${path}` : sub)}">${esc(sub)}</span>${favBtn(f.id, f.t, f.name)}</div>`;
   };
   return FAV_G.map(([h, ts]) => { const g = l.filter((f) => ts.includes(f.t)); return g.length ? `<div class="sgrp"><div class="lbl">${h}</div>${g.map(row).join('')}</div>` : ''; }).join('');
 }
@@ -1182,6 +1335,7 @@ const SIDE = [
   ['wdirs', 'Repos', 'folder', null],
   ['files', 'Files', 'doc', null],
   ['repos', 'Where agents work', 'branch', null],
+  ['tasks', 'Tasks', 'terminal', null],
   ['dec', 'Decisions', 'diamond', MDEC.length, () => mockNote('Each decision links to the question it answers.') + `<div class="slist">${MDEC.map(([r, t, m]) => `<div class="dcard"><div class="row"><span class="ref">${r}</span><span style="flex:1">${t}</span></div><span class="faint" style="font-size:11px">${m}</span></div>`).join('')}</div>`],
   ['out', 'Outcomes', 'out', MOUT.length, () => mockNote('These become PRD, spec and plan items.') + `<ul class="mlist">${MOUT.map(([r, t, m]) => li(`<span class="ref">${r}</span>`, t, `from ${m}`)).join('')}</ul>`],
 ];
@@ -1287,6 +1441,9 @@ function paint() {
   $('#b-wdirs').innerHTML = wdirsHTML(); $('#sort-wdirs').innerHTML = `<button class="ghost" data-act="wfrename" title="Add or remove this workflow's folders">Edit folders</button>`; $('#cnt-wdirs').textContent = wfDirs().length;
   filesPaint();
   $('#b-favs').innerHTML = favsHTML(); $('#cnt-favs').textContent = favList().length || '';
+  if (live && UI.wf && TK.key !== `${UI.wf}\n${wfDirs().join('\n')}`) tasksLoad();
+  if (!dragTask) $('#b-tasks').innerHTML = tasksHTML(); // not while a task is dragged: re-rendering would drop it
+  $('#sort-tasks').innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="tedmode" aria-pressed="${TK.edit}" title="${TK.edit ? 'Back to running tasks' : 'Add, change, delete and reorder tasks'}">${TK.edit ? 'Done' : 'Edit'}</button><button class="ghost" data-act="treload" title="Read the tasks.json files again" aria-label="Reload the tasks">↻</button></span>`; $('#cnt-tasks').textContent = TK.roots.reduce((t, g) => t + g.tasks.length, 0) || '';
   $('#b-repos').innerHTML = reposHTML(); $('#sort-repos').innerHTML = sortHTML('rSort', 'repos', 'Newest first by when an agent last worked there'); $('#cnt-repos').textContent = new Set(repoRows().map((r) => r.id)).size || '';
   restoreScroll();
   if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
@@ -1374,7 +1531,7 @@ function viewLoad(p) {
   graphSections(); fileSections(); layoutPaint(); collPaint();
 }
 // Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
-const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
+const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'tasks', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
 function setLayout(lay, lr = UI.lr) {
   if (lr !== UI.lr) ccSet(CC0());
   UI.lay = lay; UI.lr = lr; UI.lc = lr.reduce((t, x) => t + x, 0);
@@ -1501,6 +1658,7 @@ function dlgHTML(d) {
   if (d.kind === 'arrange') return arrangeHTML(d.what);
   if (d.kind === 'tpl') return tplDlgHTML(d);
   if (d.kind === 'tpls') return tplsDlgHTML(d);
+  if (d.kind === 'task') return taskDlgHTML(d);
   const models = (sel) => `<label>Model<select data-f="model">${S.models.map((m) => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('')}</select></label>`;
   const err = d.err ? `<div class="err">${esc(d.err)}</div>` : '';
   if (d.kind === 'wfname' && d.confirm) { const w = curWf(), n = Object.values(S.agents).filter((a) => a.wf === UI.wf && a.pid).length;
@@ -1543,13 +1701,14 @@ async function post(url, data, method = 'POST') {
 }
 async function dlgOk() {
   const d = UI.dlg, f = {};
-  if (d.confirm || d.kind === 'arrange' || d.kind === 'tpls') return; // deleting needs the button, not Ctrl+Enter; arranging has nothing to submit
+  if (d.confirm || d.del || d.kind === 'arrange' || d.kind === 'tpls') return; // deleting needs the button, not Ctrl+Enter; arranging has nothing to submit
   document.querySelectorAll('#dlg [data-f]').forEach((x) => (f[x.dataset.f] = x.value.trim()));
   const hue = $('#dlg input[name=wfhue]:checked'); if (hue) f.hue = +hue.value;
   const scope = $('#dlg input[name=tplscope]:checked'); if (scope) f.wf = scope.value || null;
   if (d.dirs) { const typed = $('#dlg [data-dirin]'); if (typed && typed.value.trim()) addDirs([typed.value.trim()]); f.dirs = d.dirs; }
   try {
-    if (d.kind === 'wf') { if (!f.name) throw new Error('Write a name first.'); const w = await post('/api/workflows', f); closeDlg(); UI.wf = w.id; store.set('lookout.wf', w.id); render(true); phasesPaint(); }
+    if (d.kind === 'task') { await taskSave(d.root, { op: 'put', i: d.i, label: d.label, task: taskFromDlg(d) }); closeDlg(); }
+    else if (d.kind === 'wf') { if (!f.name) throw new Error('Write a name first.'); const w = await post('/api/workflows', f); closeDlg(); UI.wf = w.id; store.set('lookout.wf', w.id); render(true); phasesPaint(); }
     else if (d.kind === 'wfname') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/workflows/${UI.wf}`, f); closeDlg(); }
     else if (d.kind === 'tpl') { if (!f.name) throw new Error('Write a name first.'); await post(d.id ? `/api/templates/${d.id}` : '/api/templates', d.id ? f : { ...f, visual: d.src }); tplBack(); }
     else if (d.kind === 'rename') { if (!f.title) throw new Error('Write a name first.'); await post(`/api/agents/${d.id}/rename`, f); closeDlg(); }
@@ -1641,6 +1800,7 @@ document.addEventListener('click', (e) => {
     case 'dlgok': return dlgOk();
     case 'send': return send(id);
     case 'slash': return pickSlash(id, +b.dataset.n);
+    case 'at': return pickAt(id, +b.dataset.n);
     case 'attach': return pickImages(id);
     case 'attx': UI.atts[id].splice(+b.dataset.n, 1); return render(true);
     case 'tplx': UI.tpl[id] = tplsFor(id); UI.tpl[id].splice(+b.dataset.n, 1); return render(true);
@@ -1658,6 +1818,17 @@ document.addEventListener('click', (e) => {
     case 'bcoll': { const k = b.closest('[data-blk]').dataset.blk; if (UI.coll[k]) delete UI.coll[k]; else UI.coll[k] = true; store.set('lookout.coll', UI.coll); saveScroll(); collPaint(); return restoreScroll(); }
     case 'vopen': return openVisual(id);
     case 'graph': return graphOpen(id);
+    case 'trun': { const k = `${b.dataset.root}\n${b.dataset.label}`; TK.open[k] = true; return post('/api/tasks/run', { wf: UI.wf, root: b.dataset.root, label: b.dataset.label }).then((r) => { S.runs[k] = r; convScroll[`task:${k}`] = 'end'; render(); }, (er) => alert(er.message)); }
+    case 'tstop': return post('/api/tasks/stop', { root: b.dataset.root, label: b.dataset.label }).catch((er) => alert(er.message));
+    case 'tout': if (TK.open[id]) delete TK.open[id]; else { TK.open[id] = true; convScroll[`task:${id}`] = 'end'; } return render();
+    case 'treload': return tasksLoad();
+    case 'tedmode': TK.edit = !TK.edit; return render();
+    case 'tadd': return openDlg({ kind: 'task', root: b.dataset.root, i: null, raw: { label: '', type: 'shell', command: '', problemMatcher: [] } });
+    case 'tedit': { const t = taskOf(b.dataset.root, b.dataset.ti); return t && openDlg({ kind: 'task', root: b.dataset.root, i: t.i, label: t.label, raw: t.raw, plat: t.plat }); }
+    case 'tmove': { const t = taskOf(b.dataset.root, b.dataset.ti); return t && taskSave(b.dataset.root, { op: 'move', i: t.i, label: t.label, to: +b.dataset.to }).catch((er) => alert(er.message)); }
+    case 'tdel': UI.dlg.del = true; return openDlg(UI.dlg);
+    case 'tdelno': delete UI.dlg.del; return openDlg(UI.dlg);
+    case 'tdelok': { const d = UI.dlg; return taskSave(d.root, { op: 'del', i: d.i, label: d.label }).then(closeDlg, (er) => { delete d.del; d.err = er.message; openDlg(d); }); }
     case 'gsel': return graphSel(b.closest('[data-blk]').dataset.blk, id);
     case 'gdiff': return graphDiff(b.closest('[data-blk]').dataset.blk, id);
     case 'fx': return fxClick(id, !!b.dataset.dir);
@@ -1698,17 +1869,19 @@ document.addEventListener('click', (e) => {
 document.addEventListener('input', (e) => { if (e.target.id === 'fq') { UI.q = e.target.value; return render(); } const id = e.target.dataset.draft; if (!id) return;
   const was = UI.drafts[id] || ''; UI.drafts[id] = e.target.value;
   if (UI.hist[id]) { delete UI.hist[id]; render(); }
-  if (was.startsWith('/') || e.target.value.startsWith('/')) { UI.slash = { id, sel: 0, off: null }; render(); } });
+  if (was.startsWith('/') || e.target.value.startsWith('/')) { UI.slash = { id, sel: 0, off: null }; render(); }
+  if (atTrack(e.target)) render(); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && UI.dlg) return closeDlg();
   if (e.key === 'Escape' && e.target.id === 'fq') { e.target.value = UI.q = ''; return render(); }
-  // The slash command menu takes the arrows, Tab, Enter and Esc while it is open.
-  const sl = e.target.dataset.draft && !e.isComposing && slashList(e.target.dataset.draft);
-  if (sl && sl.length) {
-    const id = e.target.dataset.draft, cur = UI.slash.id === id ? Math.min(UI.slash.sel, sl.length - 1) : 0;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); UI.slash = { id, sel: (cur + (e.key === 'ArrowDown' ? 1 : sl.length - 1)) % sl.length, off: null }; return render(true); }
-    if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); return pickSlash(id, cur, e.key === 'Enter'); }
-    if (e.key === 'Escape') { UI.slash.off = id; return render(true); }
+  // The "@" and slash command menus take the arrows, Tab, Enter and Esc while one is open.
+  const did = e.target.dataset.draft, at = did && !e.isComposing && atList(did), sl = did && !e.isComposing && !(at && at.length) && slashList(did);
+  const menu = at && at.length ? [at, 'at', pickAt, () => { UI.at = {}; }] : sl && sl.length ? [sl, 'slash', pickSlash, () => { UI.slash.off = did; }] : null;
+  if (menu) {
+    const [l, k, pick, close] = menu, cur = UI[k].id === did ? Math.min(UI[k].sel, l.length - 1) : 0;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); Object.assign(UI[k], { id: did, sel: (cur + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length }); return render(true); }
+    if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); return pick(did, cur, e.key === 'Enter'); }
+    if (e.key === 'Escape') { close(); return render(true); }
   }
   const tx = e.target;
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && tx.dataset.draft && tx.dataset.draft !== 'new' && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey && !e.isComposing && tx.selectionStart === tx.selectionEnd
@@ -1784,6 +1957,25 @@ document.addEventListener('dragover', (e) => {
   e.preventDefault();
   document.querySelectorAll('.lcol.over').forEach((x) => x !== c && x.classList.remove('over')); c.classList.add('over');
 });
+// Tasks in edit mode: drag one by its grip onto another task of the same folder to put it there.
+let dragTask = null;
+document.addEventListener('dragstart', (e) => {
+  const g = e.target.closest && e.target.closest('.tgrip'); if (!g) return;
+  const r = g.closest('.trow'); dragTask = { root: r.dataset.root, i: +r.dataset.ti };
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', taskOf(dragTask.root, dragTask.i).label); e.dataTransfer.setDragImage(r, 20, 20);
+});
+const taskDrop = (e) => { const r = dragTask && e.target.closest && e.target.closest('.trow'); return r && r.dataset.root === dragTask.root && +r.dataset.ti !== dragTask.i ? r : null; };
+document.addEventListener('dragover', (e) => {
+  if (!dragTask) return;
+  const r = taskDrop(e); document.querySelectorAll('.trow.over').forEach((x) => x !== r && x.classList.remove('over'));
+  if (r) { e.preventDefault(); r.classList.add('over'); }
+});
+document.addEventListener('drop', (e) => {
+  const r = taskDrop(e); if (!r) return;
+  e.preventDefault(); const { root, i } = dragTask;
+  taskSave(root, { op: 'move', i, label: taskOf(root, i).label, to: +r.dataset.ti }).catch((er) => alert(er.message));
+});
+document.addEventListener('dragend', () => { if (!dragTask) return; dragTask = null; document.querySelectorAll('.trow.over').forEach((x) => x.classList.remove('over')); render(); });
 // Images pasted into a message box or dropped anywhere on its chat are attached to that message.
 document.addEventListener('paste', (e) => {
   const id = e.target.dataset && e.target.dataset.draft, files = e.clipboardData && e.clipboardData.files;
@@ -1791,9 +1983,18 @@ document.addEventListener('paste', (e) => {
   e.preventDefault(); attach(id, files);
 });
 // An image in a chat can be dragged onto any message box to attach it there too.
-let dragImg = null;
+let dragImg = null, dragRef = null;
+// A row from Files, Docs, Visual or Favourites, or a file link in a chat, dropped on a chat puts its "@" mention at the caret.
+document.addEventListener('dragstart', (e) => { const r = e.target.closest && e.target.closest('[data-ref]'); if (r) { dragRef = r.dataset.ref; e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', mentionOf(dragRef)); } });
+function insertRef(id, file) {
+  const t = document.querySelector(`[data-draft="${CSS.escape(id)}"]`), d = UI.drafts[id] || '', at = t ? t.selectionStart : d.length;
+  const m = (at && !/\s/.test(d[at - 1]) ? ' ' : '') + mentionOf(file) + (/^\s/.test(d.slice(at)) ? '' : ' ');
+  UI.drafts[id] = d.slice(0, at) + m + d.slice(at);
+  render(true);
+  const n = document.querySelector(`[data-draft="${CSS.escape(id)}"]`); if (n) { n.focus({ preventScroll: true }); n.setSelectionRange(at + m.length, at + m.length); }
+}
 document.addEventListener('dragstart', (e) => { const t = e.target.closest && e.target.closest('a.thumb[data-id]'); if (t) { dragImg = t.dataset.id.slice(4); e.dataTransfer.effectAllowed = 'copy'; } });
-document.addEventListener('dragend', () => { dragImg = null; document.querySelectorAll('.fcomp.drop').forEach((x) => x.classList.remove('drop')); });
+document.addEventListener('dragend', () => { dragImg = dragRef = null; document.querySelectorAll('.fcomp.drop').forEach((x) => x.classList.remove('drop')); });
 async function attachSent(id, name) {
   try { const r = await fetch(`/images/${encodeURIComponent(name)}`); if (!r.ok) throw new Error(r.status); attach(id, [await r.blob()]); }
   catch { alert('That image could not be loaded; attach it again from your files.'); }
@@ -1801,7 +2002,7 @@ async function attachSent(id, name) {
 // Anywhere on a chat counts as its message box; the box lights up to show where it lands.
 const dropComp = (t) => t.closest && (t.closest('[data-comp]') || t.closest('.chcol')?.querySelector('[data-comp]'));
 const dropZone = (t) => t.closest && (t.closest('.chcol') || t.closest('[data-comp]'));
-const fileDrag = (e) => !dragBlk && !dragChat && (dragImg || (e.dataTransfer && [...e.dataTransfer.types].includes('Files')));
+const fileDrag = (e) => !dragBlk && !dragChat && (dragImg || dragRef || (e.dataTransfer && [...e.dataTransfer.types].includes('Files')));
 document.addEventListener('dragover', (e) => {
   if (!fileDrag(e)) return;
   e.preventDefault(); // also keeps a file dropped elsewhere from replacing the page
@@ -1815,7 +2016,7 @@ document.addEventListener('drop', (e) => {
   e.preventDefault();
   const c = dropComp(e.target);
   document.querySelectorAll('.fcomp.drop').forEach((x) => x.classList.remove('drop'));
-  if (c) dragImg ? attachSent(c.dataset.comp, dragImg) : attach(c.dataset.comp, e.dataTransfer.files);
+  if (c) dragRef ? insertRef(c.dataset.comp, dragRef) : dragImg ? attachSent(c.dataset.comp, dragImg) : attach(c.dataset.comp, e.dataTransfer.files);
 });
 document.addEventListener('drop', (e) => {
   const c = dragBlk && e.target.closest && e.target.closest('.lcol'); if (!c) return;
@@ -1945,7 +2146,7 @@ graphSections(); layoutPaint(); collPaint();
 
 /* ---------- server state over SSE ---------- */
 function apply(p) {
-  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], repos: p.repos || [], repo: p.repo || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
+  if (p.t === 'snapshot') { S = { agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], repos: p.repos || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }; for (const a of p.agents) S.agents[a.id] = a; }
   else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
   else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
   else if (p.t === 'items') { const a = S.agents[p.id]; if (a) a.items = p.items; }
@@ -1956,6 +2157,8 @@ function apply(p) {
   else if (p.t === 'docs') S.docs = p.docs;
   else if (p.t === 'templates') S.templates = p.templates;
   else if (p.t === 'repos') S.repos = p.repos;
+  else if (p.t === 'run') S.runs[p.run.id] = p.run;
+  else if (p.t === 'runout') { const r = S.runs[p.id]; if (r) r.out = (r.out + p.s).slice(-200000); }
   // Fall back to the first workflow when the remembered one is gone (deleted, or another store).
   if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('lookout.wf', UI.wf); }
   if (p.t === 'snapshot' || p.t === 'repos') graphLoad(); // an agent worked in a repo: it may have committed; after the workflow is known, its repos are
