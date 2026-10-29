@@ -224,6 +224,7 @@ body.dragging iframe{pointer-events:none}
 .fcomp{margin:calc(var(--tlh) / 2) 0;display:flex;flex-direction:column;font-family:var(--term);font-size:13px;line-height:var(--tlh);flex:none}
 .fpr{display:grid;grid-template-columns:2ch minmax(0,1fr);border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);padding:calc(var(--tlh) / 2) 8px}
 .fpr .pr{color:var(--muted)}
+.fcomp .hist{font-size:11px;padding:2px 8px}
 .fcomp:focus-within .fpr{border-color:var(--muted)} .fcomp:focus-within .pr{color:var(--fg)}
 .fcomp textarea{border:0;border-radius:0;padding:0;resize:none;background:transparent;font:inherit;line-height:inherit;outline:none;field-sizing:content;min-height:var(--tlh);max-height:calc(var(--tlh) * 8)}
 /* as in Claude Code: rows start under the typed text, the selected one marked with ❯ in a 2ch gutter */
@@ -462,7 +463,7 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], repos: [], repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
-const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'favs', col: 5 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), favs: store.get('lookout.favs', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'favs', col: 5 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, hist: {}, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), favs: store.get('lookout.favs', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
 // Layouts saved before these blocks existed: the old combined block splits into the four, missing ones go to the last column (5 is clamped).
 UI.lay = UI.lay.flatMap((p) => p.id === 'side' ? ['docs', 'vis', 'dec', 'out'].map((id) => ({ id, col: p.col })) : [p]);
 for (const id of ['favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
@@ -734,10 +735,25 @@ function pickSlash(id, n, run) {
   UI.drafts[id] = `/${c.name} `;
   render(true);
 }
+// Message history, as in the terminal: Up on the first line of the message box brings back your earlier messages to this
+// agent, newest first; Down goes back toward the newest and then to what you were typing. UI.hist: id -> { i, saved }.
+const histOf = (id) => { const a = A(id), l = [];
+  for (const it of (a && a.items) || []) { const t = it.k === 'user' && it.from === 'you' && (it.shown || it.text || '').trim(); if (t && t !== l[l.length - 1]) l.push(t); }
+  return l; };
+function histStep(t, up) {
+  const id = t.dataset.draft, l = histOf(id), h = UI.hist[id] || { i: 0, saved: UI.drafts[id] || '' }, i = h.i + (up ? 1 : -1);
+  if (i > l.length || i < 0 || (!up && !h.i)) return false;
+  if (i) { UI.hist[id] = { i, saved: h.saved }; UI.drafts[id] = l[l.length - i]; } else { delete UI.hist[id]; UI.drafts[id] = h.saved; }
+  render(true);
+  const n = document.querySelector(`[data-draft="${CSS.escape(id)}"]`), at = up ? 0 : n.value.length; n.setSelectionRange(at, at);
+  return true;
+}
+const histHTML = (id) => { const h = UI.hist[id]; if (!h) return ''; const n = histOf(id).length;
+  return `<div class="hist faint">History ${n - h.i + 1}/${n} · ↑ older · ↓ newer</div>`; };
 function colHTML(id) {
   const a = A(id), b = a.kind === 'builtin', f = famOf(a), kids = kidsOf(a.id).map((k) => nb(k.id, 'c')).join('');
   const hint = !running(a) ? 'Not running: Enter resumes its saved session' : a.status === 'working' ? 'Busy: your message waits for the end of its turn · Esc stops the turn' : 'Enter to send · Shift+Enter for a new line';
-  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${tplComposerHTML(a.id)}${thumbsHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}<div class="row">${attachBtn(a.id)}${tplBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
+  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${tplComposerHTML(a.id)}${thumbsHTML(a.id)}${histHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}<div class="row">${attachBtn(a.id)}${tplBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
   const label = `${esc(b ? nameOf(a) + ' · read-only' : a.id + ' · ' + a.model)}${a.status === 'stopped' ? ' · Stopped' : ''}`, open = !!UI.use[a.id];
   const name = a.usage ? `<button class="ghost cname ell" data-act="use" data-id="${a.id}" aria-expanded="${open}" title="${open ? 'Hide' : 'Show'} usage">${label}</button>` : `<span class="muted ell cname">${label}</span>`;
   return `<section class="panel chcol${f ? ` fam fam${f}` : ''}" data-col="${a.id}" aria-label="Chat: ${esc(a.title)}"><header><span class="bgrip" draggable="true" data-cgrip="${a.id}" title="Drag to move this chat" aria-hidden="true">⠿</span>${nb(a.id)}${f ? '<span class="fdot" aria-hidden="true"></span>' : ''}${I(b ? 'bot' : a.kind === 'fork' ? 'branch' : 'terminal')}<h2 class="ell" style="min-width:0"><button class="ctitle" data-act="rename" data-id="${a.id}" title="${esc(a.title)}
@@ -1559,7 +1575,7 @@ async function send(id) {
   const text = (UI.drafts[id] || '').trim(), atts = UI.atts[id] || [];
   if (!text && !atts.length) return;
   toEnd(id); // what you send, and the reply, show at the bottom even if you had scrolled up
-  try { await post(`/api/agents/${id}/send`, { text, images: atts.map(({ type, data }) => ({ type, data })), templates: tplsFor(id) }); delete UI.drafts[id]; delete UI.atts[id]; delete UI.tpl[id]; render(true); toEnd(id); }
+  try { await post(`/api/agents/${id}/send`, { text, images: atts.map(({ type, data }) => ({ type, data })), templates: tplsFor(id) }); delete UI.drafts[id]; delete UI.atts[id]; delete UI.tpl[id]; delete UI.hist[id]; render(true); toEnd(id); }
   catch (e) { alert(e.message); }
 }
 // Images to send with the next message: pasted, dropped on the composer or picked with "Attach image". Same types and size the API takes.
@@ -1681,6 +1697,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('input', (e) => { if (e.target.id === 'fq') { UI.q = e.target.value; return render(); } const id = e.target.dataset.draft; if (!id) return;
   const was = UI.drafts[id] || ''; UI.drafts[id] = e.target.value;
+  if (UI.hist[id]) { delete UI.hist[id]; render(); }
   if (was.startsWith('/') || e.target.value.startsWith('/')) { UI.slash = { id, sel: 0, off: null }; render(); } });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && UI.dlg) return closeDlg();
@@ -1693,6 +1710,9 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'Tab' || (e.key === 'Enter' && !e.shiftKey)) { e.preventDefault(); return pickSlash(id, cur, e.key === 'Enter'); }
     if (e.key === 'Escape') { UI.slash.off = id; return render(true); }
   }
+  const tx = e.target;
+  if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && tx.dataset.draft && tx.dataset.draft !== 'new' && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey && !e.isComposing && tx.selectionStart === tx.selectionEnd
+    && (e.key === 'ArrowUp' ? !tx.value.slice(0, tx.selectionStart).includes('\n') : !tx.value.slice(tx.selectionEnd).includes('\n')) && histStep(tx, e.key === 'ArrowUp')) return e.preventDefault();
   // As in the terminal: Enter sends a chat message, Shift+Enter starts a new line.
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.dataset.draft) { e.preventDefault(); return send(e.target.dataset.draft); }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && UI.dlg) return dlgOk();
