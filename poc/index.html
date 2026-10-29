@@ -357,6 +357,15 @@ body.dragging iframe{pointer-events:none}
 .fxr[aria-expanded="true"] .fxc .lu{transform:rotate(90deg)}
 .fxn{height:26px;display:flex;align-items:center;font-size:13px;color:var(--faint);font-style:italic;padding-right:8px} .fxn.bad{color:var(--bad);font-style:normal}
 
+/* Favourites: a star on Files rows (shown on hover, on the selected row, or when starred), on Docs and Visual rows, and the block listing them */
+.fxfav{margin-left:auto;flex:none;display:none;width:22px;height:22px;align-items:center;justify-content:center;color:var(--faint);border-radius:4px}
+.fxr:hover .fxfav,.fxr.on .fxfav,.fxfav.on{display:inline-flex} .fxfav:hover{color:var(--fam4);background:var(--surface)} .fxfav .lu{width:15px;height:15px}
+.fxfav.on,.favb[aria-pressed="true"]{color:var(--fam4)} .fxfav.on .lu,.favb[aria-pressed="true"] .lu{fill:currentColor}
+.favr{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 2px 0 4px;border-radius:6px;min-width:0} .favr:hover{background:var(--surface-2)}
+.favo{display:flex;align-items:center;min-width:0;max-width:65%;flex:none;border:0;background:transparent;padding:0;font-size:14px;text-align:left}
+.favo:hover .ell{text-decoration:underline} .favr .fpath{flex:1;min-width:0;font-size:11px}
+.favr.gone .favo{color:var(--faint);text-decoration:line-through}
+
 /* arrange: the layout zoomed out, one placeholder card per block, dragged into place */
 .arrs{display:flex;flex-direction:column;gap:12px;max-height:65vh;overflow:auto}
 .arr{display:grid;grid-template-columns:repeat(var(--lc),minmax(150px,1fr));gap:10px}
@@ -429,6 +438,7 @@ const ICON = {
   out: '<polyline points="20 6 9 17 4 12"/>',
   copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2"/>',
   tpl: '<rect x="3" y="3" width="18" height="7" rx="1"/><rect x="3" y="14" width="9" height="7" rx="1"/><rect x="16" y="14" width="5" height="7" rx="1"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
   tri: '<path d="M8 4l10 8-10 8z"/>',
   fopen: '<path d="M4 19V6a1 1 0 0 1 1-1h4l2 2h7a1 1 0 0 1 1 1v2"/><path d="M4 19l2.6-7.3A1 1 0 0 1 7.5 11H21l-2.8 7.3a1 1 0 0 1-.9.7z"/>',
   ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
@@ -440,10 +450,10 @@ const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? 
 let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], repos: [], repo: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
-const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
+const UI = { wf: store.get('lookout.wf', null), cols: store.get('lookout.cols', 0), chatH: store.get('lookout.chatH', 480), lc: store.get('lookout.lc', 1), lw: store.get('lookout.lw', {}), lay: store.get('lookout.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'favs', col: 5 }, { id: 'docs', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('lookout.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, dlg: null, newChat: null, q: '', arch: store.get('lookout.arch', {}), showArch: store.get('lookout.showArch', false), varch: store.get('lookout.varch', {}), showVArch: store.get('lookout.showVArch', false), showDArch: store.get('lookout.showDArch', false), fbh: store.get('lookout.fbh', {}), pins: store.get('lookout.pins', {}), favs: store.get('lookout.favs', {}), view: 0, dSort: store.get('lookout.dSort', 0), vSort: store.get('lookout.vSort', 0), rSort: store.get('lookout.rSort', 0) };
 // Layouts saved before these blocks existed: the old combined block splits into the four, missing ones go to the last column (5 is clamped).
 UI.lay = UI.lay.flatMap((p) => p.id === 'side' ? ['docs', 'vis', 'dec', 'out'].map((id) => ({ id, col: p.col })) : [p]);
-for (const id of ['docs', 'vis', 'wdirs', 'files', 'repos', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
+for (const id of ['favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'graph', 'dec', 'out']) if (!UI.lay.some((p) => p.id === id)) UI.lay.push({ id, col: 5 });
 UI.lay0 = UI.lay;
 // lr: each layout row's column count, top to bottom; a block's col counts across rows (row 1's columns first), so lc is their sum.
 const rowsOf = (lr, n) => Array.isArray(lr) && lr.reduce((t, x) => t + x, 0) === n ? lr : [n];
@@ -545,10 +555,10 @@ function topBox(a) {
   return `<article class="fbox${archCls(a)}${curChats().includes(a.id) ? ' sel' : ''}" data-box="${a.id}" data-act="open" data-id="${a.id}" tabindex="0" aria-label="${esc(a.id)}: ${esc(a.title)}. Open in chat">
     <div class="fhead"><span class="fav">${I('terminal')}</span><span style="flex:1;min-width:0"><b class="ell" title="${esc(a.title)}">${esc(a.title)}</b><small class="ell">${esc(a.id)} · ${esc(a.model)} · ${kindLabel(a)}</small></span>${fst(a)}</div>
     <div class="fsum">${esc(a.activity)}</div>${hitHTML(a)}${chips(a)}
-    <div class="ffoot">${I('branch')}${n} sub-agent${n === 1 ? '' : 's'}<span class="sp"></span>${boxActs(a)}${archBtn(a)}</div></article>`;
+    <div class="ffoot">${I('branch')}${n} sub-agent${n === 1 ? '' : 's'}<span class="sp"></span>${boxActs(a)}${favBtn(a.id, 'chat', a.title, 1)}${archBtn(a)}</div></article>`;
 }
 function miniBox(a) {
-  const b = a.kind === 'builtin', acts = boxActs(a) + archBtn(a);
+  const b = a.kind === 'builtin', acts = boxActs(a) + favBtn(a.id, 'chat', a.title, 1) + archBtn(a);
   return `<article class="fbox fmini${b ? ' builtin' : ''}${archCls(a)}${curChats().includes(a.id) ? ' sel' : ''}" data-box="${a.id}" data-act="open" data-id="${a.id}" tabindex="0" aria-label="${esc(nameOf(a))}: ${esc(a.title)}. Open in chat">
     <div class="fhead"><span class="fav">${I(b ? 'bot' : 'branch')}</span><span style="flex:1;min-width:0"><b class="ell" title="${esc(a.title)}">${esc(a.title)}</b><small class="ell">${b ? esc(a.subtype || 'Sub-agent') + ' · started by ' + esc(a.parent) : esc(a.id) + ' · forked from ' + esc(a.parent) + ' · ' + esc(a.model)} · ${esc(a.activity)}</small></span>${fst(a)}</div>
     ${hitHTML(a)}${chips(a)}${acts ? `<div class="ffoot"><span class="sp"></span>${acts}</div>` : ''}</article>`;
@@ -784,7 +794,7 @@ function filesHTML(blk) {
   const [, show, act, noun, empty, sort] = FILES[blk], all = wfFiles(blk), vs = all.filter((v) => UI[show] || !UI.varch[v.id]);
   if (!all.length) return `<div class="empty">${empty}</div>`;
   if (!vs.length) return `<div class="empty">Every ${noun} here is archived. <button data-act="${act}">Show archived</button></div>`;
-  const row = (v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button><button data-act="vblock" data-id="${v.id}" title="Show it in the layout as a block of its own, until you close it">Add as block</button><button class="pin" data-act="pin" data-id="${v.id}" aria-pressed="${!!UI.pins[v.id]}" aria-label="${UI.pins[v.id] ? 'Unpin' : 'Pin'}" title="${UI.pins[v.id] ? 'Unpin: show it only on the view it was made on' : 'Pin: also show it on the other views'}">${I('pin')}<span class="bl">${UI.pins[v.id] ? 'Pinned' : 'Pin'}</span></button>${blk === 'vis' ? `<button class="ghost" data-act="tplsave" data-id="${v.id}" title="Save as a visual template, to build later visuals from" aria-label="Save as template">${I('tpl')}</button>` : ''}${archBtnHTML('varch', v.id, !!UI.varch[v.id], `Archive: hide this ${noun}`)}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
+  const row = (v) => `<div class="vrow${UI.varch[v.id] ? ' arch' : ''}"><div class="row"><b class="ell" style="flex:1">${esc(v.title)}</b><button data-act="vopen" data-id="${v.id}">Open</button><button data-act="vblock" data-id="${v.id}" title="Show it in the layout as a block of its own, until you close it">Add as block</button>${favBtn(v.id, blk === 'docs' ? 'doc' : 'vis', v.title)}<button class="pin" data-act="pin" data-id="${v.id}" aria-pressed="${!!UI.pins[v.id]}" aria-label="${UI.pins[v.id] ? 'Unpin' : 'Pin'}" title="${UI.pins[v.id] ? 'Unpin: show it only on the view it was made on' : 'Pin: also show it on the other views'}">${I('pin')}<span class="bl">${UI.pins[v.id] ? 'Pinned' : 'Pin'}</span></button>${blk === 'vis' ? `<button class="ghost" data-act="tplsave" data-id="${v.id}" title="Save as a visual template, to build later visuals from" aria-label="Save as template">${I('tpl')}</button>` : ''}${archBtnHTML('varch', v.id, !!UI.varch[v.id], `Archive: hide this ${noun}`)}<button class="ghost" data-act="vwin" data-id="${v.id}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button></div>
     <div class="row faint" style="font-size:11px"><span class="mono ell" style="flex:1" title="${esc(v.root + '/' + v.path)}">${esc(v.path.split('/').pop())}</span>${viewOf(v) !== curPhase() ? `<span>Pinned from ${PH[viewOf(v)].n}</span>` : ''}<span title="${esc(new Date(v.t).toLocaleString())}">${ago(v.t)}</span></div>${visBy(v)}</div>`;
   if (!UI[sort]) return `<div class="slist">${vs.map(row).join('')}</div>`;
   return `<div class="slist">${fileGroups(vs).map(({ r, vs }) => `${grpHTML(r)}${vs.map(row).join('')}`).join('')}</div>`;
@@ -962,9 +972,13 @@ async function graphDiff(k, path) {
 // From a Repos row: show that repo's graph in a graph block of this view (one already showing it, else the first), adding the block if there is none.
 function graphOpen(id) {
   const gs = UI.lay.filter((p) => isGraph(p.id)).map((p) => p.id);
-  let k = gs.find((x) => gst(x).repo === id) || gs[0];
-  if (!k) { k = 'graph'; const at = UI.lay.findIndex((p) => p.id === 'repos'), lay = UI.lay.slice(); lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col }); setLayout(lay); }
+  const k = gs.find((x) => gst(x).repo === id) || gs[0] || 'graph';
   if (id !== gst(k).repo || !gst(k).data) graphRepo(k, id);
+  blkShow(k, 'repos');
+}
+// Brings block k into this view (after block `after` when it isn't there), opens it if collapsed, scrolls to it and flashes it.
+function blkShow(k, after) {
+  if (!UI.lay.some((p) => p.id === k)) { const at = UI.lay.findIndex((p) => p.id === after), lay = UI.lay.slice(); lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col }); setLayout(lay); }
   if (UI.coll[k]) { delete UI.coll[k]; store.set('lookout.coll', UI.coll); collPaint(); }
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
@@ -1035,7 +1049,7 @@ function fxIcon(name, dir, o) {
 }
 function fxRow(k, name, lv, dir, title) {
   const o = dir && fxOpen(k);
-  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${esc(name)}</span></button>${o ? fxRows(k, lv + 1) : ''}`;
+  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${esc(name)}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(k, lv + 1) : ''}`;
 }
 function fxRows(k, lv) {
   const d = FX.dirs[k];
@@ -1055,6 +1069,48 @@ function filesPaint(force) {
   el.innerHTML = !w ? `<div class="empty">The workflow's folders show here as a file tree.</div>`
     : `<div class="fxt" role="tree" aria-label="Files">${ds.map((d) => fxRow(`${d}\n`, base(d), 0, true, d)).join('')}</div>`;
   el.scrollTop = top;
+  const r = FX.reveal && el.querySelector(`[data-id="${CSS.escape(FX.reveal)}"]`); // a folder opened from Favourites, once its row is loaded
+  if (r) { FX.reveal = ''; r.scrollIntoView({ block: 'nearest' }); }
+}
+// Favourites: chats from Discussion flow, files and folders from Files, docs and visuals, starred per workflow, newest first (page-only, like pins:
+// lookout.favs: workflow id -> [{ id, t, name }]). Files and folders are "fx:" + their Files key, chats their agent id; t is chat, file, dir, doc or vis.
+const favList = () => UI.favs[UI.wf] || [];
+const isFav = (id) => favList().some((f) => f.id === id);
+function favToggle(id, t, name) {
+  const l = favList().filter((f) => f.id !== id);
+  if (l.length === favList().length) l.unshift({ id, t, name });
+  UI.favs[UI.wf] = l; store.set('lookout.favs', UI.favs);
+  filesPaint(true); render(true);
+}
+const favTip = (on) => on ? 'Remove from Favourites' : 'Add to Favourites';
+// lbl: with a label (hidden when narrow), as in a flow box's footer.
+const favBtn = (id, t, name, lbl) => `<button class="${lbl ? '' : 'ghost '}favb" data-act="fav" data-id="${esc(id)}" data-t="${t}" data-name="${esc(name)}" aria-pressed="${isFav(id)}" aria-label="${favTip(isFav(id))}" title="${favTip(isFav(id))}">${I('star')}${lbl ? `<span class="bl">${isFav(id) ? 'In favourites' : 'Add to favourites'}</span>` : ''}</button>`;
+// On a Files row (itself a button, so a span); roots aren't starred.
+const fxStar = (k, name, dir) => k.endsWith('\n') ? '' : `<span class="fxfav${isFav(`fx:${k}`) ? ' on' : ''}" data-act="fav" data-id="${esc(`fx:${k}`)}" data-t="${dir ? 'dir' : 'file'}" data-name="${esc(name)}" title="${favTip(isFav(`fx:${k}`))}">${I('star')}</span>`;
+const FAV_G = [['Chats', ['chat']], ['Files and folders', ['file', 'dir']], ['Docs', ['doc']], ['Visuals', ['vis']]];
+function favsHTML() {
+  const l = favList();
+  if (!l.length) return `<div class="empty">Star a chat in Discussion flow, a file or folder in Files, or a doc or visual, to keep it here.</div>`;
+  const row = (f) => {
+    if (f.t === 'chat') {
+      const a = A(f.id), b = a && a.kind === 'builtin';
+      return `<div class="favr${a ? '' : ' gone'}"><button class="favo" data-act="favgo" data-id="${esc(f.id)}" data-t="chat" title="${a ? 'Open its chat' : 'This agent is gone'}"${a ? '' : ' disabled'}><span class="fxi">${I(!a || !a.parent ? 'terminal' : b ? 'bot' : 'branch')}</span><span class="ell">${esc(a ? a.title : f.name)}</span></button><span class="fpath faint ell">${a ? esc(nameOf(a)) : 'No longer there'}</span>${favBtn(f.id, f.t, f.name)}</div>`;
+    }
+    const fx = f.t === 'file' || f.t === 'dir', [root, path] = fx ? f.id.slice(3).split('\n') : [], v = !fx && (f.t === 'doc' ? S.docs : S.visuals).find((x) => x.id === f.id);
+    const name = v ? v.title : f.name, gone = !fx && !v;
+    const ic = fx ? fxIcon(f.name, f.t === 'dir', false) : `<span class="fxi">${I(f.t === 'doc' ? 'doc' : 'eye')}</span>`;
+    const sub = fx ? `${base(root)}/${path}` : gone ? 'No longer there' : v.path;
+    const tip = gone ? 'Its file is gone' : f.t === 'dir' ? 'Show it in Files' : 'Open it in the floating panel';
+    return `<div class="favr${gone ? ' gone' : ''}"><button class="favo" data-act="favgo" data-id="${esc(f.id)}" data-t="${f.t}" title="${tip}"${gone ? ' disabled' : ''}>${ic}<span class="ell">${esc(name)}</span></button><span class="fpath mono faint ell" title="${esc(fx ? `${root}/${path}` : sub)}">${esc(sub)}</span>${favBtn(f.id, f.t, f.name)}</div>`;
+  };
+  return FAV_G.map(([h, ts]) => { const g = l.filter((f) => ts.includes(f.t)); return g.length ? `<div class="sgrp"><div class="lbl">${h}</div>${g.map(row).join('')}</div>` : ''; }).join('');
+}
+// A starred folder: open it and the folders above it in Files, select it and scroll to it.
+function fxReveal(k) {
+  const [root, path] = k.split('\n'), ps = path.split('/');
+  for (let i = 1; i <= ps.length; i++) FX.open[`${root}\n${ps.slice(0, i).join('/')}`] = true;
+  delete FX.open[`${root}\n`]; store.set('lookout.fx', FX.open);
+  FX.sel = k; FX.reveal = k; blkShow('files', 'wdirs'); filesPaint(true);
 }
 // A click selects; a click on the selected file opens it in the floating panel, as visuals and docs open.
 function fxClick(k, dir) {
@@ -1065,6 +1121,7 @@ function fxClick(k, dir) {
 }
 // [id, title, icon, count, body]; the mocks' bodies never change, Docs' and Visual's (count null) are painted with the rest
 const SIDE = [
+  ['favs', 'Favourites', 'star', null],
   ['docs', 'Docs', 'doc', null],
   ['vis', 'Visual', 'eye', null],
   ['wdirs', 'Repos', 'folder', null],
@@ -1174,6 +1231,7 @@ function paint() {
   for (const [k, [, show, act, , , sort]] of Object.entries(FILES)) { $(`#b-${k}`).innerHTML = filesHTML(k); $(`#sort-${k}`).innerHTML = (k === 'vis' ? `<button class="ghost tplb" data-act="tpls" aria-label="Templates" title="Rename, move or delete visual templates">${I('tpl')}<span class="bl">Templates</span></button>` : '') + sortHTML(sort); $(`#cnt-${k}`).textContent = wfFiles(k).length || ''; $(`#arch-${k}`).innerHTML = archToggleHTML(filesArchN(k), UI[show], act); }
   $('#b-wdirs').innerHTML = wdirsHTML(); $('#sort-wdirs').innerHTML = `<button class="ghost" data-act="wfrename" title="Add or remove this workflow's folders">Edit folders</button>`; $('#cnt-wdirs').textContent = wfDirs().length;
   filesPaint();
+  $('#b-favs').innerHTML = favsHTML(); $('#cnt-favs').textContent = favList().length || '';
   $('#b-repos').innerHTML = reposHTML(); $('#sort-repos').innerHTML = sortHTML('rSort', 'repos', 'Newest first by when an agent last worked there'); $('#cnt-repos').textContent = new Set(repoRows().map((r) => r.id)).size || '';
   restoreScroll();
   if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
@@ -1250,7 +1308,7 @@ function viewLoad(p) {
   graphSections(); fileSections(); layoutPaint(); collPaint();
 }
 // Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
-const BLKS = () => ['chats', 'flow', 'docs', 'vis', 'wdirs', 'files', 'repos', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
+const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
 function setLayout(lay, lr = UI.lr) {
   UI.lay = lay; UI.lr = lr; UI.lc = lr.reduce((t, x) => t + x, 0);
   store.set(viewKey('lay', UI.view), lay); store.set(viewKey('lc', UI.view), UI.lc); store.set(viewKey('lr', UI.view), lr);
@@ -1528,6 +1586,8 @@ document.addEventListener('click', (e) => {
     case 'gsel': return graphSel(b.closest('[data-blk]').dataset.blk, id);
     case 'gdiff': return graphDiff(b.closest('[data-blk]').dataset.blk, id);
     case 'fx': return fxClick(id, !!b.dataset.dir);
+    case 'fav': return favToggle(id, b.dataset.t, b.dataset.name);
+    case 'favgo': return b.dataset.t === 'chat' ? openChat(id) : b.dataset.t === 'dir' ? fxReveal(id.slice(3)) : openVisual(id);
     case 'fxrefresh': return Object.keys(FX.dirs).forEach(fxLoad);
     case 'fxcollapse': FX.open = {}; store.set('lookout.fx', FX.open); return filesPaint(true);
     case 'grefresh': return graphLoad(b.closest('[data-blk]').dataset.blk);
