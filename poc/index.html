@@ -212,7 +212,7 @@ body.dragging iframe{pointer-events:none}
 .md pre code{background:none;border:0;padding:0;white-space:pre}
 .md blockquote{border-left:3px solid var(--line-2);padding-left:10px;color:var(--muted)}
 .md table{border-collapse:collapse;display:block;overflow:auto} .md th,.md td{border:1px solid var(--line);padding:3px 8px;text-align:left}
-.md a{color:var(--accent)} .md hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.md a{color:var(--accent)} .plink{white-space:nowrap} .plink a{font-size:12px} .plink button{padding:0 3px;margin-left:2px;vertical-align:-2px;opacity:.55} .plink button:hover,.plink button.done{opacity:1} .plink button.done{color:var(--ok)} .md hr{border:0;border-top:1px solid var(--line);margin:10px 0}
 .qtag{font-size:11px;border-radius:999px;padding:0 7px;background:var(--warn-bg);color:var(--warn);font-weight:500}
 .fctx{display:flex;gap:1ch;align-items:center;flex-wrap:wrap;color:var(--muted);flex:none}
 .fctx b{color:var(--fg);font-weight:500}
@@ -612,8 +612,32 @@ const mdCache = new Map();
 function md(t) {
   t = String(t ?? '');
   if (!window.marked || !window.DOMPurify) return `<p>${esc(t)}</p>`;
-  if (!mdCache.has(t)) { if (mdCache.size > 2000) mdCache.clear(); mdCache.set(t, DOMPurify.sanitize(marked.parse(t, { gfm: true, breaks: true }))); }
-  return `<div class="md">${mdCache.get(t)}</div>`;
+  const k = wfDirs().join('\n') + '\0' + t; // links depend on the workflow's folders
+  if (!mdCache.has(k)) { if (mdCache.size > 2000) mdCache.clear(); mdCache.set(k, pathLinks(DOMPurify.sanitize(marked.parse(t, { gfm: true, breaks: true })))); }
+  return `<div class="md">${mdCache.get(k)}</div>`;
+}
+// A path into one of the workflow's folders, as a link or in inline code, shows from that folder down (full path on hover),
+// opens in the floating panel and has a button that copies the full path. Relative paths are from the repo, where agents run.
+function pathLinks(html) {
+  const tp = document.createElement('template'), home = (S.repo || '').match(/^\/(?:Users|home)\/[^/]+/);
+  tp.innerHTML = html;
+  for (const el of tp.content.querySelectorAll('a[href], :not(pre) > code')) {
+    let raw = el.tagName === 'A' ? el.getAttribute('href') : el.textContent.trim();
+    if (el.tagName === 'A') { if (/^file:\/\//.test(raw)) raw = raw.slice(7); else if (/^[a-z][\w+.-]*:|^#/i.test(raw)) continue; try { raw = decodeURI(raw); } catch {} }
+    else if (!/^(~?\/|\.{1,2}\/|[\w.@-]+\/)\S*$/.test(raw)) continue;
+    const [, p, line = ''] = raw.match(/^(.*?)((?::\d+(?:-\d+)?)?)$/);
+    const abs = p.startsWith('/') ? p : p.startsWith('~/') ? home && home[0] + p.slice(1) : S.repo && `${S.repo}/${p}`;
+    if (!abs) continue;
+    const full = abs.split('/').reduce((a, x) => (x === '..' ? a.pop() : x && x !== '.' && a.push(x), a), []).join('/').replace(/^/, '/');
+    const root = wfDirs().filter((d) => full === d || full.startsWith(d + '/')).sort((a, b) => b.length - a.length)[0];
+    if (!root || full === root) continue;
+    const rel = full.slice(root.length + 1), id = `fx:${root}\n${rel}`;
+    const s = document.createElement('span');
+    s.className = 'plink';
+    s.innerHTML = `<a class="mono" href="/files/view?${esc(new URLSearchParams({ root, path: rel }))}" target="_blank" rel="noopener" data-act="plink" data-id="${esc(id)}" title="${esc(full + line)}">${esc(rel + line)}</a><button class="ghost" data-act="pcopy" data-path="${esc(full + line)}" aria-label="Copy the full path" title="Copy the full path">${I('copy')}</button>`;
+    el.replaceWith(s);
+  }
+  return tp.innerHTML;
 }
 // /context comes back as Markdown ("## Context Usage", then a category table); draw its summary like the CLI does, the rest as Markdown.
 // Deferred tools are not in the context (the total leaves them out), so they get no cells and a faint legend line.
@@ -1629,6 +1653,8 @@ document.addEventListener('click', (e) => {
     case 'gmore': { const k = b.closest('[data-blk]').dataset.blk; gst(k).n += 300; return graphLoad(k); }
     case 'gdup': return graphDup(b.closest('[data-blk]').dataset.blk);
     case 'vimg': if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); return openVisual(id); // modified clicks still open a tab
+    case 'plink': if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); return openVisual(id);
+    case 'pcopy': return navigator.clipboard.writeText(b.dataset.path).then(() => { b.classList.add('done'); b.title = 'Copied'; setTimeout(() => { b.classList.remove('done'); b.title = 'Copy the full path'; }, 1200); });
     case 'vwin': return popVisual(id);
     case 'vclose': return closeVisual();
     case 'vblock': if (b.dataset.move) closeVisual(); return fileBlock(id);
