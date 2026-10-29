@@ -1059,7 +1059,7 @@ function reposHTML() {
 // group first. A click on a group's header folds it (lookout.cColl, per grouping); Collapse all folds every group of the grouping.
 const chgRows = () => {
   const ids = new Set(repoRows().map((r) => r.id)), ok = (id) => id && inWf(A(id)) && !archUp(A(id));
-  return S.changes.filter((c) => ids.has(c.repo.id)).map((c) => ok(c.agent) ? c : { ...c, agent: null, n: 0 });
+  return S.changes.filter((c) => c.repo && ids.has(c.repo.id)).map((c) => ok(c.agent) ? c : { ...c, agent: null, n: 0 });
 };
 const chgDir = (c) => { const i = c.path.lastIndexOf('/'); return i < 0 ? '' : c.path.slice(0, i); };
 const CHG_ST = { M: ['Modified', 'var(--warn)'], U: ['Untracked: new, not in git yet', 'var(--ok)'], A: ['Added', 'var(--ok)'], D: ['Deleted', 'var(--bad)'], R: ['Renamed', 'var(--warn)'], C: ['Copied', 'var(--ok)'], T: ['Type changed', 'var(--warn)'] };
