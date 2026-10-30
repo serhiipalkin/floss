@@ -1,0 +1,30 @@
+// All shared server state. Collections are mutated in place; flags, seqs, scan and prefs hold the values that change.
+import fs from 'node:fs';
+import { REPO, CMD_FILE, SETTINGS } from '../config.js';
+
+// ---------- state ----------
+export const agents = {};   // id -> public agent record (sent to the page)
+export const procs = {};    // id -> private process state for agents we own
+export const links = [];    // { from, to, n } agent-to-agent messages sent with send_to
+// A workflow contains its agents, their chats and the phase views; agents only see and message agents in their own workflow.
+export const workflows = {}; // id -> { id, name, dirs, created, phase, openChats, hue }; hue colors its top bar
+// A workflow's folders: its dirs, else (none given) the lookout repo. Its agents start in the first and get the rest as --add-dir,
+// and its Files, Tasks and @ menu show only these, so one workflow never sees another's (or lookout's) folders.
+export const wfFolders = (w) => (w.dirs && w.dirs.length ? w.dirs : [REPO]);
+export const waiting = {};   // id -> [{ text, item, i }] messages for an agent that is not running, written when it resumes
+export const prefs = { commands: [], editor: 'neovide {file}' };
+export const seqs = { wf: 0, agent: 0 }; // id counters: wf-N, agent-N
+// replaying: rebuilding chats from the logs: no patches, no saves, nothing written to a process.
+// clock: while replaying, the time of the log line being read; live items use the wall clock. closing: shutting down, nothing new is spawned.
+export const flags = { replaying: false, clock: null, closing: false };
+// ---------- visuals and docs ----------
+// A visual is a page an agent wrote for the brainstorming visual companion: <root>/.superpowers/brainstorm/<session>/content/*.html,
+// where root is the repo or one of a workflow's extra folders. The companion's idle screens (waiting, ready) are skipped.
+// Agents write them at any time, so the folders are polled and the page gets the list when it changes.
+export const scan = { visuals: [], docs: [], repos: [], changes: [], templates: [] };
+export const owned = () => Object.values(agents).filter((a) => a.kind !== 'builtin');
+// Read once at start: the editor command and the last slash-command list (see settings.json and commands.json).
+export function loadPrefs() {
+  try { prefs.editor = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')).editor || prefs.editor; } catch {}
+  try { prefs.commands = JSON.parse(fs.readFileSync(CMD_FILE, 'utf8')); } catch {}
+}

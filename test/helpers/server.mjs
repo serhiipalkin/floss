@@ -34,7 +34,8 @@ function gitFixture(work) {
 }
 
 // entry: the server's main file, relative to the checkout. env: extra environment for the child.
-export async function startServer({ entry = 'server/main.js', env = {} } = {}) {
+// TEST_ENTRY runs the tests against another entry (e.g. the pre-refactor server) to re-baseline goldens.
+export async function startServer({ entry = process.env.TEST_ENTRY || 'server/main.js', env = {} } = {}) {
   const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'floss-test-'));
   const home = path.join(tmp, 'home'), work = path.join(tmp, 'work');
   const swap = (s) => s.replaceAll('@REPO@', ROOT).replaceAll('@WORK@', work);

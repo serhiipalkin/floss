@@ -12,70 +12,15 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import readline from 'node:readline';
 import { spawn, execFile, execFileSync } from 'node:child_process';
+import { PORT, CLAUDE, REPO, WEB, HOME, WF_DIR, LOG_DIR, TRASH, IMG_DIR, TPL_GLOBAL, TPL_WF, IMG_TYPES, IMG_MAX, DEFAULT_MODEL, MODELS, RELAY, BASE_ARGS, CMD_FILE, SETTINGS, logPath } from './config.js';
+import { agents, procs, links, workflows, wfFolders, waiting, prefs, seqs, flags, scan, owned, loadPrefs } from './store/state.js';
+import { clients, emit } from './http/sse.js';
+import { save, writeAtomic, flush } from './store/persist.js';
+import { touch, addItem, updItem, newAgent } from './store/items.js';
+import { restore } from './store/restore.js';
 
-const PORT = +process.env.POC_PORT || 3100;
-const CLAUDE = process.env.CLAUDE_BIN || 'claude';
-const REPO = path.resolve(import.meta.dirname, '..');
-const WEB = path.join(REPO, 'web');
-// One folder per repo: index.json (id counters), workflows/<wf>.json (metadata, no chat text), logs/<agent>.jsonl,
-// images/<sha256>.<ext> (images you attached; chat items refer to them by file name), trash/.
-const HOME = path.join(process.env.POC_HOME || path.join(os.homedir(), '.lookout'), REPO.replace(/[^a-zA-Z0-9]/g, '-'));
-const WF_DIR = path.join(HOME, 'workflows');
-const LOG_DIR = path.join(HOME, 'logs');
-const TRASH = path.join(HOME, 'trash');
-const IMG_DIR = path.join(HOME, 'images');
-// Visual templates: a visual you liked, saved to build later pages from. Global ones are shared by every repo's workflows
-// (~/.lookout/templates/), a workflow's own sit under its repo folder (templates/<wf-id>/). Each is <slug>.html plus <slug>.json { name, desc, from, created }; desc says what it is for.
-const TPL_GLOBAL = path.join(process.env.POC_HOME || path.join(os.homedir(), '.lookout'), 'templates');
-const TPL_WF = path.join(HOME, 'templates');
-// The image types and per-image size the Anthropic API accepts.
-const IMG_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
-const IMG_MAX = 5 * 1024 * 1024;
-const DEFAULT_MODEL = process.env.POC_MODEL || 'haiku';
-const MODELS = ['haiku', 'sonnet', 'opus'];
-const RELAY = path.join(REPO, 'mcp', 'relay.js');
 
-// Permissions come from the user's own Claude Code settings (~/.claude/settings.json and the repo's), so agents edit
-// and run commands the way a terminal session does: its defaultMode, allow/deny rules, hooks and plugins apply. What
-// would prompt in a terminal comes to Lookout instead (--permission-prompt-tool stdio, a can_use_tool control_request)
-// and waits in the chat for Allow or Deny. "Agent" is the sub-agent tool (init calls it "Task");
-// the two lookout tools come from mcp-relay.js, passed to each process with --mcp-config.
-const ALLOWED = 'Agent,mcp__lookout__list_agents,mcp__lookout__send_to';
-const BASE_ARGS = [
-  '-p',
-  '--input-format', 'stream-json',
-  '--output-format', 'stream-json',
-  '--verbose',
-  '--forward-subagent-text',              // built-in sub-agents' text arrives with parent_tool_use_id
-  '--allowedTools', ALLOWED,              // these run without prompting, on top of the user's rules
-  '--permission-prompt-tool', 'stdio',    // permission prompts come to us as control_requests
-  '--setting-sources', 'user,project,local',
-  '--strict-mcp-config',                  // only the lookout relay, no other MCP servers
-  // Sessions are persisted (no --no-session-persistence) so "New sub-agent" can fork them.
-];
 
-// ---------- state ----------
-const agents = {};   // id -> public agent record (sent to the page)
-const procs = {};    // id -> private process state for agents we own
-const links = [];    // { from, to, n } agent-to-agent messages sent with send_to
-// A workflow contains its agents, their chats and the phase views; agents only see and message agents in their own workflow.
-const workflows = {}; // id -> { id, name, dirs, created, phase, openChats, hue }; hue colors its top bar
-// A workflow's folders: its dirs, else (none given) the lookout repo. Its agents start in the first and get the rest as --add-dir,
-// and its Files, Tasks and @ menu show only these, so one workflow never sees another's (or lookout's) folders.
-const wfFolders = (w) => (w.dirs && w.dirs.length ? w.dirs : [REPO]);
-const waiting = {};   // id -> [{ text, item, i }] messages for an agent that is not running, written when it resumes
-// Slash commands the CLI accepts ({ name, description, argumentHint }), for the composer's autocomplete. Every process is
-// asked with an `initialize` control request; the latest answer is kept in commands.json so it is there after a restart.
-const CMD_FILE = path.join(HOME, 'commands.json');
-let commands = [];
-// The editor the floating panel's Edit button opens a file in: a command line where {file} is the file (added at the end when
-// missing). Kept in the store's settings.json, changed from the page.
-const SETTINGS = path.join(HOME, 'settings.json');
-let editor = 'neovide {file}';
-try { editor = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')).editor || editor; } catch {}
-try { commands = JSON.parse(fs.readFileSync(CMD_FILE, 'utf8')); } catch {}
-let wfSeq = 0;
-let closing = false;   // shutting down: nothing new is spawned
 // Folders typed by the user: one per line or as an array; ~ expands; each must be an existing directory.
 function cleanDirs(v) {
   const list = (Array.isArray(v) ? v : String(v || '').split('\n')).map((d) => String(d).trim()).filter(Boolean)
@@ -93,76 +38,19 @@ function pickHue() {
 }
 const okHue = (h) => Number.isInteger(h) && h >= 0 && h < 360;
 function newWorkflow(name, dirs, hue) {
-  const w = { id: `wf-${++wfSeq}`, name: clip(String(name || '').trim() || `Workflow ${wfSeq}`, 60), dirs: cleanDirs(dirs), created: Date.now(), phase: 0, openChats: [], hue: okHue(hue) ? hue : pickHue() };
+  const w = { id: `wf-${++seqs.wf}`, name: clip(String(name || '').trim() || `Workflow ${seqs.wf}`, 60), dirs: cleanDirs(dirs), created: Date.now(), phase: 0, openChats: [], hue: okHue(hue) ? hue : pickHue() };
   workflows[w.id] = w;
   emit({ t: 'workflows', workflows: Object.values(workflows) });
   save(w.id);
   return w;
 }
-const clients = new Set();
-let seq = 0;
 
-let replaying = false; // rebuilding chats from the logs: no patches, no saves, nothing written to a process
-let clock = null;      // while replaying, the time of the log line being read; live items use the wall clock
 
-const pub = (a) => { const { items, ...meta } = a; return meta; };
-function emit(patch) {
-  if (replaying) return;
-  const data = `data: ${JSON.stringify(patch)}\n\n`;
-  for (const res of clients) res.write(data);
-}
-const touch = (a) => emit({ t: 'agent', a: pub(a) });
-function addItem(a, item) {
-  item.at = clock ?? Date.now();
-  a.items.push(item);
-  emit({ t: 'item', id: a.id, i: a.items.length - 1, item });
-  return a.items.length - 1;
-}
-const updItem = (a, i) => emit({ t: 'item', id: a.id, i, item: a.items[i] });
 const clip = (s, n = 400) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n) + '…' : s; };
 const rel = (s) => String(s ?? '').split(REPO + '/').join('');
 
-function newAgent(fields) {
-  const a = { status: 'working', activity: 'Starting', items: [], created: Date.now(), ...fields };
-  agents[a.id] = a;
-  touch(a);
-  save(a.wf);
-  return a;
-}
-const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals, docs, repos, changes, runs: Object.values(runs).map(runPub), templates, repo: REPO, editor, commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
+const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals: scan.visuals, docs: scan.docs, repos: scan.repos, changes: scan.changes, runs: Object.values(runs).map(runPub), templates: scan.templates, repo: REPO, editor: prefs.editor, commands: prefs.commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
 
-// ---------- store ----------
-// Written on every metadata change, debounced, atomically (tmp file + rename). Chats are not stored: they come back from the logs.
-const FIELDS = ['id', 'kind', 'wf', 'parent', 'owner', 'toolUseId', 'subtype', 'prompt', 'sessionId', 'forkedFrom', 'model', 'cwd', 'dirs', 'title', 'task', 'phase', 'created', 'usage'];
-const dirty = new Set();
-let saveTimer = null;
-function save(wf) {
-  if (replaying || !workflows[wf]) return;
-  dirty.add(wf);
-  if (!saveTimer) saveTimer = setTimeout(flush, 200);
-}
-function writeAtomic(file, v) {
-  const tmp = `${file}.${process.pid}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify(v, null, 1));
-  fs.renameSync(tmp, file);
-}
-function wfFile(w) {
-  const mine = Object.values(agents).filter((a) => a.wf === w.id), ids = new Set(mine.map((a) => a.id));
-  return {
-    ...w,
-    agents: mine.map((a) => Object.fromEntries(FIELDS.filter((k) => a[k] !== undefined).map((k) => [k, a[k]]))),
-    links: links.filter((l) => ids.has(l.from) || ids.has(l.to)),
-    // Messages accepted but not yet written to a process: queued behind a busy turn, or waiting for a stopped agent.
-    pending: mine.flatMap((a) => [...(procs[a.id] ? procs[a.id].queue : []), ...(waiting[a.id] || [])].map((q) => ({ agent: a.id, text: q.text, item: q.item }))),
-  };
-}
-function flush() {
-  clearTimeout(saveTimer); saveTimer = null;
-  for (const id of dirty) if (workflows[id]) writeAtomic(path.join(WF_DIR, `${id}.json`), wfFile(workflows[id]));
-  dirty.clear();
-  writeAtomic(path.join(HOME, 'index.json'), { wfSeq, agentSeq: seq });
-}
-const logPath = (id) => path.join(LOG_DIR, `${id}.jsonl`);
 
 // ---------- processes ----------
 function mcpConfig(name) {
@@ -178,7 +66,7 @@ function childEnv() {
 }
 function setCommands(cmds) {
   const next = cmds.filter((c) => !c.name.startsWith('_')).map(({ name, description, argumentHint }) => ({ name, description, argumentHint }));
-  if (JSON.stringify(next) !== JSON.stringify(commands)) { commands = next; writeAtomic(CMD_FILE, commands); emit({ t: 'commands', commands }); }
+  if (JSON.stringify(next) !== JSON.stringify(prefs.commands)) { prefs.commands = next; writeAtomic(CMD_FILE, prefs.commands); emit({ t: 'commands', commands: prefs.commands }); }
 }
 // On start every agent is stopped, so a short-lived process (no message, no model call) answers `initialize` for the list.
 function fetchCommands() {
@@ -252,7 +140,7 @@ function spawnAgent(a, { fork, resume } = {}) {
 function resumeAgent(a) {
   if (a.kind === 'builtin') throw new Error(`Started by ${a.owner}; message it through its parent`);
   if (!a.sessionId) throw new Error(`${a.id} has no saved session to resume`);
-  if (closing) throw new Error('The server is shutting down');
+  if (flags.closing) throw new Error('The server is shutting down');
   spawnAgent(a, { resume: true });
   const p = procs[a.id];
   p.queue = waiting[a.id] || [];
@@ -299,7 +187,7 @@ function onPoc(a, p, ev) {
 function onLine(a, p, line) {
   let ev;
   try { ev = JSON.parse(line); } catch { return addItem(a, { k: 'note', text: 'Unparsed: ' + clip(line, 200) }); }
-  if (p.replay) clock = Date.parse(ev.timestamp) || ev.at || clock; // assistant/user events carry a timestamp, poc lines `at`
+  if (p.replay) flags.clock = Date.parse(ev.timestamp) || ev.at || flags.clock; // assistant/user events carry a timestamp, poc lines `at`
   try { if (ev.type === 'poc') onPoc(a, p, ev); else onEvent(a, p, ev); } catch (e) { console.error(a.id, 'event handler failed:', e); }
 }
 
@@ -387,7 +275,7 @@ function toolLabel(name, input = {}) {
 
 function onEvent(a, p, ev) {
   const cmds = ev.type === 'control_response' && ev.response && ev.response.response && ev.response.response.commands;
-  if (cmds) { if (!replaying) setCommands(cmds); return; }
+  if (cmds) { if (!flags.replaying) setCommands(cmds); return; }
   if (ev.type === 'control_request' && ev.request && ev.request.subtype === 'can_use_tool') return askAdd(a, p, ev.request_id, ev.request);
   if (ev.type === 'control_cancel_request') return askEnd(a, p, ev.request_id, 'withdrawn');
   if (ev.type === 'conversation_reset') {
@@ -403,7 +291,7 @@ function onEvent(a, p, ev) {
       // repo whatever its workflow, so that cwd says nothing about where it works.
       if (a.cwd) place(a, ev.cwd);
       if (a.sessionId !== ev.session_id || !a.cliModel) { a.sessionId = ev.session_id; a.cliModel = ev.model; a.auth = ev.apiKeySource; touch(a); save(a.wf); }
-    } else if (ev.subtype === 'session_title_changed' && ev.title && !replaying) {
+    } else if (ev.subtype === 'session_title_changed' && ev.title && !flags.replaying) {
       // /rename in the chat renames its chat too, as in the VS Code extension. Not on replay: a later rename in Lookout stays.
       a.title = clip(String(ev.title).trim(), 80); touch(a); save(a.wf);
     } else if (ev.subtype === 'background_tasks_changed') {
@@ -486,7 +374,7 @@ function createTop({ task, model, wf, images, tpls: tids }) {
   if (!workflows[wf]) throw new Error('Pick a workflow first');
   const imgs = saveImages(images), t = useTemplates(tids, wf); // before spawning, so a bad image or template leaves no agent behind
   // phase: the view it was started on; the page lists its docs and visuals on that view.
-  const a = newAgent({ id: `agent-${++seq}`, kind: 'top', wf, parent: null, phase: workflows[wf].phase || 0, title: clip(task, 80), task, model: pickModel(model) });
+  const a = newAgent({ id: `agent-${++seqs.agent}`, kind: 'top', wf, parent: null, phase: workflows[wf].phase || 0, title: clip(task, 80), task, model: pickModel(model) });
   spawnAgent(a);
   deliver(a, `[Lookout: you are ${a.id}. Other agents may message you; reach them with the lookout tools list_agents and send_to.]\n\n${t.text}${task}`, { k: 'user', from: 'you', shown: task, ...(imgs.length && { imgs }), ...(t.tpls.length && { tpls: t.tpls }) });
   return a;
@@ -495,7 +383,7 @@ function createTop({ task, model, wf, images, tpls: tids }) {
 function createFork(parent, { task, model }) {
   if (!parent || parent.kind === 'builtin') throw new Error('Only agents started here can have forked sub-agents');
   if (!parent.sessionId) throw new Error(`${parent.id} has no session yet`);
-  const a = newAgent({ id: `agent-${++seq}`, kind: 'fork', wf: parent.wf, parent: parent.id, title: clip(task, 80), task, model: pickModel(model, parent.model), forkedFrom: parent.sessionId });
+  const a = newAgent({ id: `agent-${++seqs.agent}`, kind: 'fork', wf: parent.wf, parent: parent.id, title: clip(task, 80), task, model: pickModel(model, parent.model), forkedFrom: parent.sessionId });
   spawnAgent(a, { fork: parent.sessionId });
   deliver(a, `You are ${a.id}, a sub-agent of ${parent.id}, forked from its conversation so you share its context so far. You are not ${parent.id}. Do this task and reply with a concise result; your final reply is sent to ${parent.id} automatically.\n\nTask: ${task}`, { k: 'user', from: 'you', shown: task });
   return a;
@@ -598,11 +486,6 @@ function pickFolders() {
   });
 }
 
-// ---------- visuals and docs ----------
-// A visual is a page an agent wrote for the brainstorming visual companion: <root>/.superpowers/brainstorm/<session>/content/*.html,
-// where root is the repo or one of a workflow's extra folders. The companion's idle screens (waiting, ready) are skipped.
-// Agents write them at any time, so the folders are polled and the page gets the list when it changes.
-let visuals = [], docs = [], repos = [], changes = [];
 const tcache = {};
 function visualTitle(file, name) {
   const h = (fs.readFileSync(file, 'utf8').match(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/i) || [])[1];
@@ -658,7 +541,7 @@ const places = {}; // agent id -> { folder: time }
 function place(a, p) {
   if (!a || !p || typeof p !== 'string') return;
   const f = path.resolve(a.cwd || REPO, p.replace(/^~(?=$|\/)/, os.homedir()));
-  (places[a.id] ||= {})[f] = clock ?? Date.now();
+  (places[a.id] ||= {})[f] = flags.clock ?? Date.now();
 }
 const unq = (t) => t.replace(/^(["'])(.*)\1$/, '$2');
 function toolPlaces(a, input) {
@@ -761,7 +644,7 @@ function scanChanges() {
     const f = path.resolve(REPO, p), k = path.join(realDir(path.dirname(f)), path.basename(f)), e = ((by[k] ||= {})[a.id] ||= []);
     e.push(it.at || 0);
   }
-  const tops = new Map(repos.map((r) => [r.top, r]));
+  const tops = new Map(scan.repos.map((r) => [r.top, r]));
   for (const [top, r] of tops) for (const x of statusOf(top)) {
     const file = path.join(top, x.path), root = rs.find((d) => file.startsWith(realDir(d) + path.sep)) || null;
     const base = { file, st: x.st, gone: x.st === 'D', path: x.path, root, rpath: root && path.relative(realDir(root), file), repo: { id: r.id, top, branch: r.branch, wt: r.wt } };
@@ -773,7 +656,7 @@ function scanChanges() {
 }
 // ---------- git graph ----------
 // The commit graph of one checkout: a Repos row by its id. Read-only git commands only.
-const gitTop = (id) => { const t = (repos.find((r) => r.id === id) || {}).top; if (!t) throw Object.assign(new Error('Repo not found'), { code: 404 }); return t; };
+const gitTop = (id) => { const t = (scan.repos.find((r) => r.id === id) || {}).top; if (!t) throw Object.assign(new Error('Repo not found'), { code: 404 }); return t; };
 const git = (cwd, args) => new Promise((ok, no) => execFile('git', ['-C', cwd, ...args], { maxBuffer: 64 << 20 }, (e, out, err) => e ? no(new Error(String(err || e.message).trim())) : ok(out)));
 // Newest first across every ref (as VS Code's and JetBrains' graphs do); "dirty" counts uncommitted changes, shown as a row above HEAD.
 async function gitLog(top, n) {
@@ -934,10 +817,10 @@ function fileView(res, root, rel) {
 }
 function pollFiles() {
   const by = writers(), v = scanVisuals(by), d = scanDocs(by), r = scanRepos(), ch = scanChanges();
-  if (JSON.stringify(r) !== JSON.stringify(repos)) emit({ t: 'repos', repos: (repos = r) });
-  if (JSON.stringify(ch) !== JSON.stringify(changes)) emit({ t: 'changes', changes: (changes = ch) });
-  if (JSON.stringify(v) !== JSON.stringify(visuals)) emit({ t: 'visuals', visuals: (visuals = v) });
-  if (JSON.stringify(d) !== JSON.stringify(docs)) emit({ t: 'docs', docs: (docs = d) });
+  if (JSON.stringify(r) !== JSON.stringify(scan.repos)) emit({ t: 'repos', repos: (scan.repos = r) });
+  if (JSON.stringify(ch) !== JSON.stringify(scan.changes)) emit({ t: 'changes', changes: (scan.changes = ch) });
+  if (JSON.stringify(v) !== JSON.stringify(scan.visuals)) emit({ t: 'visuals', visuals: (scan.visuals = v) });
+  if (JSON.stringify(d) !== JSON.stringify(scan.docs)) emit({ t: 'docs', docs: (scan.docs = d) });
   tplRefresh();
 }
 // Content fragments are wrapped in the companion's own frame (its theme and classes), as its server does; full documents are served as they are.
@@ -953,7 +836,6 @@ function visualPage(v) {
 }
 
 // ---------- visual templates ----------
-let templates = [];
 function scanTemplates() {
   const out = [], ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
   const dirs = [[TPL_GLOBAL, null], ...ls(TPL_WF).map((wf) => [path.join(TPL_WF, wf), wf])];
@@ -979,16 +861,16 @@ function tplFile(name, wf, self) {
   return { n, file };
 }
 const tplMeta = (file) => file.replace(/\.html$/, '.json');
-function tplRefresh() { const t = scanTemplates(); if (JSON.stringify(t) !== JSON.stringify(templates)) emit({ t: 'templates', templates: (templates = t) }); }
+function tplRefresh() { const t = scanTemplates(); if (JSON.stringify(t) !== JSON.stringify(scan.templates)) emit({ t: 'templates', templates: (scan.templates = t) }); }
 function saveTemplate({ visual, name, desc, wf }) {
-  const v = visuals.find((x) => x.id === visual);
+  const v = scan.visuals.find((x) => x.id === visual);
   if (!v || !fs.existsSync(v.file)) throw new Error('That visual is gone');
   const { n, file } = tplFile(name, wf || null);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.copyFileSync(v.file, file);
   writeAtomic(tplMeta(file), { name: n, desc: clip(String(desc || '').trim(), 300), from: v.file, created: Date.now() });
   tplRefresh();
-  return templates.find((x) => x.file === file);
+  return scan.templates.find((x) => x.file === file);
 }
 // Rename it or move it to another scope; its id follows its file, so it changes too.
 function editTemplate(t, { name, desc, wf }) {
@@ -999,7 +881,7 @@ function editTemplate(t, { name, desc, wf }) {
   }
   writeAtomic(tplMeta(file), { ...meta, name: n, desc: clip(String(desc || '').trim(), 300) });
   tplRefresh();
-  return templates.find((x) => x.file === file);
+  return scan.templates.find((x) => x.file === file);
 }
 // Deleted templates go to trash/templates/, like deleted workflows.
 function deleteTemplate(t) {
@@ -1013,7 +895,7 @@ function deleteTemplate(t) {
 // The chat shows only what you typed, with the templates' names.
 function useTemplates(ids, wf) {
   const ts = (Array.isArray(ids) ? ids : []).map((id) => {
-    const t = templates.find((x) => x.id === id && (!x.wf || x.wf === wf));
+    const t = scan.templates.find((x) => x.id === id && (!x.wf || x.wf === wf));
     if (!t || !fs.existsSync(t.file)) throw new Error('An attached template is gone; remove it and pick it again');
     return t;
   });
@@ -1127,22 +1009,22 @@ nav summary a{flex:1;min-width:0}
 `;
 // ---------- editor ----------
 function setEditor(cmd) {
-  editor = String(cmd || '').trim() || 'neovide {file}';
+  prefs.editor = String(cmd || '').trim() || 'neovide {file}';
   let o = {}; try { o = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); } catch {}
-  fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(SETTINGS, JSON.stringify({ ...o, editor }, null, 2));
-  emit({ t: 'editor', editor });
+  fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(SETTINGS, JSON.stringify({ ...o, editor: prefs.editor }, null, 2));
+  emit({ t: 'editor', editor: prefs.editor });
 }
 // Words of a command line: quotes group, no shell. The program is looked up on PATH and then Homebrew's folders (a GUI-started server may lack them).
 const words = (c) => [...c.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 function openInEditor(file) {
-  const f = path.resolve(String(file || '')), ok = [...roots(), ...repos.map((r) => r.top)].some((d) => { let r = d; try { r = fs.realpathSync(d); } catch {} return f.startsWith(d + path.sep) || f.startsWith(r + path.sep); });
+  const f = path.resolve(String(file || '')), ok = [...roots(), ...scan.repos.map((r) => r.top)].some((d) => { let r = d; try { r = fs.realpathSync(d); } catch {} return f.startsWith(d + path.sep) || f.startsWith(r + path.sep); });
   if (!ok) throw Object.assign(new Error('Not a file in a workflow folder or repository'), { code: 404 });
-  let [bin, ...args] = words(editor);
+  let [bin, ...args] = words(prefs.editor);
   args = args.some((a) => a.includes('{file}')) ? args.map((a) => a.split('{file}').join(f)) : [...args, f];
   if (!bin.includes('/')) bin = [...(process.env.PATH || '').split(path.delimiter), '/opt/homebrew/bin', '/usr/local/bin'].filter(Boolean).map((d) => path.join(d, bin)).find((x) => { try { fs.accessSync(x, fs.constants.X_OK); return true; } catch { return false; } }) || bin;
   return new Promise((ok, no) => {
     const c = spawn(bin, args, { cwd: path.dirname(f), detached: true, stdio: 'ignore' });
-    c.once('error', (e) => no(new Error(e.code === 'ENOENT' ? `${words(editor)[0]} not found; change the editor` : e.message)));
+    c.once('error', (e) => no(new Error(e.code === 'ENOENT' ? `${words(prefs.editor)[0]} not found; change the editor` : e.message)));
     c.once('spawn', () => { c.unref(); ok({ ok: true }); });
   });
 }
@@ -1211,7 +1093,7 @@ function diffTables(hunks) {
   // Fixed layout takes the widths from the first row, a hunk header spanning them all; the colgroups set them.
   return { split: `<table class="split"><colgroup><col class="w"><col><col class="w"><col></colgroup>${split.join('')}</table>`, uni: (cls) => `<table class="${cls}"><colgroup><col class="w"><col class="w"><col class="ws"><col></colgroup>${uni.join('')}</table>` };
 }
-const chgTop = (id) => { const c = changes.find((x) => x.repo && x.repo.id === id), r = c ? c.repo : repos.find((x) => x.id === id); if (!r) throw Object.assign(new Error('Repo not found'), { code: 404 }); return r.top; };
+const chgTop = (id) => { const c = scan.changes.find((x) => x.repo && x.repo.id === id), r = c ? c.repo : scan.repos.find((x) => x.id === id); if (!r) throw Object.assign(new Error('Repo not found'), { code: 404 }); return r.top; };
 async function fileDiff(res, id, rel, view, ctx) {
   const top = chgTop(id), f = path.resolve(top, rel || '');
   if (!f.startsWith(top + path.sep)) throw new Error('Outside the repository');
@@ -1415,7 +1297,6 @@ function serveStatic(pathname, res) {
   fs.createReadStream(file).on('error', () => res.end()).pipe(res);
 }
 const json = (res, code, v) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
-const owned = () => Object.values(agents).filter((a) => a.kind !== 'builtin');
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -1424,7 +1305,7 @@ const server = http.createServer(async (req, res) => {
   const mw = url.pathname.match(/^\/api\/workflows\/([^/]+)$/);
   const mv = url.pathname.match(/^\/visuals\/([0-9a-f]{16})$/);
   const md = url.pathname.match(/^\/docs\/([0-9a-f]{16})$/);
-  const mt = url.pathname.match(/^\/(api\/)?templates\/([0-9a-f]{16})$/), tpl = mt && templates.find((x) => x.id === mt[2]);
+  const mt = url.pathname.match(/^\/(api\/)?templates\/([0-9a-f]{16})$/), tpl = mt && scan.templates.find((x) => x.id === mt[2]);
   try {
     if (req.method === 'GET' && url.pathname === '/') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
@@ -1438,7 +1319,7 @@ const server = http.createServer(async (req, res) => {
       return fs.createReadStream(file).pipe(res);
     }
     if (req.method === 'GET' && mv) {
-      const v = visuals.find((x) => x.id === mv[1]);
+      const v = scan.visuals.find((x) => x.id === mv[1]);
       if (!v || !fs.existsSync(v.file)) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
       return res.end(visualPage(v));
@@ -1454,7 +1335,7 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, req.method === 'DELETE' ? deleteTemplate(tpl) : editTemplate(tpl, await body(req)));
     }
     if (req.method === 'GET' && md) {
-      const d = docs.find((x) => x.id === md[1]);
+      const d = scan.docs.find((x) => x.id === md[1]);
       if (!d || !fs.existsSync(d.file)) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src * data:" });
       return res.end(docPage(d));
@@ -1497,7 +1378,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && /^\/api\/edit(or)?$/.test(url.pathname) && !/^application\/json/.test(req.headers['content-type'] || '')) return json(res, 415, { error: 'Send JSON' });
     if (req.method === 'POST' && url.pathname === '/api/edit') return json(res, 200, await openInEditor((await body(req)).file));
-    if (req.method === 'POST' && url.pathname === '/api/editor') { setEditor((await body(req)).editor); return json(res, 200, { editor }); }
+    if (req.method === 'POST' && url.pathname === '/api/editor') { setEditor((await body(req)).editor); return json(res, 200, { editor: prefs.editor }); }
     if (req.method === 'POST' && url.pathname === '/api/pick-folders') return json(res, 200, { dirs: await pickFolders() });
     if (req.method === 'POST' && url.pathname === '/api/workflows') { const b = await body(req); return json(res, 200, newWorkflow(b.name, b.dirs, b.hue)); }
     if (req.method === 'DELETE' && mw) {
@@ -1550,63 +1431,12 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-// ---------- restore ----------
-// Workflows and agents come back from their files, stopped; each agent's chat is rebuilt by running its log through the
-// same handlers with replaying on. Built-in sub-agents are rebuilt from their parent's log.
-const readJSON = (f) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
-function restore() {
-  const dropped = new Set();
-  const idx = readJSON(path.join(HOME, 'index.json')) || {};
-  wfSeq = idx.wfSeq || 0; seq = idx.agentSeq || 0;
-  for (const f of fs.readdirSync(WF_DIR).filter((x) => x.endsWith('.json'))) {
-    const w = readJSON(path.join(WF_DIR, f));
-    if (!w || !w.id) { console.error(`Skipping unreadable ${f}`); continue; }
-    const { agents: list = [], links: ls = [], pending = [], ...meta } = w;
-    workflows[w.id] = { phase: 0, openChats: [], ...meta };
-    for (const r of list) agents[r.id] = { ...r, status: r.kind === 'builtin' ? 'working' : 'stopped', activity: 'Stopped', items: [] };
-    for (const l of ls) if (!links.some((x) => x.from === l.from && x.to === l.to)) links.push(l);
-    for (const q of pending) (waiting[q.agent] ||= []).push({ text: q.text, item: q.item });
-  }
-  // Keep the counters ahead of every id on disk, in case index.json is older than a workflow file.
-  for (const id of Object.keys(workflows)) wfSeq = Math.max(wfSeq, +(id.match(/^wf-(\d+)$/) || [0, 0])[1]);
-  for (const id of Object.keys(agents)) seq = Math.max(seq, +(id.match(/^agent-(\d+)$/) || [0, 0])[1]);
-  // Workflows saved before colors existed get one now, oldest first.
-  for (const w of Object.values(workflows).sort((a, b) => a.created - b.created)) if (!Number.isFinite(w.hue)) { w.hue = pickHue(); save(w.id); }
-  replaying = true;
-  const claimed = new Set();
-  for (const a of owned().sort((x, y) => x.created - y.created)) {
-    const p = { replay: true, busy: false, bg: [], queue: [], tools: {}, subs: {}, lastResult: null };
-    let lines;
-    try { lines = fs.readFileSync(logPath(a.id), 'utf8').split('\n').filter(Boolean); }
-    catch { a.noHistory = true; addItem(a, { k: 'note', text: 'History not found' }); continue; }
-    for (const line of lines) onLine(a, p, line);
-    asksEnd(a, p); // a prompt its process can no longer get an answer to
-    for (const id of Object.values(p.subs)) claimed.add(id);
-    clock = null;
-  }
-  // A built-in sub-agent its parent's log no longer produces (a Bash command saved as one by an older server) is dropped.
-  for (const a of Object.values(agents)) {
-    if (a.kind !== 'builtin' || claimed.has(a.id) || !agents[a.owner] || agents[a.owner].noHistory) continue;
-    delete agents[a.id];
-    const w = workflows[a.wf];
-    if (w) { w.openChats = w.openChats.filter((id) => id !== a.id); dropped.add(a.wf); }
-  }
-  for (const a of Object.values(agents)) {
-    if (a.kind !== 'builtin') { a.status = 'stopped'; a.activity = a.noHistory ? 'History not found' : 'Stopped · a message resumes it'; }
-    else if (a.status === 'working') { a.status = 'stopped'; a.activity = 'Stopped with its parent'; }
-  }
-  for (const [id, list] of Object.entries(waiting)) {
-    if (!agents[id]) { delete waiting[id]; continue; }
-    for (const q of list) q.i = addItem(agents[id], { ...q.item, text: q.text, queued: true });
-  }
-  replaying = false;
-  for (const wf of dropped) save(wf);
-}
 
 fs.mkdirSync(WF_DIR, { recursive: true });
 fs.mkdirSync(LOG_DIR, { recursive: true });
 fs.mkdirSync(IMG_DIR, { recursive: true });
-restore();
+loadPrefs();
+restore({ onLine, asksEnd, pickHue });
 if (!Object.keys(workflows).length) newWorkflow('First workflow');
 pollFiles();
 fetchCommands();
@@ -1616,8 +1446,8 @@ setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000
 
 // Shutdown saves first, then stops the children and waits briefly so their exits are logged as stopped by the server.
 function shutdown() {
-  if (closing) return process.exit(0); // a second Ctrl+C does not wait
-  closing = true;
+  if (flags.closing) return process.exit(0); // a second Ctrl+C does not wait
+  flags.closing = true;
   flush();
   for (const p of Object.values(procs)) { p.stopped = 'server'; p.child.kill('SIGTERM'); }
   stopTasks();

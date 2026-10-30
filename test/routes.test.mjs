@@ -14,7 +14,7 @@ after(() => srv.stop());
 
 test('routes match the golden', async () => {
   // Calls are written with {placeholders} so the golden keeps the template, not this run's ids and paths.
-  const vars = { repo: snap.repos[0].id, sha: snap.repos[0].sha, w: encodeURIComponent(srv.work), vis: snap.visuals[0].id, doc: snap.docs[0].id };
+  const vars = { work: srv.work, repo: snap.repos[0].id, sha: snap.repos[0].sha, w: encodeURIComponent(srv.work), vis: snap.visuals[0].id, doc: snap.docs[0].id };
   const fill = (p) => p.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
   const json = { 'content-type': 'application/json' }, text = { 'content-type': 'text/plain' };
   const calls = [
@@ -40,6 +40,8 @@ test('routes match the golden', async () => {
     ['POST', '/api/tasks/run', text, 'x'],
     ['POST', '/api/edit', text, 'x'],
     ['POST', '/api/editor', text, 'x'],
+    ['POST', '/api/edit', json, JSON.stringify({ file: '{work}/notes.md' })],
+    ['POST', '/api/edit', json, JSON.stringify({ file: '/etc/hosts' })],
     ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-1~000001', text: 'hi' })],
     ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-1', text: 'hi' })],
     ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-4', text: 'hi' })],
@@ -50,7 +52,7 @@ test('routes match the golden', async () => {
   ];
   const out = [];
   for (const [method, p, headers, body] of calls) {
-    const res = await fetch(srv.url + fill(p), { method, headers, body });
+    const res = await fetch(srv.url + fill(p), { method, headers, body: body && fill(body) });
     let b = normalize(await res.text(), srv);
     for (const k of ['repo', 'vis', 'doc']) b = b.replaceAll(vars[k], `{${k}}`);
     out.push({ call: `${method} ${p}`, status: res.status, type: res.headers.get('content-type'),

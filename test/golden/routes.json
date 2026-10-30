@@ -132,6 +132,18 @@
   "body": "{\"error\":\"Send JSON\"}"
  },
  {
+  "call": "POST /api/edit",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"ok\":true}"
+ },
+ {
+  "call": "POST /api/edit",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"Not a file in a workflow folder or repository\"}"
+ },
+ {
   "call": "POST /api/relay",
   "status": 404,
   "type": "application/json",
