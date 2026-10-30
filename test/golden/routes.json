@@ -3,7 +3,7 @@
   "call": "GET /",
   "status": 200,
   "type": "text/html; charset=utf-8",
-  "body": "sha256:887093bab3a3cf66967a99a8e393ddb9601ba8c69e661df50ca13241fb4f1962"
+  "body": "web/index.html"
  },
  {
   "call": "GET /visuals/{vis}",

@@ -6,7 +6,8 @@
     "test": "node --test $(find test -name '*.test.mjs')",
     "check": "node prototype/tools/check.cjs",
     "serve": "npx serve prototype",
-    "poc:restart": "sh tools/poc-restart.sh"
+    "poc:restart": "sh tools/poc-restart.sh",
+    "check:ui": "node tools/ui-check.mjs"
   },
   "devDependencies": {
     "jsdom": "24.1.3"

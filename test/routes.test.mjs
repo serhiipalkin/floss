@@ -3,7 +3,9 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { startServer, snapshot, normalize, golden } from './helpers/server.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { startServer, snapshot, normalize, golden, ROOT } from './helpers/server.mjs';
 
 let srv, snap;
 before(async () => {
@@ -56,6 +58,7 @@ test('routes match the golden', async () => {
   for (const [method, p, headers, body] of calls) {
     const res = await fetch(srv.url + fill(p), { method, headers, body: body && fill(body) });
     const raw = await res.text();
+    if (p === '/') { out.push({ call: 'GET /', status: res.status, type: res.headers.get('content-type'), body: raw === fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8') ? 'web/index.html' : raw.slice(0, 80) }); continue; }
     let b = raw;
     try { b = JSON.stringify(normalize(JSON.parse(raw), srv)); } catch { b = normalize(raw, srv); }
     for (const k of ['repo', 'vis', 'doc']) b = b.replaceAll(vars[k], `{${k}}`);

@@ -2290,6 +2290,7 @@ if (typeof EventSource !== 'undefined') {
   es.onmessage = (m) => { live = true; apply(JSON.parse(m.data)); render(); };
 }
 render(true); phasesPaint();
+window.__flossBooted = true; // the UI check waits for this: every script above ran
 </script>
 </body>
 </html>
