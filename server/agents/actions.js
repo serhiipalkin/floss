@@ -6,7 +6,7 @@ import { DEFAULT_MODEL, MODELS } from '../config.js';
 import { emit } from '../http/sse.js';
 import { newAgent } from '../store/items.js';
 import { save } from '../store/persist.js';
-import { agents, links, seqs, workflows } from '../store/state.js';
+import { agents, links, workflows, nextSeq } from '../store/state.js';
 import { useTemplates } from '../templates/templates.js';
 
 export const pickModel = (m, d = DEFAULT_MODEL) => (MODELS.includes(m) ? m : d);
@@ -14,7 +14,7 @@ export function createTop({ task, model, wf, images, tpls: tids }) {
   if (!workflows[wf]) throw new Error('Pick a workflow first');
   const imgs = saveImages(images), t = useTemplates(tids, wf); // before spawning, so a bad image or template leaves no agent behind
   // phase: the view it was started on; the page lists its docs and visuals on that view.
-  const a = newAgent({ id: `agent-${++seqs.agent}`, kind: 'top', wf, parent: null, phase: workflows[wf].phase || 0, title: clip(task, 80), task, model: pickModel(model) });
+  const a = newAgent({ id: `agent-${nextSeq('agent')}`, kind: 'top', wf, parent: null, phase: workflows[wf].phase || 0, title: clip(task, 80), task, model: pickModel(model) });
   spawnAgent(a);
   deliver(a, `[Floss: you are ${a.id}. Other agents may message you; reach them with the floss tools list_agents and send_to.]\n\n${t.text}${task}`, { k: 'user', from: 'you', shown: task, ...(imgs.length && { imgs }), ...(t.tpls.length && { tpls: t.tpls }) });
   return a;
@@ -22,7 +22,7 @@ export function createTop({ task, model, wf, images, tpls: tids }) {
 export function createFork(parent, { task, model }) {
   if (!parent || parent.kind === 'builtin') throw new Error('Only agents started here can have forked sub-agents');
   if (!parent.sessionId) throw new Error(`${parent.id} has no session yet`);
-  const a = newAgent({ id: `agent-${++seqs.agent}`, kind: 'fork', wf: parent.wf, parent: parent.id, title: clip(task, 80), task, model: pickModel(model, parent.model), forkedFrom: parent.sessionId });
+  const a = newAgent({ id: `agent-${nextSeq('agent')}`, kind: 'fork', wf: parent.wf, parent: parent.id, title: clip(task, 80), task, model: pickModel(model, parent.model), forkedFrom: parent.sessionId });
   spawnAgent(a, { fork: parent.sessionId });
   deliver(a, `You are ${a.id}, a sub-agent of ${parent.id}, forked from its conversation so you share its context so far. You are not ${parent.id}. Do this task and reply with a concise result; your final reply is sent to ${parent.id} automatically.\n\nTask: ${task}`, { k: 'user', from: 'you', shown: task });
   return a;

@@ -30,3 +30,8 @@ export function loadPrefs() {
 }
 // Where files are looked for and shown relative to: every workflow's folders.
 export const roots = () => [...new Set(Object.values(workflows).flatMap(wfFolders))];
+// The only ways other modules change shared state.
+export const nextSeq = (k) => ++seqs[k]; // 'wf' or 'agent': the next id number
+export const setScan = (k, v) => (scan[k] = v);
+export const setPref = (k, v) => (prefs[k] = v);
+export const setFlag = (k, v) => (flags[k] = v);

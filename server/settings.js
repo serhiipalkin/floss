@@ -2,7 +2,7 @@
 import { CMD_FILE, HOME, SETTINGS } from './config.js';
 import { emit } from './http/sse.js';
 import { writeAtomic } from './store/persist.js';
-import { prefs, roots, scan } from './store/state.js';
+import { prefs, roots, scan, setPref } from './store/state.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -10,11 +10,11 @@ import { body, json, jsonOnly } from './http/util.js';
 
 export function setCommands(cmds) {
   const next = cmds.filter((c) => !c.name.startsWith('_')).map(({ name, description, argumentHint }) => ({ name, description, argumentHint }));
-  if (JSON.stringify(next) !== JSON.stringify(prefs.commands)) { prefs.commands = next; writeAtomic(CMD_FILE, prefs.commands); emit({ t: 'commands', commands: prefs.commands }); }
+  if (JSON.stringify(next) !== JSON.stringify(prefs.commands)) { setPref('commands', next); writeAtomic(CMD_FILE, prefs.commands); emit({ t: 'commands', commands: prefs.commands }); }
 }
 
 export function setEditor(cmd) {
-  prefs.editor = String(cmd || '').trim() || 'neovide {file}';
+  setPref('editor', String(cmd || '').trim() || 'neovide {file}');
   let o = {}; try { o = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); } catch {}
   fs.mkdirSync(HOME, { recursive: true }); fs.writeFileSync(SETTINGS, JSON.stringify({ ...o, editor: prefs.editor }, null, 2));
   emit({ t: 'editor', editor: prefs.editor });

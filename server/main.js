@@ -17,7 +17,7 @@ import { routes as taskRoutes } from './tasks/routes.js';
 import { routes as settingsRoutes } from './settings.js';
 import fs from 'node:fs';
 import { PORT, REPO, HOME, WF_DIR, LOG_DIR, IMG_DIR } from './config.js';
-import { procs, workflows, flags, loadPrefs } from './store/state.js';
+import { procs, workflows, flags, loadPrefs, setFlag } from './store/state.js';
 import { clients } from './http/sse.js';
 import { flush } from './store/persist.js';
 import { restore } from './store/restore.js';
@@ -87,7 +87,7 @@ setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000
 // Shutdown saves first, then stops the children and waits briefly so their exits are logged as stopped by the server.
 function shutdown() {
   if (flags.closing) return process.exit(0); // a second Ctrl+C does not wait
-  flags.closing = true;
+  setFlag('closing', true);
   flush();
   for (const p of Object.values(procs)) { p.stopped = 'server'; p.child.kill('SIGTERM'); }
   stopTasks();

@@ -6,12 +6,11 @@ import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import { live } from './hooks.js';
 import { onLine, pocLine } from './reducer.js';
-import { BASE_ARGS, CLAUDE, DEFAULT_MODEL, PORT, RELAY, REPO, logPath } from '../config.js';
+import { BASE_ARGS, CLAUDE, DEFAULT_MODEL, PORT, RELAY, REPO, logPath, MCP_NAME } from '../config.js';
 import { setCommands } from '../settings.js';
 import { touch } from '../store/items.js';
 import { save } from '../store/persist.js';
 import { agents, procs, waiting, wfFolders, workflows } from '../store/state.js';
-import { MCP_NAME } from '../config.js';
 
 export function mcpConfig(name) {
   return JSON.stringify({ mcpServers: { [MCP_NAME]: { type: 'stdio', command: process.execPath, args: [RELAY], env: { FLOSS_AGENT: name, FLOSS_PORT: String(PORT) } } } });

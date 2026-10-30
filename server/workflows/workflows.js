@@ -9,7 +9,7 @@ import { REPO, TPL_WF, TRASH, WF_DIR, logPath } from '../config.js';
 import { snapshot } from '../http/snapshot.js';
 import { emit } from '../http/sse.js';
 import { flush, save } from '../store/persist.js';
-import { agents, links, procs, seqs, waiting, workflows } from '../store/state.js';
+import { agents, links, procs, seqs, waiting, workflows, nextSeq } from '../store/state.js';
 
 export function cleanDirs(v) {
   const list = (Array.isArray(v) ? v : String(v || '').split('\n')).map((d) => String(d).trim()).filter(Boolean)
@@ -27,7 +27,7 @@ export function pickHue() {
 }
 export const okHue = (h) => Number.isInteger(h) && h >= 0 && h < 360;
 export function newWorkflow(name, dirs, hue) {
-  const w = { id: `wf-${++seqs.wf}`, name: clip(String(name || '').trim() || `Workflow ${seqs.wf}`, 60), dirs: cleanDirs(dirs), created: Date.now(), phase: 0, openChats: [], hue: okHue(hue) ? hue : pickHue() };
+  const w = { id: `wf-${nextSeq('wf')}`, name: clip(String(name || '').trim() || `Workflow ${seqs.wf}`, 60), dirs: cleanDirs(dirs), created: Date.now(), phase: 0, openChats: [], hue: okHue(hue) ? hue : pickHue() };
   workflows[w.id] = w;
   emit({ t: 'workflows', workflows: Object.values(workflows) });
   save(w.id);

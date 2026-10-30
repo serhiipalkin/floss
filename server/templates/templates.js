@@ -4,7 +4,7 @@ import { clip } from '../agents/labels.js';
 import { TPL_GLOBAL, TPL_WF, TRASH } from '../config.js';
 import { emit } from '../http/sse.js';
 import { writeAtomic } from '../store/persist.js';
-import { scan, workflows } from '../store/state.js';
+import { scan, workflows, setScan } from '../store/state.js';
 import { fileId } from '../ids.js';
 
 export function scanTemplates() {
@@ -32,7 +32,7 @@ export function tplFile(name, wf, self) {
   return { n, file };
 }
 export const tplMeta = (file) => file.replace(/\.html$/, '.json');
-export function tplRefresh() { const t = scanTemplates(); if (JSON.stringify(t) !== JSON.stringify(scan.templates)) emit({ t: 'templates', templates: (scan.templates = t) }); }
+export function tplRefresh() { const t = scanTemplates(); if (JSON.stringify(t) !== JSON.stringify(scan.templates)) emit({ t: 'templates', templates: setScan('templates', t) }); }
 export function saveTemplate({ visual, name, desc, wf }) {
   const v = scan.visuals.find((x) => x.id === visual);
   if (!v || !fs.existsSync(v.file)) throw new Error('That visual is gone');

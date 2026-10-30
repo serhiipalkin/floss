@@ -7,7 +7,7 @@ import { logPath } from '../config.js';
 import { emit } from '../http/sse.js';
 import { addItem, newAgent, touch, updItem } from '../store/items.js';
 import { save } from '../store/persist.js';
-import { agents, flags } from '../store/state.js';
+import { agents, flags, setFlag } from '../store/state.js';
 
 // Floss's own lines in an agent's log: process start and end, stderr, and every message written to stdin with how the
 // chat shows it. Live they are logged and applied; on restart the same onPoc applies them again, so the chat comes back the same.
@@ -47,7 +47,7 @@ export function onPoc(a, p, ev) {
 export function onLine(a, p, line) {
   let ev;
   try { ev = JSON.parse(line); } catch { return addItem(a, { k: 'note', text: 'Unparsed: ' + clip(line, 200) }); }
-  if (p.replay) flags.clock = Date.parse(ev.timestamp) || ev.at || flags.clock; // assistant/user events carry a timestamp, poc lines `at`
+  if (p.replay) setFlag('clock', Date.parse(ev.timestamp) || ev.at || flags.clock); // assistant/user events carry a timestamp, poc lines `at`
   try { if (ev.type === 'poc') onPoc(a, p, ev); else onEvent(a, p, ev); } catch (e) { console.error(a.id, 'event handler failed:', e); }
 }
 export function builtinFor(a, p, toolUseId, parentId, input = {}) {
