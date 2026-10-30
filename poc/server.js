@@ -35,8 +35,9 @@ const MODELS = ['haiku', 'sonnet', 'opus'];
 const RELAY = path.join(__dirname, 'mcp-relay.js');
 
 // Permissions come from the user's own Claude Code settings (~/.claude/settings.json and the repo's), so agents edit
-// and run commands the way a terminal session does: its defaultMode, allow/deny rules, hooks and plugins apply. Nobody
-// can answer a prompt in -p mode, so an "ask" rule ends as a denial. "Agent" is the sub-agent tool (init calls it "Task");
+// and run commands the way a terminal session does: its defaultMode, allow/deny rules, hooks and plugins apply. What
+// would prompt in a terminal comes to Lookout instead (--permission-prompt-tool stdio, a can_use_tool control_request)
+// and waits in the chat for Allow or Deny. "Agent" is the sub-agent tool (init calls it "Task");
 // the two lookout tools come from mcp-relay.js, passed to each process with --mcp-config.
 const ALLOWED = 'Agent,mcp__lookout__list_agents,mcp__lookout__send_to';
 const BASE_ARGS = [
@@ -46,6 +47,7 @@ const BASE_ARGS = [
   '--verbose',
   '--forward-subagent-text',              // built-in sub-agents' text arrives with parent_tool_use_id
   '--allowedTools', ALLOWED,              // these run without prompting, on top of the user's rules
+  '--permission-prompt-tool', 'stdio',    // permission prompts come to us as control_requests
   '--setting-sources', 'user,project,local',
   '--strict-mcp-config',                  // only the lookout relay, no other MCP servers
   // Sessions are persisted (no --no-session-persistence) so "New sub-agent" can fork them.
@@ -256,6 +258,7 @@ function pocLine(a, p, ev) {
 }
 function onPoc(a, p, ev) {
   if (ev.subtype === 'spawn') {
+    asksEnd(a, p); // left open by a server that stopped without logging the exit
     Object.assign(p, { busy: false, bg: [], tools: {}, lastResult: null });
     const resumed = ev.resume && !ev.fork;
     if (resumed) addItem(a, { k: 'note', text: 'Resumed its saved session' });
@@ -269,7 +272,10 @@ function onPoc(a, p, ev) {
     a.activity = 'Stopping the turn'; touch(a);
   } else if (ev.subtype === 'stderr') {
     addItem(a, { k: 'note', text: 'stderr: ' + clip(ev.line, 300) });
+  } else if (ev.subtype === 'permit') {
+    askEnd(a, p, ev.rid, ev.state);
   } else if (ev.subtype === 'exit') {
+    asksEnd(a, p);
     a.status = ev.by ? 'stopped' : ev.code === 0 ? 'done' : 'error';
     a.activity = ev.by === 'server' ? 'Stopped with the server' : ev.by ? 'Stopped' : `Process ended (${ev.code ?? ev.signal})`;
     p.busy = false;
@@ -372,6 +378,8 @@ function toolLabel(name, input = {}) {
 function onEvent(a, p, ev) {
   const cmds = ev.type === 'control_response' && ev.response && ev.response.response && ev.response.response.commands;
   if (cmds) { if (!replaying) setCommands(cmds); return; }
+  if (ev.type === 'control_request' && ev.request && ev.request.subtype === 'can_use_tool') return askAdd(a, p, ev.request_id, ev.request);
+  if (ev.type === 'control_cancel_request') return askEnd(a, p, ev.request_id, 'withdrawn');
   if (ev.type === 'conversation_reset') {
     // /clear: the CLI starts a new conversation (the next init brings its session id), so the chat starts over too.
     // Messages still queued for a later turn stay.
@@ -509,6 +517,35 @@ function interruptAgent(a) {
   if (!p || !p.busy || p.interrupted) return;
   p.child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request: { subtype: 'interrupt' } }) + '\n');
   pocLine(a, p, { type: 'poc', subtype: 'interrupt', at: Date.now() });
+}
+
+// Permission prompts: the CLI asks before a tool call your settings don't allow, and the turn waits for the answer.
+// The chat shows each one (k 'ask') until it is answered; p.asks: request id -> { i (its chat item), input, sugg }.
+// state: 'open', then 'allowed', 'always' (allowed, with the CLI's suggested rule saved), 'denied', 'withdrawn' or 'ended'.
+function askWhat(r) {
+  const x = r.input || {};
+  return clip(String(x.command || x.file_path || x.notebook_path || x.path || x.url || x.pattern || x.query || JSON.stringify(x)), 600);
+}
+function askAdd(a, p, rid, r) {
+  const sugg = Array.isArray(r.permission_suggestions) && r.permission_suggestions.length ? r.permission_suggestions : null;
+  const i = addItem(a, { k: 'ask', rid, tool: r.tool_name, what: askWhat(r), why: r.description || r.title || r.decision_reason || '', always: !!sugg, state: 'open' });
+  (p.asks ||= {})[rid] = { i, input: r.input, sugg };
+  a.activity = `Waiting for you: allow ${r.tool_name}?`; touch(a);
+}
+function askEnd(a, p, rid, state) {
+  const q = p.asks && p.asks[rid];
+  if (!q) return;
+  delete p.asks[rid];
+  a.items[q.i].state = state; updItem(a, q.i);
+  if (!Object.keys(p.asks).length && a.status === 'working') { a.activity = 'Thinking'; touch(a); }
+}
+const asksEnd = (a, p) => { for (const rid of Object.keys(p.asks || {})) askEnd(a, p, rid, 'ended'); };
+function permit(a, rid, allow, always) {
+  const p = procs[a.id], q = p && p.asks && p.asks[rid];
+  if (!q) throw new Error('That request is no longer waiting for an answer');
+  const response = allow ? { behavior: 'allow', updatedInput: q.input, ...(always && q.sugg ? { updatedPermissions: q.sugg } : {}) } : { behavior: 'deny', message: 'The user denied this in Lookout' };
+  p.child.stdin.write(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: rid, response } }) + '\n');
+  pocLine(a, p, { type: 'poc', subtype: 'permit', rid, state: allow ? (always && q.sugg ? 'always' : 'allowed') : 'denied', at: Date.now() });
 }
 
 function stopAgent(a) {
@@ -1362,7 +1399,7 @@ const owned = () => Object.values(agents).filter((a) => a.kind !== 'builtin');
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const mi = url.pathname.match(/^\/images\/([0-9a-f]{32}\.(?:png|jpg|gif|webp))$/);
-  const m = url.pathname.match(/^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename)$/);
+  const m = url.pathname.match(/^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit)$/);
   const mw = url.pathname.match(/^\/api\/workflows\/([^/]+)$/);
   const mv = url.pathname.match(/^\/visuals\/([0-9a-f]{16})$/);
   const md = url.pathname.match(/^\/docs\/([0-9a-f]{16})$/);
@@ -1468,6 +1505,7 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       if (m[2] === 'stop') { stopAgent(a); return json(res, 200, { ok: true }); }
       if (m[2] === 'interrupt') { interruptAgent(a); return json(res, 200, { ok: true }); }
+      if (m[2] === 'permit') { permit(a, String(b.rid), !!b.allow, !!b.always); return json(res, 200, { ok: true }); }
       if (m[2] === 'rename') {
         const title = String(b.title || '').trim();
         if (!title) return json(res, 400, { error: 'Write a name first' });
@@ -1520,6 +1558,7 @@ function restore() {
     try { lines = fs.readFileSync(logPath(a.id), 'utf8').split('\n').filter(Boolean); }
     catch { a.noHistory = true; addItem(a, { k: 'note', text: 'History not found' }); continue; }
     for (const line of lines) onLine(a, p, line);
+    asksEnd(a, p); // a prompt its process can no longer get an answer to
     for (const id of Object.values(p.subs)) claimed.add(id);
     clock = null;
   }

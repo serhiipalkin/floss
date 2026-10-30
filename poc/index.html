@@ -187,6 +187,10 @@ body.dragging iframe{pointer-events:none}
 .ln.fin .mk{color:var(--sub)}
 .ln.tool .mk{color:var(--muted)} .ln.tool.ok .mk{color:var(--ok)} .ln.tool.bad .mk{color:var(--bad)} .ln.tool.run .mk{color:var(--accent);animation:pulse 1.2s infinite}
 .ln.tool .th b{font-weight:600}
+/* a permission prompt: the turn waits until you answer it */
+.ln.ask .mk{color:var(--muted)} .ln.ask.open{background:var(--warn-bg)} .ln.ask.open .mk{color:var(--warn)}
+.ln.ask pre{margin:2px 0;font:inherit;white-space:pre-wrap;word-break:break-word;max-height:calc(var(--tlh) * 8);overflow:auto}
+.ln.ask .row{gap:6px;flex-wrap:wrap;margin-top:4px}
 /* /context as Claude Code draws it: a 20x10 grid of cells, one per 1/200 of the context window, beside the per-category legend */
 .ctx{display:flex;flex-wrap:wrap;gap:1ch 3ch;margin-bottom:var(--tlh)}
 .ctxg{display:grid;grid-template-columns:repeat(20,2ch);flex:none;line-height:var(--tlh)}
@@ -682,6 +686,7 @@ function ctxSec(sec) {
 const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 // One line of the conversation, as Claude Code prints it: a marker, then the body. The time is on hover.
 const ln = (cls, mk, body, at, lbl) => `<div class="ln ${cls}"${at ? ` title="${time(at)}"` : ''}><span class="mk"${lbl ? ` role="img" aria-label="${lbl}" title="${lbl}"` : ' aria-hidden="true"'}>${mk}</span><div class="lb">${body}</div></div>`;
+const ASKED = { allowed: 'Allowed', always: 'Allowed, and not asked again', denied: 'Denied', withdrawn: 'No longer needed', ended: 'Not answered: the process ended' };
 function itemHTML(a, it) {
   if (it.moved) return '';
   const q = it.queued ? ' <span class="qtag">Queued until its turn ends</span>' : it.dropped ? ' <span class="qtag">Not delivered</span>' : it.wasQueued ? ' <span class="faint">(was queued)</span>' : '';
@@ -696,6 +701,10 @@ function itemHTML(a, it) {
     const n = it.name && it.text.startsWith(it.name + ' ') ? it.name : '', rest = n ? it.text.slice(n.length + 1).trim() : '';
     const st = it.ok === true ? ['ok', 'Done'] : it.ok === false ? ['bad', 'Failed'] : ['run', 'Running'];
     return ln('tool ' + st[0], '●', `<div class="th">${n ? `<b>${esc(n)}</b>${rest ? `(${esc(rest)})` : ''}` : `<b>${esc(it.text)}</b>`}</div>${it.out ? `<div class="out"><span aria-hidden="true">⎿</span><code>${esc(it.out)}</code></div>` : ''}`, it.at, st[1]);
+  }
+  if (it.k === 'ask') {
+    const done = ASKED[it.state], b = (allow, always, t, tip) => `<button${allow && !always ? ' class="pri"' : ''} data-act="permit" data-id="${esc(a.id)}" data-rid="${esc(it.rid)}" data-allow="${allow ? 1 : ''}" data-always="${always ? 1 : ''}" title="${tip}">${t}</button>`;
+    return ln('ask' + (done ? '' : ' open'), '?', `<div class="th">Allow <b>${esc(it.tool)}</b>?</div><pre class="mono">${esc(it.what)}</pre>${it.why ? `<div class="faint">${esc(it.why)}</div>` : ''}${done ? `<div class="faint">${done}</div>` : `<div class="row">${b(true, false, 'Allow', 'Allow this once')}${it.always ? b(true, true, 'Allow, and don\'t ask again', 'Allow it and save the rule Claude Code suggests, as its "don\'t ask again" does') : ''}${b(false, false, 'Deny', 'Deny it; the agent is told and carries on')}</div>`}`, it.at, done ? 'Permission request' : 'Waiting for your answer');
   }
   if (it.k === 'spawn') return `<button class="ln fspawn" data-act="open" data-id="${esc(it.ref)}"><span class="mk" aria-hidden="true">●</span><span class="lb">Started ${esc(it.subtype || '')} sub-agent: <b>${esc(it.text)}</b></span></button>`;
   return `<div class="fsys">${esc(it.text)}</div>`;
@@ -1828,6 +1837,7 @@ document.addEventListener('click', (e) => {
   const id = b.dataset.id;
   switch (b.dataset.act) {
     case 'open': return openChat(id);
+    case 'permit': b.disabled = true; return post(`/api/agents/${id}/permit`, { rid: b.dataset.rid, allow: !!b.dataset.allow, always: !!b.dataset.always }).catch((er) => { b.disabled = false; alert(er.message); });
     case 'arch': if (UI.arch[id]) delete UI.arch[id]; else UI.arch[id] = true; store.set('lookout.arch', UI.arch); return render(true);
     case 'showarch': UI.showArch = !UI.showArch; store.set('lookout.showArch', UI.showArch); return render(true);
     case 'varch': if (UI.varch[id]) delete UI.varch[id]; else UI.varch[id] = true; store.set('lookout.varch', UI.varch); return render(true);

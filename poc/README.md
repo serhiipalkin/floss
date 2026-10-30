@@ -46,7 +46,7 @@ claude -p --input-format stream-json --output-format stream-json --verbose --for
   --resume <parent session> --fork-session # forked sub-agent instead
 ```
 
-Permissions are your own Claude Code settings: `~/.claude/settings.json` plus the repo's, with their `defaultMode`, allow/deny rules, hooks, plugins and global CLAUDE.md. Verified headless with `defaultMode: "auto"`: Write and Bash ran with no denials. An "ask" rule can't prompt in `-p`, so it ends as a denial. `--strict-mcp-config` still keeps your own MCP servers out.
+Permissions are your own Claude Code settings: `~/.claude/settings.json` plus the repo's, with their `defaultMode`, allow/deny rules, hooks, plugins and global CLAUDE.md. Verified headless with `defaultMode: "auto"`: Write and Bash ran with no denials. What would prompt in a terminal (an "ask" rule, say) comes to Lookout instead (`--permission-prompt-tool stdio`, a `can_use_tool` control request): the chat shows the tool and its command or file with Allow, Deny and, when Claude Code suggests a rule, "Allow, and don't ask again"; the turn waits for your answer. Verified with an `rm -rf` ask rule: Allow ran it, Deny told the agent, and a restart shows both answers. `--strict-mcp-config` still keeps your own MCP servers out.
 
 `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are deleted from the child env, so it uses the subscription login (`init` reports `apiKeySource: "none"`). `total_cost_usd` is list price, not a charge. Each process's raw stdout is appended to `~/.lookout/<repo-slug>/logs/<agent>.jsonl`. Flags checked against `claude --help` on 2.1.306.
 
@@ -96,5 +96,5 @@ HTTP API (the page uses the same): `POST /api/workflows {name, dirs}`, `POST /ap
 - **Agents are chatty over `send_to`.** Two Haiku agents traded hellos and acks for a round before stopping. Nothing stops a loop except the models.
 - Sessions are now saved to `~/.claude/projects/…` (forking needs them), so they show up in `claude --resume`.
 - Stopping an agent kills its process; a later message resumes its session. Built-in sub-agents can't be messaged or forked (not our processes), and one still running when its parent stops is shown stopped for good.
-- No permission prompts are surfaced; an "ask" rule just denies. No `--include-partial-messages`, so text arrives per message.
+- A permission prompt open when its process ends (or the server stops) shows as not answered; it is not asked again. No `--include-partial-messages`, so text arrives per message.
 - **Persistence limits.** A server killed with SIGKILL or a crash loses up to 200 ms of metadata and writes no exit lines; restore still marks everyone stopped, but a tool call that was running stays "running" in the chat. Output a process printed after the server's SIGTERM is lost. Logs grow without bound and the whole log is replayed on every start. A resumed agent gets the folders it started with, not the workflow's current ones. If Claude Code's session file is gone, resuming fails with the CLI's error in the chat. Trash is never emptied. The old `poc/logs/` folder is no longer used.
