@@ -58,7 +58,10 @@ const agents = {};   // id -> public agent record (sent to the page)
 const procs = {};    // id -> private process state for agents we own
 const links = [];    // { from, to, n } agent-to-agent messages sent with send_to
 // A workflow contains its agents, their chats and the phase views; agents only see and message agents in their own workflow.
-const workflows = {}; // id -> { id, name, dirs, created, phase, openChats, hue }; dirs go to every agent it starts as --add-dir; hue colors its top bar
+const workflows = {}; // id -> { id, name, dirs, created, phase, openChats, hue }; hue colors its top bar
+// A workflow's folders: its dirs, else (none given) the lookout repo. Its agents start in the first and get the rest as --add-dir,
+// and its Files, Tasks and @ menu show only these, so one workflow never sees another's (or lookout's) folders.
+const wfFolders = (w) => (w.dirs && w.dirs.length ? w.dirs : [REPO]);
 const waiting = {};   // id -> [{ text, item, i }] messages for an agent that is not running, written when it resumes
 // Slash commands the CLI accepts ({ name, description, argumentHint }), for the composer's autocomplete. Every process is
 // asked with an `initialize` control request; the latest answer is kept in commands.json so it is there after a restart.
@@ -129,7 +132,7 @@ const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, w
 
 // ---------- store ----------
 // Written on every metadata change, debounced, atomically (tmp file + rename). Chats are not stored: they come back from the logs.
-const FIELDS = ['id', 'kind', 'wf', 'parent', 'owner', 'toolUseId', 'subtype', 'prompt', 'sessionId', 'forkedFrom', 'model', 'dirs', 'title', 'task', 'phase', 'created', 'usage'];
+const FIELDS = ['id', 'kind', 'wf', 'parent', 'owner', 'toolUseId', 'subtype', 'prompt', 'sessionId', 'forkedFrom', 'model', 'cwd', 'dirs', 'title', 'task', 'phase', 'created', 'usage'];
 const dirty = new Set();
 let saveTimer = null;
 function save(wf) {
@@ -197,14 +200,20 @@ function fetchCommands() {
 function spawnAgent(a, { fork, resume } = {}) {
   const env = childEnv();
 
-  // Folders the workflow has right now; an agent keeps the ones it started with, also when resumed.
-  if (!resume) a.dirs = (workflows[a.wf] && workflows[a.wf].dirs) || [];
+  // Folders the workflow has right now; an agent keeps the ones it started with, also when resumed. Its cwd is the first of them;
+  // a fork starts in its parent's (Claude Code finds a session by its cwd), and one saved without a cwd started in the lookout repo.
+  if (!resume) {
+    const fs0 = workflows[a.wf] ? wfFolders(workflows[a.wf]) : [REPO], par = fork && agents[a.parent];
+    a.cwd = par ? par.cwd || REPO : fs0[0];
+    a.dirs = fs0.filter((d) => d !== a.cwd);
+  }
+  const cwd = a.cwd || REPO;
   const args = [...BASE_ARGS, ...(a.dirs.length ? ['--add-dir', ...a.dirs] : []), '--model', a.model, '--mcp-config', mcpConfig(a.id)];
   if (fork) args.push('--resume', fork, '--fork-session');   // new session id, parent's history
   else if (resume) args.push('--resume', a.sessionId);      // same session, picks up where it stopped
   else { a.sessionId = crypto.randomUUID(); args.push('--session-id', a.sessionId); }
 
-  const child = spawn(CLAUDE, args, { cwd: REPO, env, stdio: ['pipe', 'pipe', 'pipe'] });
+  const child = spawn(CLAUDE, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
   // stopped: who ended it on purpose ('user', 'server', 'delete'); null means it ended by itself.
   const p = procs[a.id] = { child, busy: false, bg: [], queue: [], tools: {}, subs: {}, lastResult: null, stopped: null };
   a.pid = child.pid;
@@ -389,8 +398,9 @@ function onEvent(a, p, ev) {
   }
   if (ev.type === 'system') {
     if (ev.subtype === 'init') {
-      // Emitted again every turn; a fork learns its new session id here.
-      place(a, ev.cwd);
+      // Emitted again every turn; a fork learns its new session id here. An agent saved without a cwd was started in the lookout
+      // repo whatever its workflow, so that cwd says nothing about where it works.
+      if (a.cwd) place(a, ev.cwd);
       if (a.sessionId !== ev.session_id || !a.cliModel) { a.sessionId = ev.session_id; a.cliModel = ev.model; a.auth = ev.apiKeySource; touch(a); save(a.wf); }
     } else if (ev.subtype === 'session_title_changed' && ev.title && !replaying) {
       // /rename in the chat renames its chat too, as in the VS Code extension. Not on replay: a later rename in Lookout stays.
@@ -604,8 +614,8 @@ function writers() {
   for (const a of Object.values(agents)) for (const it of a.items || []) if (it && it.k === 'tool' && (it.name === 'Write' || it.name === 'Edit')) w[it.text.slice(it.name.length + 1)] = a.id;
   return w;
 }
-// Where files are looked for and shown relative to: the repo and every workflow's folders.
-const roots = () => [...new Set([REPO, ...Object.values(workflows).flatMap((w) => w.dirs || [])])];
+// Where files are looked for and shown relative to: every workflow's folders.
+const roots = () => [...new Set(Object.values(workflows).flatMap(wfFolders))];
 const fileId = (file) => crypto.createHash('md5').update(file).digest('hex').slice(0, 16);
 // The title of a page or doc, read again only when the file changes (tcache: file -> { t, title }).
 const titled = (file, t, f) => { const c = tcache[file]; if (!c || c.t !== t) tcache[file] = { t, title: f() }; return tcache[file].title; };
@@ -646,7 +656,7 @@ function scanDocs(by) {
 const places = {}; // agent id -> { folder: time }
 function place(a, p) {
   if (!a || !p || typeof p !== 'string') return;
-  const f = path.resolve(REPO, p.replace(/^~(?=$|\/)/, os.homedir()));
+  const f = path.resolve(a.cwd || REPO, p.replace(/^~(?=$|\/)/, os.homedir()));
   (places[a.id] ||= {})[f] = clock ?? Date.now();
 }
 const unq = (t) => t.replace(/^(["'])(.*)\1$/, '$2');
@@ -761,8 +771,8 @@ function scanChanges() {
   return out.sort((a, b) => b.t - a.t);
 }
 // ---------- git graph ----------
-// The commit graph of one checkout: a Repos row by its id, or with none the lookout repo itself. Read-only git commands only.
-const gitTop = (id) => { const t = !id ? REPO : (repos.find((r) => r.id === id) || {}).top; if (!t) throw Object.assign(new Error('Repo not found'), { code: 404 }); return t; };
+// The commit graph of one checkout: a Repos row by its id. Read-only git commands only.
+const gitTop = (id) => { const t = (repos.find((r) => r.id === id) || {}).top; if (!t) throw Object.assign(new Error('Repo not found'), { code: 404 }); return t; };
 const git = (cwd, args) => new Promise((ok, no) => execFile('git', ['-C', cwd, ...args], { maxBuffer: 64 << 20 }, (e, out, err) => e ? no(new Error(String(err || e.message).trim())) : ok(out)));
 // Newest first across every ref (as VS Code's and JetBrains' graphs do); "dirty" counts uncommitted changes, shown as a row above HEAD.
 async function gitLog(top, n) {
@@ -787,12 +797,12 @@ async function gitCommit(top, h) {
 const gitDiff = (top, h, f) => h === 'WORK' ? git(top, ['diff', 'HEAD', '--', f]) : git(top, ['diff-tree', '--root', '-p', '-m', '--first-parent', '--no-commit-id', h, '--', f]);
 const sha = (h) => { if (h !== 'WORK' && !/^[0-9a-f]{40}$/.test(h || '')) throw new Error('Not a commit hash'); return h; };
 // ---------- files ----------
-// One folder's entries for the Files block: a folder of the workflow (the repo or one of its --add-dir folders) and a path inside it.
+// One folder's entries for the Files block: a folder of the workflow (wfFolders) and a path inside it.
 // Folders first, then files, by name; .git and .DS_Store left out, as VS Code's default files.exclude does. Read-only.
 const FX_HIDE = new Set(['.git', '.DS_Store']);
 function listDir(wf, root, rel) {
   const w = workflows[wf];
-  if (!w || ![REPO, ...(w.dirs || [])].includes(root)) throw Object.assign(new Error('Not a folder of this workflow'), { code: 404 });
+  if (!w || !wfFolders(w).includes(root)) throw Object.assign(new Error('Not a folder of this workflow'), { code: 404 });
   const dir = path.resolve(root, rel || '.');
   if (dir !== root && !dir.startsWith(root + path.sep)) throw new Error('Outside the folder');
   return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => !FX_HIDE.has(e.name)).map((e) => {
@@ -819,7 +829,7 @@ function walkFiles(root) {
 async function findFiles(wf) {
   const w = workflows[wf];
   if (!w) throw Object.assign(new Error('No such workflow'), { code: 404 });
-  return Promise.all([...new Set([REPO, ...(w.dirs || [])])].map(async (root) => {
+  return Promise.all(wfFolders(w).map(async (root) => {
     const c = findCache[root];
     if (c && Date.now() - c.t < FIND_TTL) return { root, files: c.files };
     let files;
@@ -1337,7 +1347,7 @@ function tasksSpan(s) {
 function wfRoots(wf) {
   const w = workflows[wf];
   if (!w) throw Object.assign(new Error('No such workflow'), { code: 404 });
-  return [...new Set([REPO, ...(w.dirs || [])])];
+  return wfFolders(w);
 }
 const listTasks = (wf) => wfRoots(wf).map(readTasks).filter(Boolean);
 // Runs a task by label (its dependencies first); resolves with whether it succeeded. A running task isn't started twice.
@@ -1589,7 +1599,7 @@ if (!Object.keys(workflows).length) newWorkflow('First workflow');
 pollFiles();
 fetchCommands();
 setInterval(pollFiles, 2000).unref();
-server.listen(PORT, '127.0.0.1', () => console.log(`Lookout POC on http://localhost:${PORT} (cwd for claude: ${REPO}, store: ${HOME})`));
+server.listen(PORT, '127.0.0.1', () => console.log(`Lookout POC on http://localhost:${PORT} (default cwd for claude: ${REPO}, store: ${HOME})`));
 setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000).unref();
 
 // Shutdown saves first, then stops the children and waits briefly so their exits are logged as stopped by the server.

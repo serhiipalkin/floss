@@ -972,8 +972,10 @@ function staleHTML(r) {
   const ws = gRepos().filter((w) => w.wt && w.main === r.top && w.div && w.div.ahead);
   return ws.length ? `<div class="row" style="font-size:11px;flex-wrap:wrap;gap:4px"><span class="mtag">Out of date</span>${ws.map((w) => `<span class="faint" title="${esc(w.top)}">${w.div.ahead} commit${s_(w.div.ahead)} in ${esc(w.branch)} (${esc(base(w.top))})</span>`).join('<span class="faint">·</span>')}</div>` : '';
 }
-// Repos: the folders this workflow was given: the lookout repo, plus the extra folders its agents get as --add-dir.
-const wfDirs = () => [...new Set([S.repo, ...((curWf() || {}).dirs || [])].filter(Boolean))];
+// Repos: the folders this workflow was given (wfDirs).
+// A workflow's folders, as the server's wfFolders: its own, else (none given) the lookout repo.
+const foldersOf = (w) => (w && w.dirs && w.dirs.length ? w.dirs : [S.repo].filter(Boolean));
+const wfDirs = () => foldersOf(curWf());
 const wdirsHTML = () => `<div class="slist">${wfDirs().map((d) => `<div class="vrow"><div class="row">${I('folder')}<b class="ell" style="flex:1">${esc(base(d))}</b>${d === S.repo ? '<span class="faint" style="font-size:11px">This repo</span>' : ''}</div><div class="mono faint ell" style="font-size:11px" title="${esc(d)}">${esc(d.replace(/^\/Users\/[^/]+/, '~'))}</div></div>`).join('')}</div>`;
 // Tasks: each workflow folder's .vscode/tasks.json, in VS Code's format, so VS Code runs the same tasks. Read again when the workflow
 // or its folders change, and by ↻; runs and their output come from the server (runs, {t:'run'}, {t:'runout'}). Open outputs are page-only.
@@ -1124,6 +1126,7 @@ async function graphLoad(k) {
   const G = gst(k), rs = gRepos();
   if (!rs.some((r) => r.id === G.repo)) G.repo = rs.length ? rs[0].id : '';
   const repo = G.repo;
+  if (!repo) { G.data = null; G.err = ''; return graphPaint(k); }
   try { const d = await gget(`/api/git/log?${gq(G, { n: G.n })}`); if (repo !== G.repo) return; G.data = d; G.err = ''; } catch (e) { G.data = null; G.err = e.message; }
   delete G.det.WORK; for (const x of Object.keys(G.diff)) if (x.startsWith('WORK:')) delete G.diff[x];
   graphPaint(k);
@@ -1196,13 +1199,14 @@ function graphHead(k) {
   if (key === G.opts) return; G.opts = key;
   const cur = rs.find((r) => r.id === G.repo);
   $(`#live [data-blk="${CSS.escape(k)}"]`).setAttribute('aria-label', cur ? `Git graph: ${base(cur.top)} · ${cur.branch}` : 'Git graph');
-  document.getElementById(`sort-${k}`).innerHTML = `<span class="row" style="gap:4px"><select data-grepo="${esc(k)}" aria-label="Repository" title="The repository whose commits are shown">${rs.length ? '' : `<option value="">Lookout repo</option>`}${rs.map((r) => `<option value="${r.id}"${r.id === G.repo ? ' selected' : ''}>${esc(base(r.top))} · ${esc(r.branch)}</option>`).join('')}</select><button class="ghost" data-act="grefresh" title="Read the commits again" aria-label="Refresh the graph">↻</button></span>`;
+  document.getElementById(`sort-${k}`).innerHTML = `<span class="row" style="gap:4px"><select data-grepo="${esc(k)}" aria-label="Repository" title="The repository whose commits are shown">${rs.length ? '' : `<option value="">No repository</option>`}${rs.map((r) => `<option value="${r.id}"${r.id === G.repo ? ' selected' : ''}>${esc(base(r.top))} · ${esc(r.branch)}</option>`).join('')}</select><button class="ghost" data-act="grefresh" title="Read the commits again" aria-label="Refresh the graph">↻</button></span>`;
 }
 function graphPaint(k) {
   graphHead(k);
   const G = gst(k), el = gBody(k), d = G.data;
   document.getElementById(`cnt-${k}`).textContent = d ? d.commits.length + (d.more ? '+' : '') : '';
   if (G.err) return void (el.innerHTML = `<div class="empty">Couldn't read the commits: ${esc(G.err)}</div>`);
+  if (!G.repo) return void (el.innerHTML = `<div class="empty">The commits of the repositories this workflow's agents work in show here.</div>`);
   if (!d) return void (el.innerHTML = `<div class="empty">Loading the commit graph…</div>`);
   if (!d.commits.length) return void (el.innerHTML = `<div class="empty">No commits in ${esc(base(d.top))} yet.</div>`);
   const cs = d.dirty && d.head ? [{ h: 'WORK', p: [d.head], s: `Uncommitted changes (${d.dirty})`, refs: [] }, ...d.commits] : d.commits;
@@ -1252,7 +1256,7 @@ function graphDup(k) {
   const c = `graph~${Date.now().toString(36)}`, at = UI.lay.findIndex((p) => p.id === k), lay = UI.lay.slice();
   store.set(gKey(c), gst(k).repo);
   graphSection(c);
-  lay.splice(at + 1, 0, { id: c, col: UI.lay[at].col });
+  lay.splice(at + 1, 0, { id: c, col: UI.lay[at].col, wf: UI.wf });
   setLayout(lay); collPaint();
   const b = $(`#live [data-blk="${CSS.escape(c)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
@@ -1418,6 +1422,16 @@ function fileOf(id) {
   const v = S.visuals.find((x) => x.id === id), d = !v && S.docs.find((x) => x.id === id), t = !v && !d && S.templates.find((x) => x.id === id);
   return v ? { ...v, url: `/visuals/${id}`, ic: 'eye' } : d ? { ...d, url: `/docs/${id}`, ic: 'doc' } : t ? { ...t, title: t.name, url: `/templates/${id}`, ic: 'tpl' } : null;
 }
+// Showing another workflow: nothing of the one left stays on screen. The floating panel closes, an unsent "New agent" (its
+// task, images and templates) waits for that workflow, the file blocks and graph copies change, and the graphs read this one's repos.
+function switchWf(id) {
+  if (id === UI.wf) return;
+  const stash = UI.newBy ||= {}, keep = { newChat: UI.newChat, draft: UI.drafts.new, atts: UI.atts.new, tpl: UI.tpl.new }, back = stash[id] || {};
+  stash[UI.wf] = keep; delete stash[id];
+  UI.newChat = back.newChat || null; UI.drafts.new = back.draft; UI.atts.new = back.atts; UI.tpl.new = back.tpl;
+  UI.wf = id; store.set('lookout.wf', id);
+  closeVisual(); render(true); layoutPaint(); phasesPaint(); graphLoad();
+}
 function openVisual(id) {
   const v = fileOf(id), p = $('#vf');
   if (!v) return;
@@ -1445,25 +1459,40 @@ function keepHeights() {
   }
 }
 // A file as a block (id "f:" + its id), placed after Chats; it is saved with the layout and re-created once the server's snapshot lists the file.
+// It belongs to the workflow it was added in (its layout entry's wf) and shows only there; the rest of the layout is shared.
 function fileSection(k, id, v) {
   $('#live').insertAdjacentHTML('beforeend', `<section class="panel fblk" data-blk="${esc(k)}" aria-label="${esc(v.title)}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I(v.ic)}<h2 class="ell" style="flex:1">${esc(v.title)}</h2><button class="ghost" data-act="vwin" data-id="${esc(id)}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button><button class="ghost" data-act="fbclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button></header><div class="pb"><iframe title="${esc(v.title)}" src="${esc(v.url)}"></iframe></div></section>`);
 }
 // Saved file blocks of this view get their sections back; ones whose file is gone leave its layout. Before the snapshot nothing is known yet.
+// A file block or graph copy saved before they had a workflow gets the one its file or repo belongs to, when that can be told.
 function fileSections() {
   if (!S.workflows.length) return;
-  const has = (k) => $(`#live [data-blk="${CSS.escape(k)}"]`), lay = UI.lay.filter((b) => !b.id.startsWith('f:') || has(b.id) || fileOf(b.id.slice(2)));
+  const has = (k) => $(`#live [data-blk="${CSS.escape(k)}"]`);
+  const wfOf = (b) => b.wf || (b.id.startsWith('f:') ? fileWf(b.id.slice(2)) : b.id.startsWith('graph~') ? fileWf(`df:${gst(b.id).repo}`) : null);
+  const lay = UI.lay.filter((b) => !b.id.startsWith('f:') || has(b.id) || fileOf(b.id.slice(2))).map((b) => (!b.wf && wfOf(b) ? { ...b, wf: wfOf(b) } : b));
   for (const b of lay) if (b.id.startsWith('f:') && !has(b.id)) fileSection(b.id, b.id.slice(2), fileOf(b.id.slice(2)));
-  if (lay.length !== UI.lay.length) setLayout(lay);
+  if (lay.length !== UI.lay.length || lay.some((b, i) => b !== UI.lay[i])) setLayout(lay);
 }
+// The workflow a file belongs to: its writer's, the one whose folder holds it, its repo's agent's, or a template's own; null when unknown.
+function fileWf(id) {
+  const ag = (a) => (a && a.wf) || null;
+  if (id.startsWith('fx:')) { const root = id.slice(3).split('\n')[0], w = S.workflows.find((x) => foldersOf(x).includes(root)); return w ? w.id : null; }
+  if (id.startsWith('df:')) { const r = S.repos.find((x) => x.id === id.slice(3).split('\n')[0]); return ag(r && A(r.agent)); }
+  const v = S.visuals.find((x) => x.id === id) || S.docs.find((x) => x.id === id), t = !v && S.templates.find((x) => x.id === id);
+  return v ? ag(A(v.agent)) : (t && t.wf) || null;
+}
+// A layout entry shows in the current workflow: every block but a file block or graph copy added in another one.
+const onWf = (p) => !p.wf || p.wf === UI.wf;
 function fileBlock(id) {
   const k = `f:${id}`, v = fileOf(id);
   if (!v) return;
-  if (!UI.lay.some((p) => p.id === k)) {
+  const had = UI.lay.find((p) => p.id === k);
+  if (!had) {
     fileSection(k, id, v);
     const at = UI.lay.findIndex((p) => p.id === 'chats'), lay = UI.lay.slice();
-    lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col });
+    lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col, wf: UI.wf });
     setLayout(lay); collPaint();
-  }
+  } else if (!onWf(had)) setLayout(UI.lay.map((p) => (p === had ? { ...p, wf: UI.wf } : p))); // added in another workflow: it moves here
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`);
   b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
@@ -1530,7 +1559,7 @@ function layoutPaint() {
   const blks = Object.fromEntries([...live.querySelectorAll('[data-blk]')].map((b) => [b.dataset.blk, b]));
   const cols = [...Array(n)].map((_, i) => { const c = document.createElement('div'); c.className = 'lcol'; c.dataset.lcol = i; return c; });
   for (const p of UI.lay) {
-    const b = blks[p.id]; if (!b) continue;
+    const b = blks[p.id]; if (!b || !onWf(p)) continue;
     const c = Math.min(p.col, n - 1);
     cols[c].append(b);
   }
@@ -1605,7 +1634,7 @@ function ccToggle(k, i) {
 }
 // Move a block to column col; before = id of the block it should sit above, or null for the end of that column.
 function moveBlock(id, col, before) {
-  const lay = UI.lay.map((p) => ({ id: p.id, col: Math.min(p.col, UI.lc - 1) })), it = lay.find((p) => p.id === id);
+  const lay = UI.lay.map((p) => ({ ...p, col: Math.min(p.col, UI.lc - 1) })), it = lay.find((p) => p.id === id);
   lay.splice(lay.indexOf(it), 1); it.col = col;
   const at = before ? lay.findIndex((p) => p.id === before) : -1;
   if (at < 0) lay.push(it); else lay.splice(at, 0, it);
@@ -1622,7 +1651,7 @@ function reshape(cols, home = 0) {
     return w && typeof r === 'number' && cs.length === UI.lr[r] && cs.every((x) => x.c >= 0 && rowOf(x.c) === r) ? cs.map((x) => w[x.c - rowStart(r)]) : null; });
   lr.forEach((_, r) => { if (lw[r]) UI.lw[wKey(r, lr)] = lw[r]; else delete UI.lw[wKey(r, lr)]; });
   store.set('lookout.lw', UI.lw);
-  setLayout(UI.lay.map((p) => { const i = cols.findIndex((x) => x.c === Math.min(p.col, n - 1)); return { id: p.id, col: i < 0 ? Math.min(home, cols.length - 1) : i }; }), lr);
+  setLayout(UI.lay.map((p) => { const i = cols.findIndex((x) => x.c === Math.min(p.col, n - 1)); return { ...p, col: i < 0 ? Math.min(home, cols.length - 1) : i }; }), lr);
 }
 // Move column from next to column to (after it if after), in that column's row; a row left with no columns goes away.
 function moveCol(from, to, after) {
@@ -1657,7 +1686,7 @@ function arrangeHTML(what) {
     const body = UI.coll[id] ? '<span>Collapsed</span>' : id === 'chats' ? curChats().filter((x) => inWf(A(x))).map((x) => `<span class="ell">${esc(A(x).title)}</span>`).join('') || '<span>No open chats</span>' : '<i></i><i style="width:60%"></i>';
     return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this block"><b class="ell" style="padding-right:22px">${esc(b.getAttribute('aria-label'))}</b>${body}<button class="ghost arrx" data-act="arrdel" data-id="${esc(id)}" aria-label="Remove from this view" title="Remove from this view">×</button></div>`;
   };
-  const col = (i, j) => `<div class="arrcol" data-acol="${i}">${n > 1 ? `<div class="arrch" draggable="true" data-acolgrip="${i}" title="Drag onto another column, in this row or another, to move this column there"><span aria-hidden="true">⠿</span>Column ${j + 1}<button class="ghost arrx" data-act="arrcoldel" data-i="${i}" aria-label="Remove this column" title="Remove this column; its blocks move to the column before it">×</button></div>` : ''}${UI.lay.filter((p) => Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`;
+  const col = (i, j) => `<div class="arrcol" data-acol="${i}">${n > 1 ? `<div class="arrch" draggable="true" data-acolgrip="${i}" title="Drag onto another column, in this row or another, to move this column there"><span aria-hidden="true">⠿</span>Column ${j + 1}<button class="ghost arrx" data-act="arrcoldel" data-i="${i}" aria-label="Remove this column" title="Remove this column; its blocks move to the column before it">×</button></div>` : ''}${UI.lay.filter((p) => onWf(p) && Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`;
   const many = UI.lr.length > 1, rows = UI.lr.map((k, r) => `<div class="arrrow" data-arow="${r}"><div class="arrrh">${many ? `<span draggable="true" data-arowgrip="${r}" title="Drag onto another row to move this row there"><span aria-hidden="true">⠿</span>Row ${r + 1}</span>` : '<span></span>'}<button data-act="arrcoladd" data-i="${r}" title="Split this row: one more column at its right end">Add column</button>${many ? `<button data-act="arrrowdel" data-i="${r}" title="Its blocks move to the row above">Remove row</button>` : ''}</div><div class="arr" style="--lc:${k}">${[...Array(k)].map((_, j) => col(rowStart(r) + j, j)).join('')}</div></div>`);
   return `<h2>Arrange blocks</h2><p>Drag a block to another place, column or row, or a column or row by its title to another position; the page behind changes when you drop it.</p><div class="arrs">${rows.join('')}</div><div class="row" style="margin-top:10px"><button data-act="arrrowadd">Add row</button></div>${addHTML()}<div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
 }
@@ -1771,7 +1800,7 @@ async function dlgOk() {
   try {
     if (d.kind === 'task') { await taskSave(d.root, { op: 'put', i: d.i, label: d.label, task: taskFromDlg(d) }); closeDlg(); }
     else if (d.kind === 'editor') { await post('/api/editor', { editor: f.editor }); closeDlg(); }
-    else if (d.kind === 'wf') { if (!f.name) throw new Error('Write a name first.'); const w = await post('/api/workflows', f); closeDlg(); UI.wf = w.id; store.set('lookout.wf', w.id); render(true); phasesPaint(); }
+    else if (d.kind === 'wf') { if (!f.name) throw new Error('Write a name first.'); const w = await post('/api/workflows', f); closeDlg(); switchWf(w.id); }
     else if (d.kind === 'wfname') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/workflows/${UI.wf}`, f); closeDlg(); }
     else if (d.kind === 'tpl') { if (!f.name) throw new Error('Write a name first.'); await post(d.id ? `/api/templates/${d.id}` : '/api/templates', d.id ? f : { ...f, visual: d.src }); tplBack(); }
     else if (d.kind === 'rename') { if (!f.title) throw new Error('Write a name first.'); await post(`/api/agents/${d.id}/rename`, f); closeDlg(); }
@@ -1845,7 +1874,7 @@ document.addEventListener('click', (e) => {
     case 'showdarch': UI.showDArch = !UI.showDArch; store.set('lookout.showDArch', UI.showDArch); return render(true);
     case 'use': UI.use[id] = !UI.use[id]; return render(true);
     case 'close': if (id === 'new') { UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; return render(true); } setChats(curChats().filter((x) => x !== id)); return render(true);
-    case 'wf': UI.wf = id; store.set('lookout.wf', id); render(true); return phasesPaint();
+    case 'wf': return switchWf(id);
     case 'wfnew': return openDlg({ kind: 'wf', dirs: [] });
     case 'wfdel': UI.dlg.confirm = true; return openDlg(UI.dlg);
     case 'wfdelno': UI.dlg.confirm = false; return openDlg(UI.dlg);

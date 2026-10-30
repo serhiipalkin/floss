@@ -1,0 +1,33 @@
+{
+  "base_commit": "50afc672144830ae1f35aa403d1f04c860187e53",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:e3b15abeaedc44f74cd339c31754d390bae9782cdb0591d764dd3350ff106dcd",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-30T075316Z-files-tasks-repos-git-graph-etc-from-lookout-workflow-all-is-2fdc",
+  "request_slug": "files-tasks-repos-git-graph-etc-from-lookout-workflow-all-is",
+  "session_id": "92ef6fe9-f07f-43d6-9957-a401beca7c19",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-30T07:53:16Z"
+}
