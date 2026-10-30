@@ -23,7 +23,8 @@
    "model": "haiku",
    "cwd": "@WORK@",
    "sessionId": "s-1",
-   "created": 978307200000
+   "created": 978307200000,
+   "dirs": []
   },
   {
    "id": "agent-1~000001",
@@ -58,7 +59,8 @@
    "cwd": "@WORK@",
    "forkedFrom": "s-1",
    "sessionId": "s-2",
-   "created": 978307230000
+   "created": 978307230000,
+   "dirs": []
   }
  ],
  "links": [

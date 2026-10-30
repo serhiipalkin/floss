@@ -97,7 +97,7 @@ function spawnAgent(a, { fork, resume } = {}) {
     a.dirs = fs0.filter((d) => d !== a.cwd);
   }
   const cwd = a.cwd || REPO;
-  const args = [...BASE_ARGS, ...(a.dirs.length ? ['--add-dir', ...a.dirs] : []), '--model', a.model, '--mcp-config', mcpConfig(a.id)];
+  const args = [...BASE_ARGS, ...(a.dirs?.length ? ['--add-dir', ...a.dirs] : []), '--model', a.model, '--mcp-config', mcpConfig(a.id)];
   if (fork) args.push('--resume', fork, '--fork-session');   // new session id, parent's history
   else if (resume) args.push('--resume', a.sessionId);      // same session, picks up where it stopped
   else { a.sessionId = crypto.randomUUID(); args.push('--session-id', a.sessionId); }

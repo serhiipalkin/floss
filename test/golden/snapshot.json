@@ -13,6 +13,7 @@
    "cwd": "@WORK@",
    "sessionId": "s-1",
    "created": 978307200000,
+   "dirs": [],
    "status": "stopped",
    "activity": "Stopped · a message resumes it",
    "items": [
@@ -196,6 +197,7 @@
    "forkedFrom": "s-1",
    "sessionId": "s-2",
    "created": 978307230000,
+   "dirs": [],
    "status": "stopped",
    "activity": "Stopped · a message resumes it",
    "items": [
