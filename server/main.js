@@ -1,9 +1,9 @@
-// Lookout's server: a small multi-agent orchestrator on top of the real Claude Code CLI. Zero dependencies.
+// Floss's server: a small multi-agent orchestrator on top of the real Claude Code CLI. Zero dependencies.
 // Run: node server/main.js  ->  http://localhost:3100. This file only starts and stops it; the order below matters:
 // folders, settings and ctags first, then restore (rebuilds chats from the logs), then polling, the slash-command probe and listening.
 //
 // Every agent we own is its own `claude -p` process (agents/). Workflow metadata and every agent's raw log are kept under
-// ~/.lookout/<repo>/ (store/); the page gets a snapshot plus patches over SSE (http/). Each feature folder has its own routes.
+// ~/.floss/<repo>/ (store/); the page gets a snapshot plus patches over SSE (http/). Each feature folder has its own routes.
 import http from 'node:http';
 import { router } from './http/router.js';
 import { routes as httpRoutes } from './http/routes.js';
@@ -81,7 +81,7 @@ if (!Object.keys(workflows).length) newWorkflow('First workflow');
 pollFiles();
 fetchCommands();
 setInterval(pollFiles, 2000).unref();
-server.listen(PORT, '127.0.0.1', () => console.log(`Lookout POC on http://localhost:${PORT} (default cwd for claude: ${REPO}, store: ${HOME})`));
+server.listen(PORT, '127.0.0.1', () => console.log(`Floss on http://localhost:${PORT} (default cwd for claude: ${REPO}, store: ${HOME})`));
 setInterval(() => { for (const res of clients) res.write(': ping\n\n'); }, 20000).unref();
 
 // Shutdown saves first, then stops the children and waits briefly so their exits are logged as stopped by the server.

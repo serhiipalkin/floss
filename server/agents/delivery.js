@@ -88,7 +88,7 @@ export function resumeAgent(a) {
 export function permit(a, rid, allow, always) {
   const p = procs[a.id], q = p && p.asks && p.asks[rid];
   if (!q) throw new Error('That request is no longer waiting for an answer');
-  const response = allow ? { behavior: 'allow', updatedInput: q.input, ...(always && q.sugg ? { updatedPermissions: q.sugg } : {}) } : { behavior: 'deny', message: 'The user denied this in Lookout' };
+  const response = allow ? { behavior: 'allow', updatedInput: q.input, ...(always && q.sugg ? { updatedPermissions: q.sugg } : {}) } : { behavior: 'deny', message: 'The user denied this in Floss' };
   p.child.stdin.write(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: rid, response } }) + '\n');
   pocLine(a, p, { type: 'poc', subtype: 'permit', rid, state: allow ? (always && q.sugg ? 'always' : 'allowed') : 'denied', at: Date.now() });
 }

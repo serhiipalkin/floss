@@ -8,8 +8,8 @@ export const procs = {};    // id -> private process state for agents we own
 export const links = [];    // { from, to, n } agent-to-agent messages sent with send_to
 // A workflow contains its agents, their chats and the phase views; agents only see and message agents in their own workflow.
 export const workflows = {}; // id -> { id, name, dirs, created, phase, openChats, hue }; hue colors its top bar
-// A workflow's folders: its dirs, else (none given) the lookout repo. Its agents start in the first and get the rest as --add-dir,
-// and its Files, Tasks and @ menu show only these, so one workflow never sees another's (or lookout's) folders.
+// A workflow's folders: its dirs, else (none given) the Floss repo. Its agents start in the first and get the rest as --add-dir,
+// and its Files, Tasks and @ menu show only these, so one workflow never sees another's (or the Floss repo's) folders.
 export const wfFolders = (w) => (w.dirs && w.dirs.length ? w.dirs : [REPO]);
 export const waiting = {};   // id -> [{ text, item, i }] messages for an agent that is not running, written when it resumes
 export const prefs = { commands: [], editor: 'neovide {file}' };

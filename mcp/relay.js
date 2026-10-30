@@ -1,21 +1,21 @@
-// Tiny MCP server (stdio, newline-delimited JSON-RPC 2.0) that lets one Lookout agent talk to the others.
-// Claude Code starts one per agent process from --mcp-config; LOOKOUT_AGENT says which agent it belongs to.
+// Tiny MCP server (stdio, newline-delimited JSON-RPC 2.0) that lets one Floss agent talk to the others.
+// Claude Code starts one per agent process from --mcp-config; FLOSS_AGENT says which agent it belongs to.
 // Tools: list_agents(), send_to(agent, text). Both are forwarded to server.js over HTTP on localhost.
 import http from 'node:http';
 import readline from 'node:readline';
 
-const SELF = process.env.LOOKOUT_AGENT || 'unknown';
-const PORT = +process.env.LOOKOUT_PORT || 3100;
+const SELF = process.env.FLOSS_AGENT || 'unknown';
+const PORT = +process.env.FLOSS_PORT || 3100;
 
 const TOOLS = [
   {
     name: 'list_agents',
-    description: 'List the other Lookout agents you can message, with their names, tasks and status. Your own name is marked "(you)". A stopped agent is resumed when you message it.',
+    description: 'List the other Floss agents you can message, with their names, tasks and status. Your own name is marked "(you)". A stopped agent is resumed when you message it.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'send_to',
-    description: 'Send a message to another Lookout agent by name (from list_agents). It arrives in that agent\'s conversation as "Message from <your name>: ...". If it is busy, it gets the message when its current turn ends. Replies, if any, come back to you the same way.',
+    description: 'Send a message to another Floss agent by name (from list_agents). It arrives in that agent\'s conversation as "Message from <your name>: ...". If it is busy, it gets the message when its current turn ends. Replies, if any, come back to you the same way.',
     inputSchema: {
       type: 'object',
       properties: { agent: { type: 'string', description: 'Name of the agent, e.g. agent-2' }, text: { type: 'string', description: 'The message' } },
@@ -61,7 +61,7 @@ readline.createInterface({ input: process.stdin }).on('line', async (line) => {
     return out({ id, result: {
       protocolVersion: params.protocolVersion || '2025-06-18',
       capabilities: { tools: {} },
-      serverInfo: { name: 'lookout', version: '0.1.0' },
+      serverInfo: { name: 'floss', version: '0.1.0' },
     } });
   }
   if (method === 'ping') return out({ id, result: {} });

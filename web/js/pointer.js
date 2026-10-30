@@ -33,7 +33,7 @@ document.addEventListener('pointerdown', (e) => {
   const p = $('#vf'), x0 = e.clientX - p.offsetLeft, y0 = e.clientY - p.offsetTop;
   p.classList.add('drag'); document.body.classList.add('dragging');
   const move = (m) => { p.style.left = `${Math.max(8, Math.min(m.clientX - x0, innerWidth - p.offsetWidth - 8))}px`; p.style.top = `${Math.max(8, Math.min(m.clientY - y0, innerHeight - p.offsetHeight - 8))}px`; };
-  const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); p.classList.remove('drag'); document.body.classList.remove('dragging'); VF.x = p.offsetLeft; VF.y = p.offsetTop; store.set('lookout.vf', VF); };
+  const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); p.classList.remove('drag'); document.body.classList.remove('dragging'); VF.x = p.offsetLeft; VF.y = p.offsetTop; store.set('floss.vf', VF); };
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up, { once: true }); document.addEventListener('pointercancel', up, { once: true });
 });

@@ -16,7 +16,7 @@ export function createTop({ task, model, wf, images, tpls: tids }) {
   // phase: the view it was started on; the page lists its docs and visuals on that view.
   const a = newAgent({ id: `agent-${++seqs.agent}`, kind: 'top', wf, parent: null, phase: workflows[wf].phase || 0, title: clip(task, 80), task, model: pickModel(model) });
   spawnAgent(a);
-  deliver(a, `[Lookout: you are ${a.id}. Other agents may message you; reach them with the lookout tools list_agents and send_to.]\n\n${t.text}${task}`, { k: 'user', from: 'you', shown: task, ...(imgs.length && { imgs }), ...(t.tpls.length && { tpls: t.tpls }) });
+  deliver(a, `[Floss: you are ${a.id}. Other agents may message you; reach them with the floss tools list_agents and send_to.]\n\n${t.text}${task}`, { k: 'user', from: 'you', shown: task, ...(imgs.length && { imgs }), ...(t.tpls.length && { tpls: t.tpls }) });
   return a;
 }
 export function createFork(parent, { task, model }) {
@@ -43,5 +43,5 @@ export function connect(a, { to, text }) {
   const other = agents[to];
   if (!other || other.kind === 'builtin' || to === a.id) throw new Error('Pick another agent started here');
   if (other.wf !== a.wf) throw new Error(`${other.id} is in another workflow`);
-  return deliver(a, `Please coordinate with ${other.id} (${other.title}). Message it with the lookout send_to tool, agent "${other.id}". ${text}`, { k: 'user', from: 'you', shown: `Coordinate with ${other.id}: ${text}`, connect: other.id });
+  return deliver(a, `Please coordinate with ${other.id} (${other.title}). Message it with the floss send_to tool, agent "${other.id}". ${text}`, { k: 'user', from: 'you', shown: `Coordinate with ${other.id}: ${text}`, connect: other.id });
 }

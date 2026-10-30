@@ -1,7 +1,7 @@
 // Files: the workflow's folders (the Repos rows) as a tree, as in VS Code's and WebStorm's explorer: one root per folder, folders
 // first, then files, by name; a folder's entries are read when it first opens (↻ reads the opened ones again). Painted on its own,
 // like the graph, so the rest of the page re-rendering keeps its scroll. A row's key is "<root>\n<path>" ("" for the root itself);
-// open folders are kept in lookout.fx (key -> true; a root is open unless set false).
+// open folders are kept in floss.fx (key -> true; a root is open unless set false).
 import { fxClick, fxStar } from './favs.js';
 import { gget } from './graph.js';
 import { base, wfDirs } from './repos.js';
@@ -9,7 +9,7 @@ import { on } from '../router.js';
 import { curWf } from '../state.js';
 import { $, I, esc, store } from '../util.js';
 
-export const FX = { open: store.get('lookout.fx', {}), dirs: {}, sel: '', key: '' };
+export const FX = { open: store.get('floss.fx', {}), dirs: {}, sel: '', key: '' };
 export const fxOpen = (k) => FX.open[k] ?? k.endsWith('\n');
 export async function fxLoad(k) {
   const w = curWf(), [root, path] = k.split('\n');
@@ -82,4 +82,4 @@ export function filesPaint(force) {
 
 on('fx', (b, id, e) => { return fxClick(id, !!b.dataset.dir); });
 on('fxrefresh', (b, id, e) => { return Object.keys(FX.dirs).forEach(fxLoad); });
-on('fxcollapse', (b, id, e) => { FX.open = {}; store.set('lookout.fx', FX.open); return filesPaint(true); });
+on('fxcollapse', (b, id, e) => { FX.open = {}; store.set('floss.fx', FX.open); return filesPaint(true); });

@@ -10,3 +10,9 @@ test('the server works from the repo root and keeps its store under the root slu
   assert.ok(stdout.includes(`default cwd for claude: ${ROOT},`), stdout);
   assert.ok(stdout.includes(`store: ${path.join(srv.home, ROOT.replace(/[^a-zA-Z0-9]/g, '-'))})`), stdout);
 });
+
+test('agents get the relay as the floss MCP server', async () => {
+  const { ALLOWED, MCP_PREFIX } = await import('../server/config.js');
+  assert.equal(MCP_PREFIX, 'mcp__floss__');
+  assert.equal(ALLOWED, 'Agent,mcp__floss__list_agents,mcp__floss__send_to');
+});

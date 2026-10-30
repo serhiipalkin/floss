@@ -78,7 +78,7 @@
     },
     {
      "k": "tool",
-     "name": "mcp__lookout__send_to",
+     "name": "mcp__floss__send_to",
      "text": "send_to → agent-2: hello from agent-1",
      "at": 978307218000,
      "ok": true,
@@ -86,7 +86,7 @@
     },
     {
      "k": "tool",
-     "name": "mcp__lookout__list_agents",
+     "name": "mcp__floss__list_agents",
      "text": "list_agents",
      "at": 978307220000,
      "ok": true,
@@ -453,5 +453,5 @@
   "opus"
  ],
  "defaultModel": "haiku",
- "store": "@TMP@/home/-Users-serhiip-projects-lookout-refactor"
+ "store": "@TMP@/home/@SLUG@"
 }

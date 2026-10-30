@@ -6,7 +6,7 @@ import { on } from '../router.js';
 import { S, UI } from '../state.js';
 import { $, I, store } from '../util.js';
 
-export const VF = store.get('lookout.vf', { x: null, y: 72, w: 760, h: 540 });
+export const VF = store.get('floss.vf', { x: null, y: 72, w: 760, h: 540 });
 export let vfFitted = null; // the size vfFit gave it; only a different size is the user's own resize
 export function vfFit() {
   const p = $('#vf'), W = innerWidth, H = innerHeight, w = Math.min(VF.w, W - 16), h = Math.min(VF.h, H - 16);
@@ -36,7 +36,7 @@ export function openVisual(id) {
 }
 export function closeVisual() { const p = $('#vf'); p.hidden = true; p.querySelector('iframe').src = 'about:blank'; }
 // Its own window is named after the file, so opening it again reloads that window and brings it to the front.
-export function popVisual(id) { const v = fileOf(id), w = v && window.open(v.url, `lookout-visual-${id}`); if (w) w.focus(); }
+export function popVisual(id) { const v = fileOf(id), w = v && window.open(v.url, `floss-visual-${id}`); if (w) w.focus(); }
 
 on('vopen', (b, id, e) => { return openVisual(id); });
 on('vimg', (b, id, e) => {

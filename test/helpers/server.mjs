@@ -45,7 +45,7 @@ export async function startServer({ entry = process.env.TEST_ENTRY || 'server/ma
   const port = 20000 + Math.floor(Math.random() * 20000);
   const child = spawn(process.execPath, [path.join(ROOT, entry)], {
     cwd: ROOT,
-    env: { PATH: '/usr/bin:/bin', HOME: process.env.HOME, POC_PORT: String(port), POC_HOME: home, CLAUDE_BIN: '/nonexistent/claude', ...env },
+    env: { PATH: '/usr/bin:/bin', HOME: process.env.HOME, FLOSS_PORT: String(port), FLOSS_HOME: home, CLAUDE_BIN: '/nonexistent/claude', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stdout = '', stderr = '';
@@ -91,7 +91,7 @@ async function firstMessage(url) {
 // Ids that hash a path (md5, 16 hex: of a file, a checkout top, or agent + file) become the tokenized string they hash.
 const md5 = (s) => crypto.createHash('md5').update(s).digest('hex').slice(0, 16);
 export function normalize(v, { work, tmp }) {
-  const tok = (x) => x.replaceAll(work, '@WORK@').replaceAll(tmp, '@TMP@').replaceAll(ROOT, '@REPO@');
+  const tok = (x) => x.replaceAll(work, '@WORK@').replaceAll(tmp, '@TMP@').replaceAll(ROOT, '@REPO@').replaceAll(ROOT.replace(/[^a-zA-Z0-9]/g, '-'), '@SLUG@');
   return JSON.parse(JSON.stringify(v, function (k, x) {
     if (k === 'id' && typeof x === 'string') {
       const src = [this.file, this.top, this.file && `${this.agent}\n${this.file}`].find((s) => typeof s === 'string' && md5(s) === x);

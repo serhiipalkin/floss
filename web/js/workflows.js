@@ -19,14 +19,14 @@ export function switchWf(id) {
   stash[UI.wf] = keep; delete stash[id];
   UI.newChat = back.newChat || null; UI.drafts.new = back.draft; UI.atts.new = back.atts; UI.tpl.new = back.tpl;
   (TK.openBy ||= {})[UI.wf] = TK.open;
-  UI.wf = id; store.set('lookout.wf', id);
+  UI.wf = id; store.set('floss.wf', id);
   closeVisual(); wfLook(); render(true); phasesPaint(); graphLoad();
 }
 // The selected workflow's own look (PER_WF): folds, heights, widths, sorts, archived toggles, chat columns and height, opened folders,
 // the graphs' repos, and which task outputs are open.
 export function wfLook() {
-  for (const [k, d] of Object.entries({ coll: {}, cColl: {}, chatH: 480, cols: 0, cSort: 0, dSort: 0, rSort: 0, vSort: 0, showArch: false, showDArch: false, showVArch: false, fbh: {}, lw: {} })) UI[k] = store.get(`lookout.${k}`, d);
-  FX.open = store.get('lookout.fx', {});
+  for (const [k, d] of Object.entries({ coll: {}, cColl: {}, chatH: 480, cols: 0, cSort: 0, dSort: 0, rSort: 0, vSort: 0, showArch: false, showDArch: false, showVArch: false, fbh: {}, lw: {} })) UI[k] = store.get(`floss.${k}`, d);
+  FX.open = store.get('floss.fx', {});
   TK.open = (TK.openBy ||= {})[UI.wf] ||= {}; TK.edit = false;
   for (const [k, G] of Object.entries(GS)) Object.assign(G, { repo: store.get(gKey(k), ''), data: null, err: '', sel: null, det: {}, diff: {}, n: 300, opts: '' });
   for (const pb of document.querySelectorAll('#live [data-blk] > .pb[data-kh]')) pb.style.height = UI.fbh[pb.parentElement.dataset.blk] ? `${UI.fbh[pb.parentElement.dataset.blk]}px` : '';

@@ -1,27 +1,42 @@
-# Lookout
+# Floss
 
-Lookout is a companion UI for working with coding agents: a local server that runs several `claude` CLI agents, lets them fork sub-agents and message each other, and a web page to chat with them and watch their work (files, changes, git graph, tasks, visuals).
+Floss is a companion UI for working with coding agents: a local server that runs several `claude` CLI agents, lets them fork sub-agents and message each other, and a web page to chat with them and watch their work (files, changes, git graph, tasks, visuals).
+
+Vanilla HTML, CSS and JavaScript in the browser, Node built-ins on the server: no dependencies, no build step.
 
 ## Run
 
 ```sh
-node server/main.js        # http://localhost:3100
-npm run poc:restart       # restart detached, logs to logs/server.log
+npm start                 # http://localhost:3100
+npm run restart           # restart detached, logs to logs/server.log
 ```
 
-How it works, its HTTP API and where it keeps data: `docs/app.md`.
+Env: `FLOSS_PORT` (3100), `FLOSS_HOME` (`~/.floss`), `FLOSS_MODEL` (`haiku`), `CLAUDE_BIN` (`claude`). How it works, its HTTP API and where it keeps data: `docs/app.md`.
 
-## Repository map
+## Check
+
+```sh
+npm test                  # characterization and unit tests (node:test)
+npm run check:ui          # loads the page in headless Chromium and clicks through it
+npm run check             # the prototype's smoke test
+```
+
+## Code map
 
 | Path | What it is |
 | --- | --- |
-| `server/` | The server (`main.js`) |
-| `web/` | The page (`index.html`) |
-| `mcp/relay.js` | MCP relay that lets agents message each other |
-| `test/` | `npm test`: characterization tests against a fixture store |
-| `docs/app.md` | How the app works, its HTTP API and where it keeps data |
-| `docs/decisions.md` | Product decisions so far and the feedback behind them |
-| `docs/prior-art.md` | How other agent tools handle agents and sub-agents |
-| `docs/superpowers/` | Specs, plans and audits |
+| `server/main.js` | Starts and stops the server; nothing else |
+| `server/config.js` | Env, paths, the fixed arguments every `claude` process gets |
+| `server/store/` | Shared state, workflow files, restore (rebuilds chats from the logs) |
+| `server/agents/` | `claude` processes, the stream-json reducer, delivery, permissions, actions, their routes |
+| `server/http/` | Router, SSE, snapshot, the page's own files |
+| `server/{workflows,visuals,templates,repos,changes,git,files,tasks,render}/` | One folder per feature, each with its routes |
+| `web/index.html` | The page shell |
+| `web/css/` | Styles by section; `theme.css` holds every color, light and dark |
+| `web/js/main.js` | The page's entry: imports every module in order, then boots |
+| `web/js/blocks/` | One module per block: renders it and registers its own `data-act` actions |
+| `mcp/relay.js` | MCP server that lets agents list and message each other |
+| `test/` | Fixture store, goldens, unit tests |
+| `tools/` | Restart script, UI check |
+| `docs/` | How the app works, product decisions, prior art, specs and plans |
 | `prototype/` | The clickable prototype from the prototyping phase, with its own docs and check |
-| `CLAUDE.md` | Instructions for coding agents working in this repo |

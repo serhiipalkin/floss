@@ -53,7 +53,7 @@ export function colWidths(r, w, save) {
   if (w) UI.lw[k] = w; else delete UI.lw[k];
   // a folded column keeps its width for when it unfolds
   if (row) row.style.setProperty('--lt', [...Array(UI.lr[r])].map((_, j) => UI.cc.c.includes(r0 + j) ? '34px' : `minmax(0,${(w ? w[j] : 1).toFixed(3)}fr)`).join(' '));
-  if (save) store.set('lookout.lw', UI.lw);
+  if (save) store.set('floss.lw', UI.lw);
 }
 // Move the divider after column i of row r by dx pixels: column i and the next one trade width, each keeping at least 240px.
 export function moveSplit(r, i, dx, px) {
@@ -65,10 +65,10 @@ export function moveSplit(r, i, dx, px) {
   colWidths(r, w.map((x, j) => f(j) ? (old ? old[j] : 1) : x / avg));
 }
 export const colPx = (r) => [...document.querySelectorAll(`#live > .lrow[data-lrow="${r}"] > .lcol`)].map((c) => c.getBoundingClientRect().width);
-// Each workflow has its own layout, and in it each phase view its own blocks, rows and columns: Brainstorm keeps lookout.lay@<wf> /
-// lookout.lc@<wf> / lookout.lr@<wf>, view p keeps lookout.lay.p@<wf> / … (by default just its mock). A workflow with none yet starts
-// from the layout all workflows used to share (lookout.lay, lookout.lay.p, …). Column widths are per row and column count, shared by all.
-export const viewKey = (k, p) => p ? `lookout.${k}.${p}` : `lookout.${k}`;
+// Each workflow has its own layout, and in it each phase view its own blocks, rows and columns: Brainstorm keeps floss.lay@<wf> /
+// floss.lc@<wf> / floss.lr@<wf>, view p keeps floss.lay.p@<wf> / … (by default just its mock). A workflow with none yet starts
+// from the layout all workflows used to share (floss.lay, floss.lay.p, …). Column widths are per row and column count, shared by all.
+export const viewKey = (k, p) => p ? `floss.${k}.${p}` : `floss.${k}`;
 export const layKey = (k, p) => `${viewKey(k, p)}@${UI.wf}`;
 export const layGet = (k, p, d) => store.get(layKey(k, p), store.get(viewKey(k, p), d));
 export function viewLoad(p) {
@@ -111,7 +111,7 @@ export function reshape(cols, home = 0) {
   const lw = rs.map((r) => { const cs = cols.filter((x) => x.r === r), w = UI.lw[wKey(r)];
     return w && typeof r === 'number' && cs.length === UI.lr[r] && cs.every((x) => x.c >= 0 && rowOf(x.c) === r) ? cs.map((x) => w[x.c - rowStart(r)]) : null; });
   lr.forEach((_, r) => { if (lw[r]) UI.lw[wKey(r, lr)] = lw[r]; else delete UI.lw[wKey(r, lr)]; });
-  store.set('lookout.lw', UI.lw);
+  store.set('floss.lw', UI.lw);
   setLayout(UI.lay.map((p) => { const i = cols.findIndex((x) => x.c === Math.min(p.col, n - 1)); return { ...p, col: i < 0 ? Math.min(home, cols.length - 1) : i }; }), lr);
 }
 // Move column from next to column to (after it if after), in that column's row; a row left with no columns goes away.
@@ -159,8 +159,8 @@ export function addHTML() {
 
 on('ccoll', (b, id, e) => { return ccToggle('c', +b.dataset.i); });
 on('rcoll', (b, id, e) => { return ccToggle('r', +b.dataset.i); });
-on('bcoll', (b, id, e) => { { const k = b.closest('[data-blk]').dataset.blk; if (UI.coll[k]) delete UI.coll[k]; else UI.coll[k] = true; store.set('lookout.coll', UI.coll); saveScroll(); collPaint(); return restoreScroll(); } });
-on('bclose', (b, id, e) => { delete UI.fbh[id]; store.set('lookout.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id)); });
+on('bcoll', (b, id, e) => { { const k = b.closest('[data-blk]').dataset.blk; if (UI.coll[k]) delete UI.coll[k]; else UI.coll[k] = true; store.set('floss.coll', UI.coll); saveScroll(); collPaint(); return restoreScroll(); } });
+on('bclose', (b, id, e) => { delete UI.fbh[id]; store.set('floss.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id)); });
 on('arrange', (b, id, e) => { return openDlg({ kind: 'arrange', what: b.dataset.what }); });
 on('arrdel', (b, id, e) => { setLayout(UI.lay.filter((p) => p.id !== id)); return openDlg(UI.dlg); });
 on('arradd', (b, id, e) => { setLayout([...UI.lay, { id, col: 0 }]); collPaint(); return openDlg(UI.dlg); });
@@ -168,7 +168,7 @@ on('arrrowadd', (b, id, e) => { addRow(); return openDlg(UI.dlg); });
 on('arrrowdel', (b, id, e) => { delRow(+b.dataset.i); return openDlg(UI.dlg); });
 on('arrcoladd', (b, id, e) => { addCol(+b.dataset.i); return openDlg(UI.dlg); });
 on('arrcoldel', (b, id, e) => { delCol(+b.dataset.i); return openDlg(UI.dlg); });
-on('pin', (b, id, e) => { if (UI.pins[id]) delete UI.pins[id]; else UI.pins[id] = true; store.set('lookout.pins', UI.pins); return render(true); });
+on('pin', (b, id, e) => { if (UI.pins[id]) delete UI.pins[id]; else UI.pins[id] = true; store.set('floss.pins', UI.pins); return render(true); });
 on('arrgo', (b, id, e) => {
   { // a card in Arrange: close it and go to that chat (its message box focused) or block
     const chat = !!b.closest('.arrg'); closeDlg();
@@ -178,5 +178,5 @@ on('arrgo', (b, id, e) => {
   }
 });
 on('lc', (b, id, e) => { return setLayout(UI.lay, [+b.dataset.n]); });
-on('seg', (b, id, e) => { UI[b.dataset.k] = +b.dataset.n; store.set(`lookout.${b.dataset.k}`, UI[b.dataset.k]); return render(true); });
+on('seg', (b, id, e) => { UI[b.dataset.k] = +b.dataset.n; store.set(`floss.${b.dataset.k}`, UI[b.dataset.k]); return render(true); });
 on('theme', (b, id, e) => { { const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; r.dataset.theme = dark ? 'light' : 'dark'; return; } });

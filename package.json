@@ -1,13 +1,14 @@
 {
-  "name": "lookout",
+  "name": "floss",
   "private": true,
   "description": "Companion UI for working with coding agents: a local server plus web UI on top of the claude CLI.",
   "scripts": {
+    "start": "node server/main.js",
+    "restart": "sh tools/restart.sh",
     "test": "node --test $(find test -name '*.test.mjs')",
     "check": "node prototype/tools/check.cjs",
-    "serve": "npx serve prototype",
-    "poc:restart": "sh tools/poc-restart.sh",
-    "check:ui": "node tools/ui-check.mjs"
+    "check:ui": "node tools/ui-check.mjs",
+    "serve": "npx serve prototype"
   },
   "devDependencies": {
     "jsdom": "24.1.3"

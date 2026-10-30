@@ -11,7 +11,7 @@ import { S, UI } from '../state.js';
 import { $, I, esc, store } from '../util.js';
 
 export const GS = {}, isGraph = (k) => k === 'graph' || k.startsWith('graph~');
-export const gKey = (k) => k === 'graph' ? 'lookout.gRepo' : `lookout.gRepo.${k}`;
+export const gKey = (k) => k === 'graph' ? 'floss.gRepo' : `floss.gRepo.${k}`;
 export const gst = (k) => GS[k] || (GS[k] = { repo: store.get(gKey(k), ''), n: 300, data: null, err: '', sel: null, det: {}, diff: {}, opts: '' });
 export const gBody = (k) => document.getElementById(`b-${k}`);
 export const gRepos = () => mergeRepos(repoRows());
@@ -19,7 +19,7 @@ export const gq = (G, o) => new URLSearchParams({ repo: G.repo, ...o }).toString
 // A server started before these routes existed answers 404 with no body.
 export async function gget(url) {
   const r = await fetch(url), t = await r.text(), j = t ? JSON.parse(t) : {};
-  if (r.status === 404 && !t) throw new Error('this server is older than the page; restart node poc/server.js');
+  if (r.status === 404 && !t) throw new Error('this server is older than the page; restart the server (npm run restart)');
   if (!r.ok) throw new Error(j.error || r.statusText || `HTTP ${r.status}`);
   return j;
 }
@@ -144,7 +144,7 @@ export function graphOpen(id) {
 // Brings block k into this view (after block `after` when it isn't there), opens it if collapsed, scrolls to it and flashes it.
 export function blkShow(k, after) {
   if (!UI.lay.some((p) => p.id === k)) { const at = UI.lay.findIndex((p) => p.id === after), lay = UI.lay.slice(); lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col }); setLayout(lay); }
-  if (UI.coll[k]) { delete UI.coll[k]; store.set('lookout.coll', UI.coll); collPaint(); }
+  if (UI.coll[k]) { delete UI.coll[k]; store.set('floss.coll', UI.coll); collPaint(); }
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
 // A graph block's section; copies have a × that takes them out of the view.

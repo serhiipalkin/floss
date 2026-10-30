@@ -11,13 +11,13 @@ import { I, esc, store } from '../util.js';
 /* ---------- docs, visual, decisions and outcomes: one block each; Docs and Visual list files agents wrote (real), the rest are mocks ---------- */
 export const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
 // Docs (Markdown) and Visual (companion pages) are the same kind of list: block id -> [all files, show-archived key, its act, noun, empty text, sort key].
-// Only files this workflow's agents wrote; one with no known writer (written outside Lookout) shows nowhere.
+// Only files this workflow's agents wrote; one with no known writer (written outside Floss) shows nowhere.
 export const FILES = {
   docs: [() => S.docs, 'showDArch', 'showdarch', 'doc', 'When an agent started on this view writes or edits a Markdown doc, such as research notes, a spec or a plan, it lands here, along with docs pinned on other views. Each one opens in a floating panel.', 'dSort'],
   vis: [() => S.visuals, 'showVArch', 'showvarch', 'visual', 'When an agent started on this view explains something with the brainstorming visual companion, the page lands here, along with visuals pinned on other views. Each one opens in a floating panel.', 'vSort'],
 };
 // A file belongs to the view its main agent was started on (agent.phase, Brainstorm when unset); a view lists its own files plus
-// the ones pinned on any view (lookout.pins, page-only like archiving).
+// the ones pinned on any view (floss.pins, page-only like archiving).
 export const viewOf = (v) => rootOf(A(v.agent)).phase || 0;
 export const wfFiles = (blk) => FILES[blk][0]().filter((v) => inWf(A(v.agent)) && (viewOf(v) === curPhase() || UI.pins[v.id])).sort((a, b) => b.t - a.t);
 // "By agent" groups files under the main agent of whoever wrote them (sub-agents and forks count as theirs). A group's time is the latest
@@ -36,7 +36,7 @@ export function fileGroups(vs) {
   return [...g.values()].sort((a, b) => b.t - a.t);
 }
 export const sortHTML = (k, what = 'files', newest = 'Newest first by modified time') => `<span class="seg" role="group" aria-label="Sort">${[[0, 'Newest', newest], [1, 'By agent', `Grouped by main agent; the group with the latest activity (its ${what}, the agent, its sub-agents or connected agents) goes first`]].map(([n, t, tip]) => `<button data-act="seg" data-k="${k}" data-n="${n}" aria-pressed="${UI[k] === n}" title="${tip}">${t}</button>`).join('')}</span>`;
-// Archiving one is cosmetic and page-only, like archiving a flow box; Docs and Visual share lookout.varch (ids are unique per file).
+// Archiving one is cosmetic and page-only, like archiving a flow box; Docs and Visual share floss.varch (ids are unique per file).
 // The header of a By agent group: its main agent, a click opens its chat.
 export const grpHTML = (r) => `<div class="fgrp">${I('bot')}<button class="flk" data-act="open" data-id="${esc(r.id)}" title="Open ${esc(nameOf(r))}'s chat">${esc(nameOf(r))}</button><span class="ell faint" style="flex:1">${esc(r.title)}</span></div>`;
 export const filesArchN = (blk) => wfFiles(blk).filter((v) => UI.varch[v.id]).length;
@@ -55,8 +55,8 @@ export function visBy(v) {
   return `<div class="row faint" style="font-size:11px">by <button class="flk" data-act="open" data-id="${esc(a.id)}" title="Open ${esc(nameOf(a))}'s chat">${esc(nameOf(a))}</button><span class="ell" style="flex:1">${esc(a.title)}</span></div>`;
 }
 
-on('varch', (b, id, e) => { if (UI.varch[id]) delete UI.varch[id]; else UI.varch[id] = true; store.set('lookout.varch', UI.varch); return render(true); });
-on('showvarch', (b, id, e) => { UI.showVArch = !UI.showVArch; store.set('lookout.showVArch', UI.showVArch); return render(true); });
-on('showdarch', (b, id, e) => { UI.showDArch = !UI.showDArch; store.set('lookout.showDArch', UI.showDArch); return render(true); });
+on('varch', (b, id, e) => { if (UI.varch[id]) delete UI.varch[id]; else UI.varch[id] = true; store.set('floss.varch', UI.varch); return render(true); });
+on('showvarch', (b, id, e) => { UI.showVArch = !UI.showVArch; store.set('floss.showVArch', UI.showVArch); return render(true); });
+on('showdarch', (b, id, e) => { UI.showDArch = !UI.showDArch; store.set('floss.showDArch', UI.showDArch); return render(true); });
 on('plink', (b, id, e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); return openVisual(id); });
 on('pcopy', (b, id, e) => { return navigator.clipboard.writeText(b.dataset.path).then(() => { b.classList.add('done'); b.title = 'Copied'; setTimeout(() => { b.classList.remove('done'); b.title = 'Copy the full path'; }, 1200); }); });

@@ -32,7 +32,7 @@ export function staleHTML(r) {
   return ws.length ? `<div class="row" style="font-size:11px;flex-wrap:wrap;gap:4px"><span class="mtag">Out of date</span>${ws.map((w) => `<span class="faint" title="${esc(w.top)}">${w.div.ahead} commit${s_(w.div.ahead)} in ${esc(w.branch)} (${esc(base(w.top))})</span>`).join('<span class="faint">·</span>')}</div>` : '';
 }
 // Repos: the folders this workflow was given (wfDirs).
-// A workflow's folders, as the server's wfFolders: its own, else (none given) the lookout repo.
+// A workflow's folders, as the server's wfFolders: its own, else (none given) the Floss repo.
 export const foldersOf = (w) => (w && w.dirs && w.dirs.length ? w.dirs : [S.repo].filter(Boolean));
 export const wfDirs = () => foldersOf(curWf());
 export const wdirsHTML = () => `<div class="slist">${wfDirs().map((d) => `<div class="vrow"><div class="row">${I('folder')}<b class="ell" style="flex:1">${esc(base(d))}</b>${d === S.repo ? '<span class="faint" style="font-size:11px">This repo</span>' : ''}</div><div class="mono faint ell" style="font-size:11px" title="${esc(d)}">${esc(d.replace(/^\/Users\/[^/]+/, '~'))}</div></div>`).join('')}</div>`;

@@ -48,7 +48,7 @@ export function setChatH(h, save) {
   UI.chatH = Math.round(Math.min(Math.max(h, 200), Math.max(200, innerHeight - 40)));
   $('#chats').style.setProperty('--chat-h', UI.chatH + 'px');
   const g = $('#chats .chgrip'); if (g) g.setAttribute('aria-valuenow', UI.chatH);
-  if (save) store.set('lookout.chatH', UI.chatH);
+  if (save) store.set('floss.chatH', UI.chatH);
 }
 // first: put a newly opened chat in the first column, where the new-agent chat it replaces sat.
 export function openChat(id, first) {

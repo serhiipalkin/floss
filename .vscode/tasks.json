@@ -1,12 +1,12 @@
 {
-  // Shown and run by Lookout's Tasks block, and by VS Code (Terminal > Run Task).
+  // Shown and run by Floss's Tasks block, and by VS Code (Terminal > Run Task).
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Restart POC server",
+      "label": "Restart Floss server",
       "type": "npm",
-      "script": "poc:restart",
-      "detail": "Stops the POC server (it saves first) and starts it again detached; logs to logs/server.log",
+      "script": "restart",
+      "detail": "Stops the Floss server (it saves first) and starts it again detached; logs to logs/server.log",
       "problemMatcher": []
     },
     {

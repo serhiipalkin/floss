@@ -1,7 +1,7 @@
 // Changed files: the uncommitted changes (git status) of this workflow's checkouts (the Where agents work rows), one row per file with
 // every agent of the workflow that changed it with Write, Edit or MultiEdit; a file none of them did (Bash, someone else) shows with
-// no agent. Grouped (lookout.cSort) by checkout, by agent (a row per file and agent) or by folder (a checkout's directory), newest
-// group first. A click on a group's header folds it (lookout.cColl, per grouping); Collapse all folds every group of the grouping.
+// no agent. Grouped (floss.cSort) by checkout, by agent (a row per file and agent) or by folder (a checkout's directory), newest
+// group first. A click on a group's header folds it (floss.cColl, per grouping); Collapse all folds every group of the grouping.
 import { A, nameOf } from '../agents.js';
 import { ago } from './docs.js';
 import { archUp, base, repoRows, s_ } from './repos.js';
@@ -46,5 +46,5 @@ export function chgHTML() {
 export const chgSortHTML = () => `<span class="row" style="gap:4px">${CHG.keys.length ? `<button class="ghost" data-act="call" title="${chgAllColl() ? 'Expand every group' : 'Collapse every group'}">${chgAllColl() ? 'Expand all' : 'Collapse all'}</button>` : ''}<span class="seg" role="group" aria-label="Group">${[[0, 'By repo', 'Grouped by git repository or worktree'], [1, 'By agent', 'Grouped by the agent that changed them'], [2, 'By folder', 'Grouped by the folder they are in, within each repository']].map(([n, t, tip]) => `<button data-act="seg" data-k="cSort" data-n="${n}" aria-pressed="${UI.cSort === n}" title="${tip}">${t}</button>`).join('')}</span></span>`;
 export const chgN = () => new Set(chgRows().map((c) => c.file)).size;
 
-on('cgrp', (b, id, e) => { if (UI.cColl[id]) delete UI.cColl[id]; else UI.cColl[id] = 1; store.set('lookout.cColl', UI.cColl); return render(true); });
-on('call', (b, id, e) => { { const c = !chgAllColl(); for (const k of CHG.keys) if (c) UI.cColl[k] = 1; else delete UI.cColl[k]; store.set('lookout.cColl', UI.cColl); return render(true); } });
+on('cgrp', (b, id, e) => { if (UI.cColl[id]) delete UI.cColl[id]; else UI.cColl[id] = 1; store.set('floss.cColl', UI.cColl); return render(true); });
+on('call', (b, id, e) => { { const c = !chgAllColl(); for (const k of CHG.keys) if (c) UI.cColl[k] = 1; else delete UI.cColl[k]; store.set('floss.cColl', UI.cColl); return render(true); } });

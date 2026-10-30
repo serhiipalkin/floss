@@ -1,4 +1,4 @@
-// Every block whose body can be resized (CSS resize on its .pb) keeps the height it was dragged to, per block in lookout.fbh,
+// Every block whose body can be resized (CSS resize on its .pb) keeps the height it was dragged to, per block in floss.fbh,
 // so a new resizable block needs nothing more; layoutPaint runs this after any block is added. A collapsed or hidden block measures 0 and is skipped.
 import { A } from '../agents.js';
 import { flash } from './chats.js';
@@ -16,7 +16,7 @@ export function keepHeights() {
     if (pb.dataset.kh || getComputedStyle(pb).resize === 'none') continue;
     const k = pb.parentElement.dataset.blk; pb.dataset.kh = 1;
     if (UI.fbh[k]) pb.style.height = `${UI.fbh[k]}px`;
-    new ResizeObserver(() => { const h = pb.offsetHeight; if (!h || h === UI.fbh[k] || !pb.isConnected) return; UI.fbh[k] = h; store.set('lookout.fbh', UI.fbh); }).observe(pb);
+    new ResizeObserver(() => { const h = pb.offsetHeight; if (!h || h === UI.fbh[k] || !pb.isConnected) return; UI.fbh[k] = h; store.set('floss.fbh', UI.fbh); }).observe(pb);
   }
 }
 // A file as a block (id "f:" + its id), placed after Chats; it is saved with the layout and re-created once the server's snapshot lists the file.
@@ -58,4 +58,4 @@ export function fileBlock(id) {
 }
 addEventListener('resize', () => { if (!$('#vf').hidden) vfFit(); });
 
-on('fbclose', (b, id, e) => { delete UI.fbh[id]; store.set('lookout.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id)); });
+on('fbclose', (b, id, e) => { delete UI.fbh[id]; store.set('floss.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id)); });

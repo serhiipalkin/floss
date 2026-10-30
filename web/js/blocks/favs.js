@@ -1,5 +1,5 @@
 // Favourites: chats from Discussion flow, files and folders from Files, docs and visuals, starred per workflow, newest first (page-only, like pins:
-// lookout.favs: workflow id -> [{ id, t, name }]). Files and folders are "fx:" + their Files key, chats their agent id; t is chat, file, dir, doc or vis.
+// floss.favs: workflow id -> [{ id, t, name }]). Files and folders are "fx:" + their Files key, chats their agent id; t is chat, file, dir, doc or vis.
 import { A, nameOf } from '../agents.js';
 import { openChat } from './chats.js';
 import { FX, filesPaint, fxIcon, fxOpen } from './files.js';
@@ -16,7 +16,7 @@ export const isFav = (id) => favList().some((f) => f.id === id);
 export function favToggle(id, t, name) {
   const l = favList().filter((f) => f.id !== id);
   if (l.length === favList().length) l.unshift({ id, t, name });
-  UI.favs[UI.wf] = l; store.set('lookout.favs', UI.favs);
+  UI.favs[UI.wf] = l; store.set('floss.favs', UI.favs);
   filesPaint(true); render(true);
 }
 export const favTip = (on) => on ? 'Remove from Favourites' : 'Add to Favourites';
@@ -46,14 +46,14 @@ export function favsHTML() {
 export function fxReveal(k) {
   const [root, path] = k.split('\n'), ps = path.split('/');
   for (let i = 1; i <= ps.length; i++) FX.open[`${root}\n${ps.slice(0, i).join('/')}`] = true;
-  delete FX.open[`${root}\n`]; store.set('lookout.fx', FX.open);
+  delete FX.open[`${root}\n`]; store.set('floss.fx', FX.open);
   FX.sel = k; FX.reveal = k; blkShow('files', 'wdirs'); filesPaint(true);
 }
 // A click selects; a click on the selected file opens it in the floating panel, as visuals and docs open.
 export function fxClick(k, dir) {
   if (!dir && FX.sel === k) return openVisual(`fx:${k}`);
   FX.sel = k;
-  if (dir) { FX.open[k] = !fxOpen(k); if (FX.open[k] === k.endsWith('\n')) delete FX.open[k]; store.set('lookout.fx', FX.open); }
+  if (dir) { FX.open[k] = !fxOpen(k); if (FX.open[k] === k.endsWith('\n')) delete FX.open[k]; store.set('floss.fx', FX.open); }
   filesPaint(true);
 }
 

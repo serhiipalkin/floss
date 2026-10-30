@@ -71,5 +71,5 @@ export function flowHTML() {
   return `<div class="flanes" style="--n:${Math.min(R.length, 3)}">${R.map((r) => { const t = subTree(r.id); return `<div class="flane">${topBox(r)}<div class="frows">${t || UI.q.trim() ? t : '<div class="empty">Sub-agents show up here: forks you start, and ones the agent starts itself.</div>'}</div></div>`; }).join('')}</div>`;
 }
 
-on('arch', (b, id, e) => { if (UI.arch[id]) delete UI.arch[id]; else UI.arch[id] = true; store.set('lookout.arch', UI.arch); return render(true); });
-on('showarch', (b, id, e) => { UI.showArch = !UI.showArch; store.set('lookout.showArch', UI.showArch); return render(true); });
+on('arch', (b, id, e) => { if (UI.arch[id]) delete UI.arch[id]; else UI.arch[id] = true; store.set('floss.arch', UI.arch); return render(true); });
+on('showarch', (b, id, e) => { UI.showArch = !UI.showArch; store.set('floss.showArch', UI.showArch); return render(true); });

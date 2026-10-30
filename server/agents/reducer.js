@@ -9,7 +9,7 @@ import { addItem, newAgent, touch, updItem } from '../store/items.js';
 import { save } from '../store/persist.js';
 import { agents, flags } from '../store/state.js';
 
-// Lookout's own lines in an agent's log: process start and end, stderr, and every message written to stdin with how the
+// Floss's own lines in an agent's log: process start and end, stderr, and every message written to stdin with how the
 // chat shows it. Live they are logged and applied; on restart the same onPoc applies them again, so the chat comes back the same.
 export function pocLine(a, p, ev) {
   fs.appendFileSync(logPath(a.id), JSON.stringify(ev) + '\n');
@@ -71,12 +71,12 @@ export function onEvent(a, p, ev) {
   }
   if (ev.type === 'system') {
     if (ev.subtype === 'init') {
-      // Emitted again every turn; a fork learns its new session id here. An agent saved without a cwd was started in the lookout
+      // Emitted again every turn; a fork learns its new session id here. An agent saved without a cwd was started in the Floss
       // repo whatever its workflow, so that cwd says nothing about where it works.
       if (a.cwd) p.fx.place(a, ev.cwd);
       if (a.sessionId !== ev.session_id || !a.cliModel) { a.sessionId = ev.session_id; a.cliModel = ev.model; a.auth = ev.apiKeySource; touch(a); save(a.wf); }
     } else if (ev.subtype === 'session_title_changed' && ev.title && !flags.replaying) {
-      // /rename in the chat renames its chat too, as in the VS Code extension. Not on replay: a later rename in Lookout stays.
+      // /rename in the chat renames its chat too, as in the VS Code extension. Not on replay: a later rename in Floss stays.
       a.title = clip(String(ev.title).trim(), 80); touch(a); save(a.wf);
     } else if (ev.subtype === 'background_tasks_changed') {
       p.bg = ev.tasks || [];

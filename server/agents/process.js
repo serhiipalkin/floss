@@ -11,9 +11,10 @@ import { setCommands } from '../settings.js';
 import { touch } from '../store/items.js';
 import { save } from '../store/persist.js';
 import { agents, procs, waiting, wfFolders, workflows } from '../store/state.js';
+import { MCP_NAME } from '../config.js';
 
 export function mcpConfig(name) {
-  return JSON.stringify({ mcpServers: { lookout: { type: 'stdio', command: process.execPath, args: [RELAY], env: { LOOKOUT_AGENT: name, LOOKOUT_PORT: String(PORT) } } } });
+  return JSON.stringify({ mcpServers: { [MCP_NAME]: { type: 'stdio', command: process.execPath, args: [RELAY], env: { FLOSS_AGENT: name, FLOSS_PORT: String(PORT) } } } });
 }
 // Force the subscription login: never let an API key or token reach a child.
 export function childEnv() {
@@ -43,7 +44,7 @@ export function spawnAgent(a, { fork, resume } = {}) {
   const env = childEnv();
 
   // Folders the workflow has right now; an agent keeps the ones it started with, also when resumed. Its cwd is the first of them;
-  // a fork starts in its parent's (Claude Code finds a session by its cwd), and one saved without a cwd started in the lookout repo.
+  // a fork starts in its parent's (Claude Code finds a session by its cwd), and one saved without a cwd started in the Floss repo.
   if (!resume) {
     const fs0 = workflows[a.wf] ? wfFolders(workflows[a.wf]) : [REPO], par = fork && agents[a.parent];
     a.cwd = par ? par.cwd || REPO : fs0[0];
@@ -64,7 +65,7 @@ export function spawnAgent(a, { fork, resume } = {}) {
   pocLine(a, p, { type: 'poc', subtype: 'spawn', resume: fork || (resume ? a.sessionId : null), fork: !!fork, at: Date.now() });
   save(a.wf);
 
-  // The log is appended across restarts, never truncated: raw stdout lines plus Lookout's own "poc" lines.
+  // The log is appended across restarts, never truncated: raw stdout lines plus Floss's own "poc" lines.
   readline.createInterface({ input: child.stdout }).on('line', (line) => {
     if (a.gone) return;
     fs.appendFileSync(logPath(a.id), line + '\n');
