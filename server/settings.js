@@ -1,13 +1,12 @@
 // The CLI's slash commands, kept for the composer's autocomplete.
-import { CMD_FILE } from './config.js';
+import { CMD_FILE, HOME, SETTINGS } from './config.js';
 import { emit } from './http/sse.js';
 import { writeAtomic } from './store/persist.js';
-import { prefs } from './store/state.js';
+import { prefs, roots, scan } from './store/state.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { HOME, SETTINGS } from './config.js';
-import { roots, scan } from './store/state.js';
+import { body, json, jsonOnly } from './http/util.js';
 
 export function setCommands(cmds) {
   const next = cmds.filter((c) => !c.name.startsWith('_')).map(({ name, description, argumentHint }) => ({ name, description, argumentHint }));
@@ -34,3 +33,9 @@ export function openInEditor(file) {
     c.once('spawn', () => { c.unref(); ok({ ok: true }); });
   });
 }
+
+export const routes = [
+  ['POST', /^\/api\/edit(or)?$/, jsonOnly],
+  ['POST', '/api/edit', async ({ req, res }) => json(res, 200, await openInEditor((await body(req)).file))],
+  ['POST', '/api/editor', async ({ req, res }) => { setEditor((await body(req)).editor); return json(res, 200, { editor: prefs.editor }); }],
+];

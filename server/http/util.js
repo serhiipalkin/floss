@@ -20,3 +20,15 @@ export function serveStatic(pathname, res) {
   fs.createReadStream(file).on('error', () => res.end()).pipe(res);
 }
 export const json = (res, code, v) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
+
+// A page the server renders, or 404 when it is gone.
+export function page(res, html, headers = {}) {
+  if (html == null) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', ...headers });
+  res.end(html);
+}
+
+// A handler's answer for "not mine, let later routes try".
+export const NEXT = Symbol('next');
+// JSON only: a page on another site can't send that without asking first, so it can't start a task or an editor.
+export const jsonOnly = ({ req, res }) => (/^application\/json/.test(req.headers['content-type'] || '') ? NEXT : json(res, 415, { error: 'Send JSON' }));

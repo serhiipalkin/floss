@@ -1,0 +1,57 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { IMG_DIR } from '../config.js';
+import { agents, owned } from '../store/state.js';
+import { save } from '../store/persist.js';
+import { touch } from '../store/items.js';
+import { useTemplates } from '../templates/templates.js';
+import { body, json } from '../http/util.js';
+import { connect, createFork, createTop, relay } from './actions.js';
+import { deliver, imgType, permit, saveImages } from './delivery.js';
+import { clip } from './labels.js';
+import { interruptAgent, stopAgent } from './process.js';
+
+async function action({ res, m, req }) {
+  const a = agents[decodeURIComponent(m[1])];
+  if (!a) return json(res, 404, { error: 'No such agent' });
+  const b = await body(req);
+  if (m[2] === 'stop') { stopAgent(a); return json(res, 200, { ok: true }); }
+  if (m[2] === 'interrupt') { interruptAgent(a); return json(res, 200, { ok: true }); }
+  if (m[2] === 'permit') { permit(a, String(b.rid), !!b.allow, !!b.always); return json(res, 200, { ok: true }); }
+  if (m[2] === 'rename') {
+    const title = String(b.title || '').trim();
+    if (!title) return json(res, 400, { error: 'Write a name first' });
+    a.title = clip(title, 80); touch(a); save(a.wf);
+    return json(res, 200, { ok: true });
+  }
+  if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; message it through its parent` });
+  if (m[2] === 'send') {
+    const text = String(b.text || '').trim(), imgs = saveImages(b.images), t = useTemplates(b.templates, a.wf);
+    if (!text && !imgs.length) return json(res, 400, { error: 'Write a message or attach an image first' });
+    return json(res, 200, deliver(a, t.text + text, { k: 'user', from: 'you', ...(imgs.length && { imgs }), ...(t.tpls.length && { shown: text, tpls: t.tpls }) }));
+  }
+  if (!String(b.text || b.task || '').trim()) return json(res, 400, { error: 'Write a message first' });
+  if (m[2] === 'sub') return json(res, 200, { id: createFork(a, { task: String(b.task).trim(), model: b.model }).id });
+  if (m[2] === 'connect') return json(res, 200, connect(a, b));
+}
+
+export const routes = [
+  ['GET', /^\/images\/([0-9a-f]{32}\.(?:png|jpg|gif|webp))$/, ({ res, m }) => {
+    const file = path.join(IMG_DIR, m[1]);
+    if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': imgType(m[1]), 'cache-control': 'max-age=31536000, immutable' });
+    fs.createReadStream(file).pipe(res);
+  }],
+  // Used by mcp/relay.js for list_agents: agents we own that can receive messages (stopped ones resume when messaged).
+  ['GET', '/api/agents', ({ res, q }) => {
+    const self = agents[q.get('self')];
+    return json(res, 200, owned().filter((a) => !self || a.wf === self.wf).map((a) => ({ name: a.id, title: a.title, status: a.status, parent: a.parent })));
+  }],
+  ['POST', '/api/agents', async ({ req, res }) => {
+    const b = await body(req);
+    if (!String(b.task || '').trim()) return json(res, 400, { error: 'Write a task first' });
+    return json(res, 200, { id: createTop({ task: String(b.task).trim(), model: b.model, wf: b.wf, images: b.images, tpls: b.templates }).id });
+  }],
+  ['POST', '/api/relay', async ({ req, res }) => json(res, 200, relay(await body(req)))],
+  ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit)$/, action],
+];
