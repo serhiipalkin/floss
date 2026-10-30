@@ -1,0 +1,33 @@
+{
+  "base_commit": "ed4740e09fe727fcc27239b4439117fe770d0231",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:9755747e5d06f5c54db25991c2b06f69e7965e4eb5828baaea141f6f2e160176",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-10-30T091523Z-the-project-has-grown-from-just-proof-of-concept-to-the-one-f13c",
+  "request_slug": "the-project-has-grown-from-just-proof-of-concept-to-the-one",
+  "session_id": "11dce484-9a89-4082-b422-08ce51a8569e",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-10-30T09:15:23Z"
+}
