@@ -1,0 +1,85 @@
+import { A, famOf, fst, kidsOf, nameOf, nb, running, shown, usageText } from '../agents.js';
+import { atHTML, attachBtn, histHTML, slashHTML, thumbsHTML, tplBtn, tplComposerHTML } from './composer.js';
+import { convHTML } from './conversation.js';
+import { boxActs } from './flow.js';
+import { openDlg, openNew, post } from '../dialogs.js';
+import { render } from '../render.js';
+import { on } from '../router.js';
+import { S, UI, curChats, inWf, setChats } from '../state.js';
+import { $, I, esc, store } from '../util.js';
+
+export function colHTML(id) {
+  const a = A(id), b = a.kind === 'builtin', f = famOf(a), kids = kidsOf(a.id).map((k) => nb(k.id, 'c')).join('');
+  const hint = !running(a) ? 'Not running: Enter resumes its saved session' : a.status === 'working' ? 'Busy: your message waits for the end of its turn · Esc stops the turn' : 'Enter to send · Shift+Enter for a new line';
+  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${tplComposerHTML(a.id)}${thumbsHTML(a.id)}${histHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}${atHTML(a.id)}<div class="row">${attachBtn(a.id)}${tplBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
+  const label = `${esc(b ? nameOf(a) + ' · read-only' : a.id + ' · ' + a.model)}${a.status === 'stopped' ? ' · Stopped' : ''}`, open = !!UI.use[a.id];
+  const name = a.usage ? `<button class="ghost cname ell" data-act="use" data-id="${a.id}" aria-expanded="${open}" title="${open ? 'Hide' : 'Show'} usage">${label}</button>` : `<span class="muted ell cname">${label}</span>`;
+  return `<section class="panel chcol${f ? ` fam fam${f}` : ''}" data-col="${a.id}" aria-label="Chat: ${esc(a.title)}"><header><span class="bgrip" draggable="true" data-cgrip="${a.id}" title="Drag to move this chat" aria-hidden="true">⠿</span>${nb(a.id)}${f ? '<span class="fdot" aria-hidden="true"></span>' : ''}${I(b ? 'bot' : a.kind === 'fork' ? 'branch' : 'terminal')}<h2 class="ell" style="min-width:0"><button class="ctitle" data-act="rename" data-id="${a.id}" title="${esc(a.title)}
+Click to rename">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</button></h2>${kids}${fst(a)}${name}${boxActs(a, 'ghost')}<button class="ghost" data-act="close" data-id="${a.id}" aria-label="Close this chat">×</button></header>${a.usage && open ? `<div class="cuse" title="${esc(a.cmd || '')}">${esc(usageText(a))}</div>` : ''}
+    <div class="fconv" data-conv="${a.id}">${convHTML(a)}</div>${foot}${subsHTML(a)}</section>`;
+}
+// Its running sub-agents under the composer, as Claude Code's footer lists them: "● main" (this agent), then per sub-agent
+// "○ type  task" with the time since start and tokens so far on the right. A click opens its chat.
+export const since = (t) => { const s = Math.max(0, Math.floor((Date.now() - t) / 1000)); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`; };
+export const fmtTok = (n) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
+export function subsHTML(a) {
+  const l = kidsOf(a.id).filter((k) => k.status === 'working');
+  if (!l.length) return '';
+  return `<div class="fsubs" role="group" aria-label="${l.length} running sub-agent${l.length === 1 ? '' : 's'}"><div class="fmain">● main</div>${l.map((k) => `<button class="fsub" data-act="open" data-id="${esc(k.id)}" title="${esc(k.activity || k.title)} · open ${esc(nameOf(k))}'s chat"><span aria-hidden="true">○</span><span class="ft">${esc(k.kind === 'fork' ? 'fork' : k.subtype || 'sub-agent')}</span><span class="fd ell">${esc(k.title)}</span><span class="fr"><span data-since="${k.created}">${since(k.created)}</span>${k.usage && k.usage.total_tokens ? ` · ↓ ${fmtTok(k.usage.total_tokens)} tokens` : ''}</span></button>`).join('')}</div>`;
+}
+// "New agent" opens this empty chat first; its first message is the task that starts the agent. It lives only in the page.
+export function newColHTML() {
+  return `<section class="panel chcol" data-col="new" aria-label="Chat: new agent"><header>${I('terminal')}<h2 class="ell" style="min-width:0">New agent</h2><span class="muted ell" style="font-size:12px">Not started</span><span style="flex:1"></span><button class="ghost" data-act="close" data-id="new" aria-label="Close this chat without starting an agent">×</button></header>
+    <div class="fconv" data-conv="new"><div class="fsys">Your first message is the task. Sending it starts its own <span class="mono">claude</span> process and session in this repo, with its own lane; it can message other agents by name.</div></div>
+    <div class="fcomp" data-comp="new">${tplComposerHTML('new')}${thumbsHTML('new')}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="new" aria-label="Task for the new agent" placeholder="What should this agent do?">${esc(UI.drafts.new || '')}</textarea></div>${atHTML('new')}<div class="row">${attachBtn('new')}${tplBtn('new')}<label class="row faint" style="font-size:11px">Model<select data-newmodel aria-label="Model for the new agent">${S.models.map((m) => `<option ${m === UI.newChat.model ? 'selected' : ''}>${m}</option>`).join('')}</select></label>${UI.newChat.err ? `<span class="err" style="font-size:11px">${esc(UI.newChat.err)}</span>` : ''}<span class="faint" style="font-size:11px">Enter starts the agent</span></div></div></section>`;
+}
+export function chatsHTML() {
+  const open = curChats().filter((id) => inWf(A(id))); // ids from storage may not have arrived yet
+  $('#chatn').textContent = open.length ? `${open.length} open · up to 3` : '';
+  $('#charr').hidden = open.length < 2;
+  if (!open.length && !UI.newChat) return '<div class="empty">Click a box in the discussion flow to open its chat here.</div>';
+  shown.splice(0, shown.length, ...open);
+  const cols = open.map((id) => colHTML(id));
+  if (UI.newChat) cols.unshift(newColHTML());
+  return `<div class="chcols" style="--n:${UI.cols || cols.length}">${cols.join('')}</div><div class="chgrip" role="separator" aria-orientation="horizontal" aria-label="Chat height" aria-valuenow="${UI.chatH}" tabindex="0" title="Drag to change chat height; double-click to reset"></div>`;
+}
+// Every chat column shares one height, kept across reloads. The variable sits on #chats so re-renders keep it.
+export function setChatH(h, save) {
+  UI.chatH = Math.round(Math.min(Math.max(h, 200), Math.max(200, innerHeight - 40)));
+  $('#chats').style.setProperty('--chat-h', UI.chatH + 'px');
+  const g = $('#chats .chgrip'); if (g) g.setAttribute('aria-valuenow', UI.chatH);
+  if (save) store.set('lookout.chatH', UI.chatH);
+}
+// first: put a newly opened chat in the first column, where the new-agent chat it replaces sat.
+export function openChat(id, first) {
+  const l = curChats().filter((x) => inWf(A(x)));
+  if (!l.includes(id)) { if (l.length >= 3) l.pop(); first ? l.unshift(id) : l.push(id); }
+  setChats(l);
+  render(true);
+  requestAnimationFrame(() => { const c = document.querySelector(`[data-col="${CSS.escape(id)}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); flash(c); } });
+}
+export function flash(el) { el.classList.remove('fflash'); void el.offsetWidth; el.classList.add('fflash'); }
+export function jump(id) {
+  const el = document.querySelector(`#flow [data-box="${CSS.escape(id)}"]`);
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' }); flash(el);
+}
+
+/* ---------- events ---------- */
+// A click anywhere in a chat that isn't on a control puts the cursor in its message box, so you can just start typing.
+// Not after selecting text (the selection would be lost) and not inside the header or the floating panels.
+document.addEventListener('click', (e) => {
+  const col = e.target.closest && e.target.closest('.chcol');
+  if (!col || e.target.closest('button, a, input, textarea, select, label, summary, [data-act], [contenteditable], header') || String(getSelection())) return;
+  const t = col.querySelector('textarea[data-draft]');
+  if (t && document.activeElement !== t) t.focus({ preventScroll: true });
+});
+
+on('open', (b, id, e) => { return openChat(id); });
+on('permit', (b, id, e) => { b.disabled = true; return post(`/api/agents/${id}/permit`, { rid: b.dataset.rid, allow: !!b.dataset.allow, always: !!b.dataset.always }).catch((er) => { b.disabled = false; alert(er.message); }); });
+on('close', (b, id, e) => { if (id === 'new') { UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; return render(true); } setChats(curChats().filter((x) => x !== id)); return render(true); });
+on('jump', (b, id, e) => { e.stopPropagation(); return jump(id); });
+on('new', (b, id, e) => { return openNew(); });
+on('rename', (b, id, e) => { return openDlg({ kind: 'rename', id }); });
+on('sub', (b, id, e) => { return openDlg({ kind: 'sub', id }); });
+on('connect', (b, id, e) => { return openDlg({ kind: 'connect', id }); });

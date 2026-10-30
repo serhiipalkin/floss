@@ -1,0 +1,35 @@
+import { byAge } from './agents.js';
+import { fileSections } from './blocks/fileblock.js';
+import { graphLoad } from './blocks/graph.js';
+import { openDlg } from './dialogs.js';
+import { layoutPaint } from './layout.js';
+import { phasesPaint } from './phases.js';
+import { collPaint } from './side.js';
+import { S, UI, setS } from './state.js';
+import { store } from './util.js';
+import { wfLook } from './workflows.js';
+
+/* ---------- server state over SSE ---------- */
+export function apply(p) {
+  if (p.t === 'snapshot') { setS({ agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], repos: p.repos || [], changes: p.changes || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', editor: p.editor || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }); for (const a of p.agents) S.agents[a.id] = a; }
+  else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
+  else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
+  else if (p.t === 'items') { const a = S.agents[p.id]; if (a) a.items = p.items; }
+  else if (p.t === 'links') S.links = p.links;
+  else if (p.t === 'workflows') S.workflows = p.workflows;
+  else if (p.t === 'visuals') S.visuals = p.visuals;
+  else if (p.t === 'commands') S.commands = p.commands;
+  else if (p.t === 'docs') S.docs = p.docs;
+  else if (p.t === 'templates') S.templates = p.templates;
+  else if (p.t === 'repos') S.repos = p.repos;
+  else if (p.t === 'changes') S.changes = p.changes;
+  else if (p.t === 'editor') S.editor = p.editor;
+  else if (p.t === 'run') S.runs[p.run.id] = p.run;
+  else if (p.t === 'runout') { const r = S.runs[p.id]; if (r) r.out = (r.out + p.s).slice(-200000); }
+  // Fall back to the first workflow when the remembered one is gone (deleted, or another store).
+  if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('lookout.wf', UI.wf); wfLook(); }
+  if (p.t === 'snapshot' || p.t === 'repos') graphLoad(); // an agent worked in a repo: it may have committed; after the workflow is known, its repos are
+  if ((p.t === 'snapshot' || p.t === 'templates') && UI.dlg && UI.dlg.kind === 'tpls') openDlg(UI.dlg); // the list follows saves, edits and deletes
+  if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
+  if (p.t === 'snapshot') { fileSections(); layoutPaint(); collPaint(); }
+}
