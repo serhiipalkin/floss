@@ -45,7 +45,8 @@ export async function startServer({ entry = process.env.TEST_ENTRY || 'server/ma
   const port = 20000 + Math.floor(Math.random() * 20000);
   const child = spawn(process.execPath, [path.join(ROOT, entry)], {
     cwd: ROOT,
-    env: { PATH: '/usr/bin:/bin', HOME: process.env.HOME, FLOSS_PORT: String(port), FLOSS_HOME: home, CLAUDE_BIN: '/nonexistent/claude', ...env },
+    // HOME is the temp dir too, so a server that ignores FLOSS_HOME can never touch the real store.
+    env: { PATH: '/usr/bin:/bin', HOME: tmp, FLOSS_PORT: String(port), FLOSS_HOME: home, CLAUDE_BIN: '/nonexistent/claude', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stdout = '', stderr = '';

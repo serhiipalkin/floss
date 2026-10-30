@@ -453,5 +453,5 @@
   "opus"
  ],
  "defaultModel": "haiku",
- "store": "@TMP@/home/@SLUG@"
+ "store": "~/home/@SLUG@"
 }
