@@ -1,13 +1,17 @@
 {
   "name": "lookout",
   "private": true,
-  "description": "Companion UI for working with coding agents. Clickable prototype.",
+  "description": "Companion UI for working with coding agents: a local server plus web UI on top of the claude CLI.",
   "scripts": {
-    "check": "node tools/check.js",
+    "test": "node --test test/",
+    "check": "node prototype/tools/check.cjs",
     "serve": "npx serve prototype",
     "poc:restart": "sh tools/poc-restart.sh"
   },
   "devDependencies": {
     "jsdom": "24.1.3"
+  },
+  "engines": {
+    "node": ">=20.11"
   }
 }

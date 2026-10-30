@@ -42,8 +42,8 @@ Once coding agents arrived, the hard part of the job moved. Today's tools don't 
 | --- | --- |
 | `README.md` | How to run the prototype and the smoke test |
 | `poc/README.md` | POC features, CLI flags, persistence and stream quirks |
-| `docs/concept.md` | Layout, phases, widget catalog |
-| `docs/brainstorm.md` | Brainstorm model and traceability |
-| `docs/data-sources.md` | How each widget maps to real Claude Code data |
-| `docs/decisions.md` | What the owner asked for and rejected |
-| `docs/roadmap.md` | Next steps and open questions |
+| `concept.md` | Layout, phases, widget catalog |
+| `brainstorm.md` | Brainstorm model and traceability |
+| `data-sources.md` | How each widget maps to real Claude Code data |
+| `../../docs/decisions.md` | What the owner asked for and rejected |
+| `roadmap.md` | Next steps and open questions |

@@ -49,7 +49,7 @@ Each placed widget carries an **instruction for the agent** ("Use Sequence diagr
 | Terminal | Commands the agent and sub-agents ran, with output |
 | Notes | Your notes, plus the PR draft the agent writes in Ship |
 
-Questions, approvals and option cards are deliberately **not** widgets (see `decisions.md`).
+Questions, approvals and option cards are deliberately **not** widgets (see `../../docs/decisions.md`).
 
 ### Context inspector
 

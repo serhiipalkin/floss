@@ -14,7 +14,7 @@
       "type": "npm",
       "script": "check",
       "group": { "kind": "test", "isDefault": true },
-      "detail": "Renders the prototype and runs its replay; script errors fail it",
+      "detail": "Renders the prototype (prototype/) and runs its replay; script errors fail it",
       "problemMatcher": []
     },
     {

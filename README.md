@@ -1,41 +1,23 @@
 # Lookout
 
-Lookout is a companion UI for working with coding agents. Classic IDEs show you code; agent tools show you a chat stream. Lookout shows what the agent is doing, why, and how the project fits together: a brainstorm you can trace, phases, live widgets, a context inspector and a sub-agent monitor.
+Lookout is a companion UI for working with coding agents: a local server that runs several `claude` CLI agents, lets them fork sub-agents and message each other, and a web page to chat with them and watch their work (files, changes, git graph, tasks, visuals).
 
-This repository currently holds a **clickable prototype**: a single HTML page driven by a scripted replay of an agent adding OAuth login to a web app. No backend, no build step.
-
-## Run the prototype
-
-Open `prototype/index.html` in a browser. That's it.
-
-If you prefer a local server (some browsers restrict `file://`):
+## Run
 
 ```sh
-npx serve prototype      # or: python3 -m http.server -d prototype 8000
+node poc/server.js        # http://localhost:3100
+npm run poc:restart       # restart detached, logs to poc/logs/server.log
 ```
 
-The page loads two Google Fonts (IBM Plex Sans and Mono) and falls back to system fonts offline.
-
-## Smoke test
-
-```sh
-npm install
-npm run check
-```
-
-`tools/check.js` loads the page in jsdom, opens a question workspace, switches views, restarts the replay and answers every question until the agent reaches implementation. It fails on any script error.
+How it works, its HTTP API and where it keeps data: `poc/README.md`.
 
 ## Repository map
 
 | Path | What it is |
 | --- | --- |
-| `prototype/index.html` | The whole prototype: styles, markup, replay engine, widgets |
-| `docs/concept.md` | Problem, concept, layout, phases, widget catalog |
-| `docs/brainstorm.md` | The brainstorm model: thread/tree, workspaces, evidence, traceability |
-| `docs/prototype-internals.md` | How the code is organized and how to change it |
-| `docs/data-sources.md` | How each widget maps to real Claude Code data (hooks, MCP, transcript) |
-| `docs/prior-art.md` | How VS Code + Copilot, Antigravity, Cursor and Claude Code handle agents and sub-agents |
+| `poc/` | The app: `server.js`, `index.html`, `mcp-relay.js` |
 | `docs/decisions.md` | Product decisions so far and the feedback behind them |
-| `docs/roadmap.md` | Next steps and open questions |
+| `docs/prior-art.md` | How other agent tools handle agents and sub-agents |
+| `docs/superpowers/` | Specs, plans and audits |
+| `prototype/` | The clickable prototype from the prototyping phase, with its own docs and check |
 | `CLAUDE.md` | Instructions for coding agents working in this repo |
-| `tools/check.js` | jsdom smoke test |
