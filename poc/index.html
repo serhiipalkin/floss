@@ -468,7 +468,12 @@ const ICON = {
   ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
 };
 const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+// How the page looks is kept per workflow: these keys are stored as <key>@<workflow id>; a workflow without its own value yet starts
+// from the one all workflows used to share (the plain key). Archiving, pins and the floating panel's place stay shared.
+const PER_WF = /^lookout\.(coll|cColl|chatH|cols|cSort|dSort|rSort|vSort|showArch|showDArch|showVArch|fbh|fx|lw|gRepo)(\.|$)/;
+const raw = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const wfKey = (k) => (PER_WF.test(k) ? `${k}@${raw.get('lookout.wf', '')}` : k);
+const store = { get: (k, d) => raw.get(wfKey(k), raw.get(k, d)), set: (k, v) => raw.set(wfKey(k), v) };
 
 // Server state (snapshot + patches over SSE) and page-only UI state.
 let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], repos: [], changes: [], runs: {}, repo: '', editor: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
@@ -530,7 +535,7 @@ function phasesPaint() {
   $('#steps').innerHTML = PH.map((p, i) => (i ? '<span class="bar" aria-hidden="true"></span>' : '') + `<button class="step${i === 0 ? ' live' : ''}${i === curPhase() ? ' view' : ''}" data-act="phase" data-i="${i}" aria-current="${i === curPhase() ? 'page' : 'false'}" title="${i === 0 ? 'Live: driven by the Claude Code CLI' : 'Mock: static example'}"><span class="dot" aria-hidden="true"></span>${p.n}</button>`).join('');
   const p = curPhase(), m = p && PH[p].mock();
   if (m) { const b = $('#live [data-blk="mock"]'); b.setAttribute('aria-label', m.h); $('#mockh').textContent = m.h; $('#mockn').textContent = m.note || ''; $('#b-mock').innerHTML = m.body; }
-  if (p !== UI.view) viewLoad(p);
+  if (p !== UI.view || UI.layWf !== UI.wf) viewLoad(p);
 }
 
 const A = (id) => S.agents[id];
@@ -1256,7 +1261,7 @@ function graphDup(k) {
   const c = `graph~${Date.now().toString(36)}`, at = UI.lay.findIndex((p) => p.id === k), lay = UI.lay.slice();
   store.set(gKey(c), gst(k).repo);
   graphSection(c);
-  lay.splice(at + 1, 0, { id: c, col: UI.lay[at].col, wf: UI.wf });
+  lay.splice(at + 1, 0, { id: c, col: UI.lay[at].col });
   setLayout(lay); collPaint();
   const b = $(`#live [data-blk="${CSS.escape(c)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
@@ -1423,14 +1428,25 @@ function fileOf(id) {
   return v ? { ...v, url: `/visuals/${id}`, ic: 'eye' } : d ? { ...d, url: `/docs/${id}`, ic: 'doc' } : t ? { ...t, title: t.name, url: `/templates/${id}`, ic: 'tpl' } : null;
 }
 // Showing another workflow: nothing of the one left stays on screen. The floating panel closes, an unsent "New agent" (its
-// task, images and templates) waits for that workflow, the file blocks and graph copies change, and the graphs read this one's repos.
+// task, images and templates) waits for that workflow, its own layout loads, and the graphs read this one's repos.
 function switchWf(id) {
   if (id === UI.wf) return;
   const stash = UI.newBy ||= {}, keep = { newChat: UI.newChat, draft: UI.drafts.new, atts: UI.atts.new, tpl: UI.tpl.new }, back = stash[id] || {};
   stash[UI.wf] = keep; delete stash[id];
   UI.newChat = back.newChat || null; UI.drafts.new = back.draft; UI.atts.new = back.atts; UI.tpl.new = back.tpl;
+  (TK.openBy ||= {})[UI.wf] = TK.open;
   UI.wf = id; store.set('lookout.wf', id);
-  closeVisual(); render(true); layoutPaint(); phasesPaint(); graphLoad();
+  closeVisual(); wfLook(); render(true); phasesPaint(); graphLoad();
+}
+// The selected workflow's own look (PER_WF): folds, heights, widths, sorts, archived toggles, chat columns and height, opened folders,
+// the graphs' repos, and which task outputs are open.
+function wfLook() {
+  for (const [k, d] of Object.entries({ coll: {}, cColl: {}, chatH: 480, cols: 0, cSort: 0, dSort: 0, rSort: 0, vSort: 0, showArch: false, showDArch: false, showVArch: false, fbh: {}, lw: {} })) UI[k] = store.get(`lookout.${k}`, d);
+  FX.open = store.get('lookout.fx', {});
+  TK.open = (TK.openBy ||= {})[UI.wf] ||= {}; TK.edit = false;
+  for (const [k, G] of Object.entries(GS)) Object.assign(G, { repo: store.get(gKey(k), ''), data: null, err: '', sel: null, det: {}, diff: {}, n: 300, opts: '' });
+  for (const pb of document.querySelectorAll('#live [data-blk] > .pb[data-kh]')) pb.style.height = UI.fbh[pb.parentElement.dataset.blk] ? `${UI.fbh[pb.parentElement.dataset.blk]}px` : '';
+  setChatH(UI.chatH);
 }
 function openVisual(id) {
   const v = fileOf(id), p = $('#vf');
@@ -1464,16 +1480,18 @@ function fileSection(k, id, v) {
   $('#live').insertAdjacentHTML('beforeend', `<section class="panel fblk" data-blk="${esc(k)}" aria-label="${esc(v.title)}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I(v.ic)}<h2 class="ell" style="flex:1">${esc(v.title)}</h2><button class="ghost" data-act="vwin" data-id="${esc(id)}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button><button class="ghost" data-act="fbclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button></header><div class="pb"><iframe title="${esc(v.title)}" src="${esc(v.url)}"></iframe></div></section>`);
 }
 // Saved file blocks of this view get their sections back; ones whose file is gone leave its layout. Before the snapshot nothing is known yet.
-// A file block or graph copy saved before they had a workflow gets the one its file or repo belongs to, when that can be told.
+// A workflow's first layout, copied from the one all workflows used to share, drops the file blocks and graph copies of other workflows
+// (by their wf, else by the workflow their file or repo belongs to) and is saved as its own.
 function fileSections() {
   if (!S.workflows.length) return;
-  const has = (k) => $(`#live [data-blk="${CSS.escape(k)}"]`);
+  const has = (k) => $(`#live [data-blk="${CSS.escape(k)}"]`), old = UI.layOld;
   const wfOf = (b) => b.wf || (b.id.startsWith('f:') ? fileWf(b.id.slice(2)) : b.id.startsWith('graph~') ? fileWf(`df:${gst(b.id).repo}`) : null);
-  const lay = UI.lay.filter((b) => !b.id.startsWith('f:') || has(b.id) || fileOf(b.id.slice(2))).map((b) => (!b.wf && wfOf(b) ? { ...b, wf: wfOf(b) } : b));
+  const lay = UI.lay.filter((b) => (!b.id.startsWith('f:') || has(b.id) || fileOf(b.id.slice(2))) && !(old && wfOf(b) && wfOf(b) !== UI.wf)).map(({ wf, ...b }) => b);
+  UI.layOld = false;
   for (const b of lay) if (b.id.startsWith('f:') && !has(b.id)) fileSection(b.id, b.id.slice(2), fileOf(b.id.slice(2)));
-  if (lay.length !== UI.lay.length || lay.some((b, i) => b !== UI.lay[i])) setLayout(lay);
+  if (old || lay.length !== UI.lay.length) setLayout(lay);
 }
-// The workflow a file belongs to: its writer's, the one whose folder holds it, its repo's agent's, or a template's own; null when unknown.
+// The workflow a file belongs to (only for layouts saved before each workflow had its own): its writer's, the one whose folder holds it, its repo's agent's, or a template's own; null when unknown.
 function fileWf(id) {
   const ag = (a) => (a && a.wf) || null;
   if (id.startsWith('fx:')) { const root = id.slice(3).split('\n')[0], w = S.workflows.find((x) => foldersOf(x).includes(root)); return w ? w.id : null; }
@@ -1481,18 +1499,15 @@ function fileWf(id) {
   const v = S.visuals.find((x) => x.id === id) || S.docs.find((x) => x.id === id), t = !v && S.templates.find((x) => x.id === id);
   return v ? ag(A(v.agent)) : (t && t.wf) || null;
 }
-// A layout entry shows in the current workflow: every block but a file block or graph copy added in another one.
-const onWf = (p) => !p.wf || p.wf === UI.wf;
 function fileBlock(id) {
   const k = `f:${id}`, v = fileOf(id);
   if (!v) return;
-  const had = UI.lay.find((p) => p.id === k);
-  if (!had) {
+  if (!UI.lay.some((p) => p.id === k)) {
     fileSection(k, id, v);
     const at = UI.lay.findIndex((p) => p.id === 'chats'), lay = UI.lay.slice();
-    lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col, wf: UI.wf });
+    lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col });
     setLayout(lay); collPaint();
-  } else if (!onWf(had)) setLayout(UI.lay.map((p) => (p === had ? { ...p, wf: UI.wf } : p))); // added in another workflow: it moves here
+  }
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`);
   b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
@@ -1559,7 +1574,7 @@ function layoutPaint() {
   const blks = Object.fromEntries([...live.querySelectorAll('[data-blk]')].map((b) => [b.dataset.blk, b]));
   const cols = [...Array(n)].map((_, i) => { const c = document.createElement('div'); c.className = 'lcol'; c.dataset.lcol = i; return c; });
   for (const p of UI.lay) {
-    const b = blks[p.id]; if (!b || !onWf(p)) continue;
+    const b = blks[p.id]; if (!b) continue;
     const c = Math.min(p.col, n - 1);
     cols[c].append(b);
   }
@@ -1607,15 +1622,18 @@ function moveSplit(r, i, dx, px) {
   colWidths(r, w.map((x, j) => f(j) ? (old ? old[j] : 1) : x / avg));
 }
 const colPx = (r) => [...document.querySelectorAll(`#live > .lrow[data-lrow="${r}"] > .lcol`)].map((c) => c.getBoundingClientRect().width);
-// Each phase view has its own blocks, rows and columns: Brainstorm keeps lookout.lay / lookout.lc / lookout.lr, view p keeps
-// lookout.lay.p / lookout.lc.p / lookout.lr.p (by default just its mock). Column widths are per row and column count, shared by all views.
+// Each workflow has its own layout, and in it each phase view its own blocks, rows and columns: Brainstorm keeps lookout.lay@<wf> /
+// lookout.lc@<wf> / lookout.lr@<wf>, view p keeps lookout.lay.p@<wf> / … (by default just its mock). A workflow with none yet starts
+// from the layout all workflows used to share (lookout.lay, lookout.lay.p, …). Column widths are per row and column count, shared by all.
 const viewKey = (k, p) => p ? `lookout.${k}.${p}` : `lookout.${k}`;
+const layKey = (k, p) => `${viewKey(k, p)}@${UI.wf}`;
+const layGet = (k, p, d) => store.get(layKey(k, p), store.get(viewKey(k, p), d));
 function viewLoad(p) {
-  UI.view = p;
-  UI.lay = p ? store.get(viewKey('lay', p), [{ id: 'mock', col: 0 }]) : store.get('lookout.lay', UI.lay0);
-  UI.lc = store.get(viewKey('lc', p), 1);
-  UI.lr = rowsOf(store.get(viewKey('lr', p)), UI.lc);
-  UI.cc = store.get(viewKey('cc', p), CC0());
+  UI.view = p; UI.layWf = UI.wf; UI.layOld = store.get(layKey('lay', p)) == null;
+  UI.lay = layGet('lay', p, p ? [{ id: 'mock', col: 0 }] : UI.lay0);
+  UI.lc = layGet('lc', p, 1);
+  UI.lr = rowsOf(layGet('lr', p), UI.lc);
+  UI.cc = layGet('cc', p, CC0());
   graphSections(); fileSections(); layoutPaint(); collPaint();
 }
 // Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
@@ -1623,10 +1641,10 @@ const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'vis', 'wdirs', 'files', 'r
 function setLayout(lay, lr = UI.lr) {
   if (lr !== UI.lr) ccSet(CC0());
   UI.lay = lay; UI.lr = lr; UI.lc = lr.reduce((t, x) => t + x, 0);
-  store.set(viewKey('lay', UI.view), lay); store.set(viewKey('lc', UI.view), UI.lc); store.set(viewKey('lr', UI.view), lr);
+  store.set(layKey('lay', UI.view), lay); store.set(layKey('lc', UI.view), UI.lc); store.set(layKey('lr', UI.view), lr);
   layoutPaint();
 }
-function ccSet(cc) { UI.cc = cc; store.set(viewKey('cc', UI.view), cc); }
+function ccSet(cc) { UI.cc = cc; store.set(layKey('cc', UI.view), cc); }
 // Fold or unfold column or row i (k = 'c' or 'r').
 function ccToggle(k, i) {
   const l = UI.cc[k]; ccSet({ ...UI.cc, [k]: l.includes(i) ? l.filter((x) => x !== i) : [...l, i] });
@@ -1686,7 +1704,7 @@ function arrangeHTML(what) {
     const body = UI.coll[id] ? '<span>Collapsed</span>' : id === 'chats' ? curChats().filter((x) => inWf(A(x))).map((x) => `<span class="ell">${esc(A(x).title)}</span>`).join('') || '<span>No open chats</span>' : '<i></i><i style="width:60%"></i>';
     return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this block"><b class="ell" style="padding-right:22px">${esc(b.getAttribute('aria-label'))}</b>${body}<button class="ghost arrx" data-act="arrdel" data-id="${esc(id)}" aria-label="Remove from this view" title="Remove from this view">×</button></div>`;
   };
-  const col = (i, j) => `<div class="arrcol" data-acol="${i}">${n > 1 ? `<div class="arrch" draggable="true" data-acolgrip="${i}" title="Drag onto another column, in this row or another, to move this column there"><span aria-hidden="true">⠿</span>Column ${j + 1}<button class="ghost arrx" data-act="arrcoldel" data-i="${i}" aria-label="Remove this column" title="Remove this column; its blocks move to the column before it">×</button></div>` : ''}${UI.lay.filter((p) => onWf(p) && Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`;
+  const col = (i, j) => `<div class="arrcol" data-acol="${i}">${n > 1 ? `<div class="arrch" draggable="true" data-acolgrip="${i}" title="Drag onto another column, in this row or another, to move this column there"><span aria-hidden="true">⠿</span>Column ${j + 1}<button class="ghost arrx" data-act="arrcoldel" data-i="${i}" aria-label="Remove this column" title="Remove this column; its blocks move to the column before it">×</button></div>` : ''}${UI.lay.filter((p) => Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`;
   const many = UI.lr.length > 1, rows = UI.lr.map((k, r) => `<div class="arrrow" data-arow="${r}"><div class="arrrh">${many ? `<span draggable="true" data-arowgrip="${r}" title="Drag onto another row to move this row there"><span aria-hidden="true">⠿</span>Row ${r + 1}</span>` : '<span></span>'}<button data-act="arrcoladd" data-i="${r}" title="Split this row: one more column at its right end">Add column</button>${many ? `<button data-act="arrrowdel" data-i="${r}" title="Its blocks move to the row above">Remove row</button>` : ''}</div><div class="arr" style="--lc:${k}">${[...Array(k)].map((_, j) => col(rowStart(r) + j, j)).join('')}</div></div>`);
   return `<h2>Arrange blocks</h2><p>Drag a block to another place, column or row, or a column or row by its title to another position; the page behind changes when you drop it.</p><div class="arrs">${rows.join('')}</div><div class="row" style="margin-top:10px"><button data-act="arrrowadd">Add row</button></div>${addHTML()}<div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
 }
@@ -2259,7 +2277,7 @@ function apply(p) {
   else if (p.t === 'run') S.runs[p.run.id] = p.run;
   else if (p.t === 'runout') { const r = S.runs[p.id]; if (r) r.out = (r.out + p.s).slice(-200000); }
   // Fall back to the first workflow when the remembered one is gone (deleted, or another store).
-  if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('lookout.wf', UI.wf); }
+  if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('lookout.wf', UI.wf); wfLook(); }
   if (p.t === 'snapshot' || p.t === 'repos') graphLoad(); // an agent worked in a repo: it may have committed; after the workflow is known, its repos are
   if ((p.t === 'snapshot' || p.t === 'templates') && UI.dlg && UI.dlg.kind === 'tpls') openDlg(UI.dlg); // the list follows saves, edits and deletes
   if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
