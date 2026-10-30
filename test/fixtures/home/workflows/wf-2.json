@@ -1,0 +1,38 @@
+{
+ "id": "wf-2",
+ "name": "Second workflow",
+ "dirs": [
+  "@WORK@/sub"
+ ],
+ "created": 978307200001,
+ "phase": 1,
+ "openChats": [],
+ "agents": [
+  {
+   "id": "agent-3",
+   "kind": "top",
+   "wf": "wf-2",
+   "parent": null,
+   "phase": 1,
+   "title": "Lost history",
+   "task": "Lost history",
+   "model": "sonnet",
+   "created": 978307238000
+  },
+  {
+   "id": "agent-4",
+   "kind": "top",
+   "wf": "wf-2",
+   "parent": null,
+   "phase": 1,
+   "title": "Resumed one",
+   "task": "Resumed one",
+   "model": "opus",
+   "cwd": "@WORK@/sub",
+   "sessionId": "s-4",
+   "created": 978307239000
+  }
+ ],
+ "links": [],
+ "pending": []
+}

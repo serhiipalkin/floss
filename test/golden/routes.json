@@ -1,0 +1,176 @@
+[
+ {
+  "call": "GET /",
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "body": "sha256:887093bab3a3cf66967a99a8e393ddb9601ba8c69e661df50ca13241fb4f1962"
+ },
+ {
+  "call": "GET /visuals/{vis}",
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "body": "sha256:d6e9de3be64fa09cdf7e752d9078a0bc337e495e63a4c264cfa11b25b08947bd"
+ },
+ {
+  "call": "GET /visuals/0000000000000000",
+  "status": 404,
+  "type": null,
+  "body": ""
+ },
+ {
+  "call": "GET /docs/{doc}",
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "body": "sha256:99c9beb24aa27612db31c4a078f314da3e0ce5c418c68ce66e0ad8ecee7ec087"
+ },
+ {
+  "call": "GET /templates/0000000000000000",
+  "status": 404,
+  "type": null,
+  "body": ""
+ },
+ {
+  "call": "GET /images/00000000000000000000000000000000.png",
+  "status": 404,
+  "type": null,
+  "body": ""
+ },
+ {
+  "call": "GET /api/git/log?repo={repo}&n=5",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"top\":\"@WORK@\",\"head\":\"bfe02114c0df287d76731845412b36ee00970da0\",\"remotes\":[],\"dirty\":2,\"commits\":[{\"h\":\"bfe02114c0df287d76731845412b36ee00970da0\",\"p\":[],\"an\":\"Fixture\",\"ae\":\"f@example.com\",\"at\":978307200000,\"refs\":[\"HEAD -> main\"],\"s\":\"Fixture commit\"}],\"more\":false}"
+ },
+ {
+  "call": "GET /api/git/commit?repo={repo}&h={sha}",
+  "status": 200,
+  "type": "application/json",
+  "body": "sha256:39737f36aba2f48178f4ef40e87c875ebc6588af566ce46c6b4ea8f86846ee51"
+ },
+ {
+  "call": "GET /api/git/diff?repo={repo}&h={sha}&path=notes.md",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"text\":\"diff --git a/notes.md b/notes.md\\nnew file mode 100644\\nindex 0000000..8a92494\\n--- /dev/null\\n+++ b/notes.md\\n@@ -0,0 +1,3 @@\\n+# Fixture notes\\n+\\n+Some text.\\n\"}"
+ },
+ {
+  "call": "GET /api/git/log?repo=nope",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"Repo not found\"}"
+ },
+ {
+  "call": "GET /files/diff?repo={repo}&path=notes.md",
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "body": "sha256:6fbea50ba7e26e09f80b6d6b1175a29dfdc0be5a816864d7188e7ae0c25cb747"
+ },
+ {
+  "call": "GET /files/view?root={w}&path=notes.md",
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "body": "sha256:2799e44c21283051d2498657c3d87437081b5f3e712d81d5a9ed520733a85e19"
+ },
+ {
+  "call": "GET /files/view?root={w}&path=../../etc/passwd",
+  "status": 400,
+  "type": "application/json",
+  "body": "{\"error\":\"Outside the folder\"}"
+ },
+ {
+  "call": "GET /api/fs/list?wf=wf-1&root={w}&path=",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"entries\":[{\"n\":\".superpowers\",\"d\":true},{\"n\":\".vscode\",\"d\":true},{\"n\":\"sub\",\"d\":true},{\"n\":\"a.txt\",\"d\":false},{\"n\":\"new.txt\",\"d\":false},{\"n\":\"notes.md\",\"d\":false}]}"
+ },
+ {
+  "call": "GET /api/fs/list?wf=wf-1&root=/etc&path=",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"Not a folder of this workflow\"}"
+ },
+ {
+  "call": "GET /api/fs/find?wf=wf-1",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"roots\":[{\"root\":\"@WORK@\",\"files\":[\"new.txt\",\".superpowers/brainstorm/s1/content/page.html\",\".superpowers/brainstorm/s1/content/waiting.html\",\".vscode/tasks.json\",\"a.txt\",\"notes.md\",\"sub/b.md\"]}]}"
+ },
+ {
+  "call": "GET /api/tasks?wf=wf-1",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"roots\":[{\"root\":\"@WORK@\",\"tasks\":[{\"i\":0,\"raw\":{\"label\":\"Say hello\",\"type\":\"shell\",\"command\":\"echo hello\"},\"plat\":false,\"label\":\"Say hello\",\"type\":\"shell\",\"cmd\":\"echo hello\",\"cwd\":\"@WORK@\",\"deps\":[],\"seq\":false,\"bg\":false,\"group\":\"\",\"def\":false,\"detail\":\"\",\"hide\":false,\"why\":\"\"}]}]}"
+ },
+ {
+  "call": "GET /api/agents?self=agent-1",
+  "status": 200,
+  "type": "application/json",
+  "body": "[{\"name\":\"agent-1\",\"title\":\"Build the fixture page\",\"status\":\"stopped\",\"parent\":null},{\"name\":\"agent-2\",\"title\":\"Say hi\",\"status\":\"stopped\",\"parent\":\"agent-1\"}]"
+ },
+ {
+  "call": "GET /api/agents",
+  "status": 200,
+  "type": "application/json",
+  "body": "sha256:3060a4aea6f1b2fa2f5649476351927467ca131d955ec643571ff08b28afb3da"
+ },
+ {
+  "call": "POST /api/tasks/run",
+  "status": 415,
+  "type": "application/json",
+  "body": "{\"error\":\"Send JSON\"}"
+ },
+ {
+  "call": "POST /api/edit",
+  "status": 415,
+  "type": "application/json",
+  "body": "{\"error\":\"Send JSON\"}"
+ },
+ {
+  "call": "POST /api/editor",
+  "status": 415,
+  "type": "application/json",
+  "body": "{\"error\":\"Send JSON\"}"
+ },
+ {
+  "call": "POST /api/relay",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"No agent named \\\"agent-1~000001\\\". Call list_agents for the names.\"}"
+ },
+ {
+  "call": "POST /api/relay",
+  "status": 400,
+  "type": "application/json",
+  "body": "{\"error\":\"That is you.\"}"
+ },
+ {
+  "call": "POST /api/relay",
+  "status": 403,
+  "type": "application/json",
+  "body": "{\"error\":\"agent-4 is in another workflow.\"}"
+ },
+ {
+  "call": "POST /api/agents/agent-404/stop",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"No such agent\"}"
+ },
+ {
+  "call": "POST /api/agents",
+  "status": 400,
+  "type": "application/json",
+  "body": "{\"error\":\"Pick a workflow first\"}"
+ },
+ {
+  "call": "DELETE /api/workflows/wf-404",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"No such workflow\"}"
+ },
+ {
+  "call": "GET /nope",
+  "status": 404,
+  "type": null,
+  "body": ""
+ }
+]

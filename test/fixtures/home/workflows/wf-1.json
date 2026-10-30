@@ -1,0 +1,82 @@
+{
+ "id": "wf-1",
+ "name": "Fixture workflow",
+ "dirs": [
+  "@WORK@"
+ ],
+ "created": 978307200000,
+ "phase": 0,
+ "openChats": [
+  "agent-1",
+  "agent-1~stale1"
+ ],
+ "hue": 200,
+ "agents": [
+  {
+   "id": "agent-1",
+   "kind": "top",
+   "wf": "wf-1",
+   "parent": null,
+   "phase": 0,
+   "title": "Build the fixture page",
+   "task": "Build the fixture page",
+   "model": "haiku",
+   "cwd": "@WORK@",
+   "sessionId": "s-1",
+   "created": 978307200000
+  },
+  {
+   "id": "agent-1~000001",
+   "kind": "builtin",
+   "wf": "wf-1",
+   "owner": "agent-1",
+   "parent": "agent-1",
+   "toolUseId": "toolu_builtin000001",
+   "title": "Search notes",
+   "subtype": "Explore",
+   "model": "haiku",
+   "created": 978307213000
+  },
+  {
+   "id": "agent-1~stale1",
+   "kind": "builtin",
+   "wf": "wf-1",
+   "owner": "agent-1",
+   "parent": "agent-1",
+   "toolUseId": "toolu_gone0stale1",
+   "title": "Gone",
+   "created": 978307213500
+  },
+  {
+   "id": "agent-2",
+   "kind": "fork",
+   "wf": "wf-1",
+   "parent": "agent-1",
+   "title": "Say hi",
+   "task": "Say hi",
+   "model": "haiku",
+   "cwd": "@WORK@",
+   "forkedFrom": "s-1",
+   "sessionId": "s-2",
+   "created": 978307230000
+  }
+ ],
+ "links": [
+  {
+   "from": "agent-1",
+   "to": "agent-2",
+   "n": 1
+  }
+ ],
+ "pending": [
+  {
+   "agent": "agent-2",
+   "text": "queued msg",
+   "item": {
+    "k": "user",
+    "from": "you",
+    "shown": "queued msg"
+   }
+  }
+ ]
+}

@@ -1,0 +1,342 @@
+{
+ "agents": [
+  {
+   "id": "agent-1",
+   "kind": "top",
+   "wf": "wf-1",
+   "parent": null,
+   "phase": 0,
+   "title": "Build the fixture page",
+   "task": "Build the fixture page",
+   "model": "haiku",
+   "cwd": "@WORK@",
+   "sessionId": "s-1",
+   "created": 978307200000,
+   "status": "stopped",
+   "activity": "Stopped · a message resumes it",
+   "items": [
+    {
+     "k": "user",
+     "from": "you",
+     "shown": "Build the fixture page",
+     "text": "[Lookout: you are agent-1. Other agents may message you; reach them with the lookout tools list_agents and send_to.]\n\nBuild the fixture page",
+     "at": 978307201000
+    },
+    {
+     "k": "text",
+     "text": "Looking at the folder.",
+     "at": 978307202000
+    },
+    {
+     "k": "tool",
+     "name": "Bash",
+     "text": "Bash List files",
+     "at": 978307203000,
+     "ok": true,
+     "out": "a.txt\nnotes.md"
+    },
+    {
+     "k": "tool",
+     "name": "Write",
+     "text": "Write @WORK@/.superpowers/brainstorm/s1/content/page.html",
+     "at": 978307205000,
+     "ok": true,
+     "out": "File created"
+    },
+    {
+     "k": "tool",
+     "name": "Write",
+     "text": "Write @WORK@/notes.md",
+     "at": 978307207000,
+     "ok": true,
+     "out": "File created"
+    },
+    {
+     "k": "tool",
+     "name": "Edit",
+     "text": "Edit @WORK@/notes.md",
+     "at": 978307209000,
+     "ok": false,
+     "out": "old_string not found"
+    },
+    {
+     "k": "tool",
+     "name": "Grep",
+     "text": "Grep Fixture in @WORK@/sub",
+     "at": 978307211000,
+     "ok": true,
+     "out": "No matches"
+    },
+    {
+     "k": "spawn",
+     "ref": "agent-1~000001",
+     "text": "Search notes",
+     "subtype": "Explore",
+     "at": 978307213000
+    },
+    {
+     "k": "tool",
+     "name": "mcp__lookout__send_to",
+     "text": "send_to → agent-2: hello from agent-1",
+     "at": 978307218000,
+     "ok": true,
+     "out": "Delivered"
+    },
+    {
+     "k": "tool",
+     "name": "mcp__lookout__list_agents",
+     "text": "list_agents",
+     "at": 978307220000,
+     "ok": true,
+     "out": "agent-2"
+    },
+    {
+     "k": "ask",
+     "rid": "r-1",
+     "tool": "Bash",
+     "what": "rm -rf build",
+     "why": "rm -rf build",
+     "always": false,
+     "state": "allowed",
+     "at": 978307221000
+    },
+    {
+     "k": "ask",
+     "rid": "r-3",
+     "tool": "WebFetch",
+     "what": "https://example.com",
+     "why": "",
+     "always": false,
+     "state": "withdrawn",
+     "at": 978307222000
+    },
+    {
+     "k": "ask",
+     "rid": "r-2",
+     "tool": "Write",
+     "what": "@WORK@/x",
+     "why": "",
+     "always": true,
+     "state": "ended",
+     "at": 978307222000
+    },
+    {
+     "k": "text",
+     "text": "Done.",
+     "at": 978307223000,
+     "fin": true
+    },
+    {
+     "k": "note",
+     "text": "stderr: warning: fixture",
+     "at": 978307225000
+    },
+    {
+     "k": "note",
+     "text": "Stopped with the server",
+     "at": 978307226000
+    }
+   ],
+   "cliModel": "claude-haiku-5-5",
+   "auth": "none",
+   "usage": {
+    "cost": 0.01,
+    "turns": 3,
+    "ms": 1234,
+    "in": 10,
+    "out": 20,
+    "cacheRead": 30,
+    "cacheWrite": 40
+   }
+  },
+  {
+   "id": "agent-1~000001",
+   "kind": "builtin",
+   "wf": "wf-1",
+   "owner": "agent-1",
+   "parent": "agent-1",
+   "toolUseId": "toolu_builtin000001",
+   "title": "Search notes",
+   "subtype": "Explore",
+   "model": "haiku",
+   "created": 978307213000,
+   "status": "done",
+   "activity": "Finished",
+   "items": [
+    {
+     "k": "text",
+     "text": "Found it.",
+     "at": 978307214000,
+     "fin": true
+    },
+    {
+     "k": "tool",
+     "name": "Read",
+     "text": "Read @WORK@/notes.md",
+     "at": 978307215000,
+     "ok": true,
+     "out": "# Fixture notes"
+    }
+   ],
+   "background": false,
+   "usage": {
+    "total_tokens": 20
+   }
+  },
+  {
+   "id": "agent-2",
+   "kind": "fork",
+   "wf": "wf-1",
+   "parent": "agent-1",
+   "title": "Say hi",
+   "task": "Say hi",
+   "model": "haiku",
+   "cwd": "@WORK@",
+   "forkedFrom": "s-1",
+   "sessionId": "s-2",
+   "created": 978307230000,
+   "status": "stopped",
+   "activity": "Stopped · a message resumes it",
+   "items": [
+    {
+     "k": "text",
+     "text": "After clear.",
+     "at": 978307235000
+    },
+    {
+     "k": "text",
+     "text": "Different final answer",
+     "fin": true,
+     "at": 978307236000
+    },
+    {
+     "k": "note",
+     "text": "Process ended (0)",
+     "at": 978307237000
+    },
+    {
+     "k": "user",
+     "from": "you",
+     "shown": "queued msg",
+     "text": "queued msg",
+     "queued": true,
+     "at": "@NOW@"
+    }
+   ],
+   "cliModel": "claude-haiku-5-5",
+   "auth": "none",
+   "usage": {}
+  },
+  {
+   "id": "agent-3",
+   "kind": "top",
+   "wf": "wf-2",
+   "parent": null,
+   "phase": 1,
+   "title": "Lost history",
+   "task": "Lost history",
+   "model": "sonnet",
+   "created": 978307238000,
+   "status": "stopped",
+   "activity": "History not found",
+   "items": [
+    {
+     "k": "note",
+     "text": "History not found",
+     "at": "@NOW@"
+    }
+   ],
+   "noHistory": true
+  },
+  {
+   "id": "agent-4",
+   "kind": "top",
+   "wf": "wf-2",
+   "parent": null,
+   "phase": 1,
+   "title": "Resumed one",
+   "task": "Resumed one",
+   "model": "opus",
+   "cwd": "@WORK@/sub",
+   "sessionId": "s-4",
+   "created": 978307239000,
+   "status": "stopped",
+   "activity": "Stopped · a message resumes it",
+   "items": [
+    {
+     "k": "note",
+     "text": "Resumed its saved session",
+     "at": 978307240000
+    },
+    {
+     "k": "user",
+     "from": "you",
+     "shown": "Keep going",
+     "text": "Keep going",
+     "at": 978307241000
+    },
+    {
+     "k": "note",
+     "text": "Unparsed: this line is not json",
+     "at": 978307241000
+    },
+    {
+     "k": "note",
+     "text": "Turn stopped by you",
+     "at": 978307243000
+    },
+    {
+     "k": "user",
+     "from": "you",
+     "shown": "Again",
+     "text": "Again",
+     "at": 978307244000
+    },
+    {
+     "k": "note",
+     "text": "Turn ended with an error: error_max_turns",
+     "at": 978307245000
+    },
+    {
+     "k": "note",
+     "text": "Process ended (1)",
+     "at": 978307246000
+    }
+   ],
+   "usage": {}
+  }
+ ],
+ "links": [
+  {
+   "from": "agent-1",
+   "to": "agent-2",
+   "n": 1
+  }
+ ],
+ "workflows": [
+  {
+   "phase": 0,
+   "openChats": [
+    "agent-1"
+   ],
+   "id": "wf-1",
+   "name": "Fixture workflow",
+   "dirs": [
+    "@WORK@"
+   ],
+   "created": 978307200000,
+   "hue": 200
+  },
+  {
+   "phase": 1,
+   "openChats": [],
+   "id": "wf-2",
+   "name": "Second workflow",
+   "dirs": [
+    "@WORK@/sub"
+   ],
+   "created": 978307200001,
+   "hue": 15
+  }
+ ]
+}

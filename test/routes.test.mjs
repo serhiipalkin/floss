@@ -1,0 +1,60 @@
+// Characterization: status, content type and (normalized) body of every read-only route, compared with a golden.
+// Nothing here starts claude, an editor or a task.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { startServer, snapshot, normalize, golden } from './helpers/server.mjs';
+
+let srv, snap;
+before(async () => {
+  srv = await startServer();
+  snap = await snapshot(srv.url, (s) => s.changes.length > 0);
+});
+after(() => srv.stop());
+
+test('routes match the golden', async () => {
+  // Calls are written with {placeholders} so the golden keeps the template, not this run's ids and paths.
+  const vars = { repo: snap.repos[0].id, sha: snap.repos[0].sha, w: encodeURIComponent(srv.work), vis: snap.visuals[0].id, doc: snap.docs[0].id };
+  const fill = (p) => p.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
+  const json = { 'content-type': 'application/json' }, text = { 'content-type': 'text/plain' };
+  const calls = [
+    ['GET', '/'],
+    ['GET', '/visuals/{vis}'],
+    ['GET', '/visuals/0000000000000000'],
+    ['GET', '/docs/{doc}'],
+    ['GET', '/templates/0000000000000000'],
+    ['GET', '/images/00000000000000000000000000000000.png'],
+    ['GET', '/api/git/log?repo={repo}&n=5'],
+    ['GET', '/api/git/commit?repo={repo}&h={sha}'],
+    ['GET', '/api/git/diff?repo={repo}&h={sha}&path=notes.md'],
+    ['GET', '/api/git/log?repo=nope'],
+    ['GET', '/files/diff?repo={repo}&path=notes.md'],
+    ['GET', '/files/view?root={w}&path=notes.md'],
+    ['GET', '/files/view?root={w}&path=../../etc/passwd'],
+    ['GET', '/api/fs/list?wf=wf-1&root={w}&path='],
+    ['GET', `/api/fs/list?wf=wf-1&root=/etc&path=`],
+    ['GET', '/api/fs/find?wf=wf-1'],
+    ['GET', '/api/tasks?wf=wf-1'],
+    ['GET', '/api/agents?self=agent-1'],
+    ['GET', '/api/agents'],
+    ['POST', '/api/tasks/run', text, 'x'],
+    ['POST', '/api/edit', text, 'x'],
+    ['POST', '/api/editor', text, 'x'],
+    ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-1~000001', text: 'hi' })],
+    ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-1', text: 'hi' })],
+    ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-4', text: 'hi' })],
+    ['POST', '/api/agents/agent-404/stop', json, '{}'],
+    ['POST', '/api/agents', json, JSON.stringify({ task: 'x', wf: 'wf-404' })],
+    ['DELETE', '/api/workflows/wf-404'],
+    ['GET', '/nope'],
+  ];
+  const out = [];
+  for (const [method, p, headers, body] of calls) {
+    const res = await fetch(srv.url + fill(p), { method, headers, body });
+    let b = normalize(await res.text(), srv);
+    for (const k of ['repo', 'vis', 'doc']) b = b.replaceAll(vars[k], `{${k}}`);
+    out.push({ call: `${method} ${p}`, status: res.status, type: res.headers.get('content-type'),
+      body: b.length > 300 ? 'sha256:' + crypto.createHash('sha256').update(b).digest('hex') : b });
+  }
+  assert.deepEqual(out, golden('routes', out));
+});
