@@ -34,9 +34,10 @@ The app is also renamed: **Lookout → Floss**, everywhere.
 
 ## Constraints
 
+- **Feature work on `poc/` is frozen until the refactor lands** (owner-approved default); each batch checks `main` has not moved under `poc/` before landing.
 - **Small steps in a worktree, landed on `main` in batches** (owner's choice). Work happens in a separate git worktree on a branch off `main`, one small verified commit per step. At a few batch points (a natural group of steps, e.g. "prototype moved + harness", "server split", "UI split", "rename + migration") the branch is fast-forwarded onto `main` and the owner restarts 3100. Every commit, not only batch points, leaves a working app. The running 3100 server reads `poc/index.html` and `poc/mcp-relay.js` from the main checkout at runtime, which is why nothing structural lands on `main` between batches.
 - **Never stop or restart the owner's running server on 3100** (the builder may itself be an agent of it). Verify every step on a second instance: different port (e.g. `FLOSS_PORT=3199`, `POC_PORT` before the rename) and a scratch data home (`FLOSS_HOME`/`POC_HOME` pointing at a copy of real data or a temp dir). The owner picks up changes when they restart 3100.
-- Node built-ins only on the server; ES modules (`"type": "module"` or `.mjs`, builder's call) on both sides; browser loads `<script type="module">` directly, files map 1:1 to what runs.
+- Node >= 20.11 (`engines`; `import.meta.dirname`), built-ins only on the server; no `t.assert.snapshot` (needs 22.3); dependency versions (marked, DOMPurify, jsdom) are not bumped in this work; ES modules (`"type": "module"` or `.mjs`, builder's call) on both sides; browser loads `<script type="module">` directly, files map 1:1 to what runs.
 - Follow the repo's existing style (terse, plain functions, comment density as today). Existing UI copy rules apply.
 
 ## Target layout (decided in conversation; inner file names are the builder's)
@@ -56,7 +57,7 @@ web/           static UI
 mcp/relay.js   MCP stdio relay
 test/          node:test
 prototype/     unchanged prototype + prototype/docs/ + its check tool
-docs/          Floss docs (README, CLAUDE.md rewritten for Floss)
+docs/          Floss docs; README.md and CLAUDE.md stay at the repo root, rewritten for Floss
 ```
 
 ## Design rules
@@ -77,12 +78,12 @@ docs/          Floss docs (README, CLAUDE.md rewritten for Floss)
 - Rendering approach stays: template strings + innerHTML, rAF batching, the existing focus/caret/scroll preservation, layout moving existing `<section data-blk>` nodes. No diffing library.
 - Shared helpers (`esc`, `$`, icons, `store`/keys, `post`/`gget`, `md`, time/format) in one or a few helper modules — one copy each.
 - Theme tokens defined once (today the dark block is duplicated). Both themes still work.
-- Fix on the way: `live` is undeclared (works via named window access) and breaks in module strict mode — declare it.
+- Module hazards: ~14 reassigned top-level `let`s (S, live, drag state, paintLater, shown, vfFitted, raf) and ~50 global listeners whose registration order is behavior; module boundaries must keep both intact.
 
 ### Tests
 - `node:test` via `npm test`. Highest value first: a characterization harness that restores from recorded fixture logs and snapshots the resulting state, written **before** the server split so it proves behavior neutrality across the whole refactor. Then unit tests for the pure modules as they are extracted.
 - Fixtures are small, committed, and contain no secrets or private chat (builder trims or synthesizes them from real logs).
-- UI: a jsdom smoke check like `tools/check.js` that loads `web/index.html` against a canned snapshot and fails on script errors (jsdom is already a dev dependency).
+- UI: jsdom does not run `<script type="module">`, so the UI check drives the headless Chromium already in the owner's Playwright cache (dev-time tool, not in package.json; owner-approved default). It loads a test instance, fails on any `pageerror`/console error, and asserts a boot sentinel set by the entry module.
 - Test output pristine.
 
 ## Rename: Lookout → Floss
@@ -96,9 +97,10 @@ docs/          Floss docs (README, CLAUDE.md rewritten for Floss)
 
 Everything moves: data, repo folder, GitHub repo, Claude Code's session folder. A script in `tools/` (e.g. `migrate-to-floss.sh`; language builder's call, built-ins only), idempotent, with a dry-run mode that prints every action, and refusing to run while a server listens on 3100:
 
+0. Refuses to run while port 3100 listens or any `claude` process has a cwd under the repo; the owner runs it from a plain terminal. Removes the refactor worktree first.
 1. `~/.lookout/<old-repo-slug>/` → `~/.floss/<new-repo-slug>/` (slug = repo path with non-alphanumerics → `-`, so it changes with the folder rename). Other contents of `~/.lookout` (e.g. `templates/`) move too.
 2. Rewrite the old repo path to the new one in workflow JSONs (agents' `dirs`, workflows' `dirs`) **and in agent logs**, and `mcp__lookout__` → `mcp__floss__` in logs. Restore depends on both (agent places / Changed files credit, visuals and docs scanners, `toolLabel` for past `send_to` calls), so "logs are history" yields to "migrate everything". Originals are backed up first (e.g. a `~/.lookout` tarball) before anything is changed. *(Claude's call, from the owner's "just migrate everything".)*
-3. `~/.claude/projects/-Users-serhiip-projects-lookout` → `…-floss` so `claude --resume` finds sessions of agents whose cwd was the repo (and Claude Code's memory for this repo comes along).
+3. Every `~/.claude/projects/-Users-serhiip-projects-lookout*` dir → `…-floss*`, with `mcp__lookout__` and old repo paths rewritten in session transcripts; `~/.claude/history.jsonl` entries for the repo rewritten, so `claude --resume` finds sessions of agents whose cwd was the repo (and Claude Code's memory for this repo comes along).
 4. Rename the repo folder `~/projects/lookout` → `~/projects/floss`.
 5. Copy the `~/.claude.json` project entry keyed by the old repo path to the new path (backup of the file first; old entry left in place) so trust and per-project settings carry over. *(Claude's call.)*
 6. Rename the GitHub repo `serhiipalkin/lookout` → `floss` and update `origin` (outward-facing: the script prints the `gh repo rename` command; the owner runs it or confirms).
