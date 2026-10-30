@@ -8,11 +8,9 @@ import { collPaint } from './side.js';
 import { S, UI, setS } from './state.js';
 import { store } from './util.js';
 import { wfLook } from './workflows.js';
-import { migrateOnce } from './migrate-storage.js';
 
 /* ---------- server state over SSE ---------- */
 export function apply(p) {
-  if (p.t === 'snapshot' && migrateOnce(p)) return; // temporary: Lookout's saved page state moves to Floss once
   if (p.t === 'snapshot') { setS({ agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], repos: p.repos || [], changes: p.changes || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', editor: p.editor || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }); for (const a of p.agents) S.agents[a.id] = a; }
   else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
   else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
