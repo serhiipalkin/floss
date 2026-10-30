@@ -1,21 +1,22 @@
 // Throwaway POC: a small multi-agent orchestrator on top of the real Claude Code CLI.
-// Zero dependencies. Run: node poc/server.js  ->  http://localhost:3100
+// Zero dependencies. Run: node server/main.js  ->  http://localhost:3100
 //
 // Every agent we own is its own `claude -p` process (stream-json in and out). Built-in sub-agents that
 // Claude Code starts itself (Agent tool) are tracked from the parent's stream. All state lives here;
 // the page gets a snapshot plus incremental patches over SSE. Workflow metadata and every agent's raw log are kept
 // under ~/.lookout/<repo>/; on start the chats are rebuilt from the logs and agents come back stopped, resumed on demand.
-const http = require('http');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const crypto = require('crypto');
-const readline = require('readline');
-const { spawn, execFile } = require('child_process');
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import readline from 'node:readline';
+import { spawn, execFile, execFileSync } from 'node:child_process';
 
 const PORT = +process.env.POC_PORT || 3100;
 const CLAUDE = process.env.CLAUDE_BIN || 'claude';
-const REPO = path.resolve(__dirname, '..');
+const REPO = path.resolve(import.meta.dirname, '..');
+const WEB = path.join(REPO, 'web');
 // One folder per repo: index.json (id counters), workflows/<wf>.json (metadata, no chat text), logs/<agent>.jsonl,
 // images/<sha256>.<ext> (images you attached; chat items refer to them by file name), trash/.
 const HOME = path.join(process.env.POC_HOME || path.join(os.homedir(), '.lookout'), REPO.replace(/[^a-zA-Z0-9]/g, '-'));
@@ -32,7 +33,7 @@ const IMG_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif',
 const IMG_MAX = 5 * 1024 * 1024;
 const DEFAULT_MODEL = process.env.POC_MODEL || 'haiku';
 const MODELS = ['haiku', 'sonnet', 'opus'];
-const RELAY = path.join(__dirname, 'mcp-relay.js');
+const RELAY = path.join(REPO, 'mcp', 'relay.js');
 
 // Permissions come from the user's own Claude Code settings (~/.claude/settings.json and the repo's), so agents edit
 // and run commands the way a terminal session does: its defaultMode, allow/deny rules, hooks and plugins apply. What
@@ -857,14 +858,14 @@ const fxLang = (name, ext) => FX_LANG[ext] || (/^\.(zshrc|bashrc|zprofile|profil
 // The first ctags on PATH (then Homebrew's folders, which a GUI-started server may lack) that is universal-ctags; macOS's own isn't.
 const CTAGS = [...(process.env.PATH || '').split(path.delimiter), '/opt/homebrew/bin', '/usr/local/bin'].filter(Boolean)
   .map((d) => path.join(d, process.platform === 'win32' ? 'ctags.exe' : 'ctags'))
-  .find((f) => { try { return /Universal Ctags/.test(require('child_process').execFileSync(f, ['--version'], { encoding: 'utf8', timeout: 2000, stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return false; } });
+  .find((f) => { try { return /Universal Ctags/.test(execFileSync(f, ['--version'], { encoding: 'utf8', timeout: 2000, stdio: ['ignore', 'pipe', 'ignore'] })); } catch { return false; } });
 const FX_SYM = [
   /^(\s*)(?:(?:export|default|public|private|protected|internal|static|final|abstract|sealed|data|open|async|pub(?:\([^)]*\))?)\s+)*(?:function\*?|class|interface|enum|struct|trait|impl|def|fn|func|type|mod|object|record)\s+(?:\([^)]*\)\s*)?([\w$]+)/,
   /^(\s*)(?:export\s+)?(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s+)?(?:function\b|\([^)]*\)\s*=>|[\w$]+\s*=>)/,
   /^(\s*)(?:function\s+)?([\w-]+)\s*\(\)\s*\{/,
 ];
 function ctagsTree(file) {
-  const out = require('child_process').execFileSync(CTAGS, ['--output-format=json', '--fields=+nKSZl', '--sort=no', '-o', '-', file], { encoding: 'utf8', timeout: 3000, maxBuffer: 32 << 20 });
+  const out = execFileSync(CTAGS, ['--output-format=json', '--fields=+nKSZl', '--sort=no', '-o', '-', file], { encoding: 'utf8', timeout: 3000, maxBuffer: 32 << 20 });
   const top = [], by = new Map(), all = [];
   for (const l of out.split('\n')) {
     if (!l) continue;
@@ -1403,6 +1404,16 @@ function body(req) {
     req.on('end', () => { try { resolve(JSON.parse(s || '{}')); } catch { resolve({}); } });
   });
 }
+// The page's modules and stylesheets: web/js/** and web/css/**, never cached so a restart never mixes old and new files.
+const STATIC_TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+function serveStatic(pathname, res) {
+  let rel; try { rel = decodeURIComponent(pathname); } catch { rel = ''; }
+  const file = path.join(WEB, rel), type = STATIC_TYPES[path.extname(file)];
+  const inside = file.startsWith(path.join(WEB, rel.split('/')[1]) + path.sep);
+  if (!type || !inside || !fs.statSync(file, { throwIfNoEntry: false })?.isFile()) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' });
+  fs.createReadStream(file).on('error', () => res.end()).pipe(res);
+}
 const json = (res, code, v) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(v)); };
 const owned = () => Object.values(agents).filter((a) => a.kind !== 'builtin');
 
@@ -1417,8 +1428,9 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && url.pathname === '/') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-      return fs.createReadStream(path.join(__dirname, 'index.html')).pipe(res);
+      return fs.createReadStream(path.join(WEB, 'index.html')).on('error', () => res.end()).pipe(res);
     }
+    if (req.method === 'GET' && /^\/(js|css)\//.test(url.pathname)) return serveStatic(url.pathname, res);
     if (req.method === 'GET' && mi) {
       const file = path.join(IMG_DIR, mi[1]);
       if (!fs.existsSync(file)) { res.writeHead(404); return res.end(); }

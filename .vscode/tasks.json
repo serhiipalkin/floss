@@ -6,7 +6,7 @@
       "label": "Restart POC server",
       "type": "npm",
       "script": "poc:restart",
-      "detail": "Stops the POC server (it saves first) and starts it again detached; logs to poc/logs/server.log",
+      "detail": "Stops the POC server (it saves first) and starts it again detached; logs to logs/server.log",
       "problemMatcher": []
     },
     {

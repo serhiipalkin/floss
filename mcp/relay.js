@@ -1,8 +1,8 @@
 // Tiny MCP server (stdio, newline-delimited JSON-RPC 2.0) that lets one Lookout agent talk to the others.
 // Claude Code starts one per agent process from --mcp-config; LOOKOUT_AGENT says which agent it belongs to.
 // Tools: list_agents(), send_to(agent, text). Both are forwarded to server.js over HTTP on localhost.
-const http = require('http');
-const readline = require('readline');
+import http from 'node:http';
+import readline from 'node:readline';
 
 const SELF = process.env.LOOKOUT_AGENT || 'unknown';
 const PORT = +process.env.LOOKOUT_PORT || 3100;

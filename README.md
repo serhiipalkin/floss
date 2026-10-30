@@ -5,17 +5,21 @@ Lookout is a companion UI for working with coding agents: a local server that ru
 ## Run
 
 ```sh
-node poc/server.js        # http://localhost:3100
-npm run poc:restart       # restart detached, logs to poc/logs/server.log
+node server/main.js        # http://localhost:3100
+npm run poc:restart       # restart detached, logs to logs/server.log
 ```
 
-How it works, its HTTP API and where it keeps data: `poc/README.md`.
+How it works, its HTTP API and where it keeps data: `docs/app.md`.
 
 ## Repository map
 
 | Path | What it is |
 | --- | --- |
-| `poc/` | The app: `server.js`, `index.html`, `mcp-relay.js` |
+| `server/` | The server (`main.js`) |
+| `web/` | The page (`index.html`) |
+| `mcp/relay.js` | MCP relay that lets agents message each other |
+| `test/` | `npm test`: characterization tests against a fixture store |
+| `docs/app.md` | How the app works, its HTTP API and where it keeps data |
 | `docs/decisions.md` | Product decisions so far and the feedback behind them |
 | `docs/prior-art.md` | How other agent tools handle agents and sub-agents |
 | `docs/superpowers/` | Specs, plans and audits |
