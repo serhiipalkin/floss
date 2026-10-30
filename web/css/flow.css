@@ -1,0 +1,60 @@
+/* Discussion flow: lanes, boxes, status dots, archived boxes, search, narrow panels, agent families. */
+/* discussion flow: one lane per agent you started, its sub-agents hang off it in a nested rail */
+@media (max-width:720px){.flanes{grid-template-columns:minmax(0,1fr)!important}.frows{margin-left:10px}}
+.flanes{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:12px;align-items:start}
+.flane{display:flex;flex-direction:column;gap:6px;min-width:0}
+.frows{display:flex;flex-direction:column;gap:6px;margin-left:28px;padding-left:12px;border-left:2px solid var(--line-2)}
+.fnode{display:flex;flex-direction:column;gap:6px;min-width:0}
+.frows .frows{margin-left:20px} .frows:empty{display:none}
+.fbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;cursor:pointer}
+.fbox:hover{border-color:var(--muted)} .fbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fbox.sel{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg),var(--shadow)}
+.fhead{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--surface-2);border-bottom:1px solid var(--line);flex:none}
+.fhead b{font-size:13.5px;font-weight:600;display:block}
+.fhead small{font-size:11.5px;color:var(--muted);display:block}
+.fav{width:30px;height:30px;border-radius:8px;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;color:var(--fg)}
+.fsum{padding:10px 14px;font-size:12.5px;line-height:1.5;color:var(--muted);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.ffoot{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);flex:none}
+.ffoot .sp{flex:1}
+.fmini{border-radius:9px;background:var(--surface-2)}
+.fmini .fhead{padding:7px 10px;gap:8px;background:transparent;border-bottom:0}
+.fmini .fav{width:24px;height:24px;border-radius:6px} .fmini .fhead b{font-size:12.5px} .fmini .fhead small{font-size:11px}
+.fmini .ffoot{padding:6px 8px 6px 10px;font-size:11.5px}
+.fmini.builtin .fav{color:var(--sub)}
+.fchips{display:flex;flex-wrap:wrap;gap:4px;padding:0 14px 10px}
+.fmini .fchips{padding:0 10px 8px}
+.flk{display:inline-flex;align-items:center;gap:5px;font-size:11px;border-radius:999px;padding:1px 8px;background:var(--surface);border:1px dashed var(--accent);color:var(--accent)}
+.fst{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none;background:var(--ok)}
+.fst.working{background:var(--accent);animation:pulse 1.2s infinite} .fst.waiting{background:var(--warn)} .fst.error{background:var(--bad)}
+.fst.stopped{background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted)}
+@keyframes pulse{50%{opacity:.35}}
+.fq{background:var(--surface);color:var(--fg);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px;width:200px;max-width:100%;min-width:0}
+.fhit{padding:0 14px 10px;font-size:12px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
+.fmini .fhit{padding:0 10px 8px;font-size:11.5px}
+.fhit b{color:var(--fg);font-weight:600} mark{background:var(--warn-bg);color:var(--fg);border-radius:2px}
+/* archived boxes: hidden unless "Show archived" is on, then drawn flat and faded so they read as set aside */
+.fbox{container:fbox/inline-size} .ffoot button{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
+@container fbox (max-width:420px){.ffoot .bl{display:none}}
+.fbox.arch{background:var(--bg);border-style:dashed;border-color:var(--line-2)} .fbox.arch .fhead{background:transparent}
+.fbox.arch .fhead b,.fbox.arch .fav{color:var(--faint)} .fbox.arch .fav{background:transparent}
+.fbox.arch .fsum,.fbox.arch .fhead small{color:var(--faint)}
+.fbox.arch.sel{border-style:solid}
+.farch{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px} .farch[aria-pressed="true"],.vrow .pin[aria-pressed="true"]{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
+.panel[data-blk="flow"] > header,.panel[data-blk="vis"] > header{container-type:inline-size}
+@container (max-width:640px){.farch .bl{display:none}}
+.panel[data-blk^="graph"] > header{container-type:inline-size} .gdup,.tplb{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
+@container (max-width:520px){.gdup .bl,.tplb .bl{display:none}}
+.vrow{container:vrow/inline-size} @container vrow (max-width:420px){.vrow .bl{display:none}}
+.vrow.arch{background:var(--bg);border-style:dashed;border-color:var(--line-2)} .vrow.arch b{color:var(--faint)}
+.fflash{animation:fflash .9s} @keyframes fflash{30%{box-shadow:0 0 0 3px var(--warn)}}
+
+/* a narrow panel (main layout 2 or 3) stacks its chats and lanes */
+@container (max-width:560px){.chcols,.flanes{grid-template-columns:minmax(0,1fr)!important}.frows{margin-left:10px}}
+
+/* related chats: a family of agents shares a color, and chats are numbered so a sub-agent can name its parent's chat */
+.chcol.fam1{--fc:var(--fam1);--fb:var(--fam1-bg)} .chcol.fam2{--fc:var(--fam2);--fb:var(--fam2-bg)} .chcol.fam3{--fc:var(--fam3);--fb:var(--fam3-bg)} .chcol.fam4{--fc:var(--fam4);--fb:var(--fam4-bg)}
+.chcol.fam > header{background:linear-gradient(135deg,var(--fc) 0 12px,transparent 12px),var(--surface-2);padding-left:18px}
+.fdot{width:9px;height:9px;border-radius:3px;background:var(--fc);flex:none}
+.nb{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;border-radius:4px;font-size:10.5px;font-weight:700;background:var(--fg);color:var(--bg);padding:0 4px;flex:none;font-family:var(--sans)}
+.nb.c{background:var(--sub);color:var(--surface)}
+

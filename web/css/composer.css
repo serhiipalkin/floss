@@ -1,0 +1,41 @@
+/* The composer: terminal-style input, slash and @ menus, attachments, template chips, history, sub-agent footer. */
+/* the input is a terminal prompt: "> " between two thin rules, growing with its text; hints sit faint underneath */
+/* as in Claude Code: a blank row before the input, rules edge to edge, each rule a full row with the line through its middle */
+.fcomp{margin:calc(var(--tlh) / 2) 0;display:flex;flex-direction:column;font-family:var(--term);font-size:13px;line-height:var(--tlh);flex:none}
+.fpr{display:grid;grid-template-columns:2ch minmax(0,1fr);border-top:1px solid var(--line-2);border-bottom:1px solid var(--line-2);padding:calc(var(--tlh) / 2) 8px}
+.fpr .pr{color:var(--muted)}
+.fcomp .hist{font-size:11px;padding:2px 8px}
+.fcomp:focus-within .fpr{border-color:var(--muted)} .fcomp:focus-within .pr{color:var(--fg)}
+.fcomp textarea{border:0;border-radius:0;padding:0;resize:none;background:transparent;font:inherit;line-height:inherit;outline:none;field-sizing:content;min-height:var(--tlh);max-height:calc(var(--tlh) * 8)}
+/* as in Claude Code: rows start under the typed text, the selected one marked with ❯ in a 2ch gutter */
+.slm{position:relative;max-height:calc(var(--tlh) * 12);overflow-y:auto;padding:0 8px 0 calc(8px + 2ch)}
+.slr{display:grid;grid-template-columns:2ch minmax(0,2fr) minmax(0,3fr);column-gap:0;cursor:pointer}
+.slr .slp{color:var(--accent)} .slr .sld{padding-left:2ch}
+.slr .sln{overflow-wrap:anywhere} .slr .sld{color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.slr:hover .sln{text-decoration:underline} .slr.on .sln,.slr.on .sld{color:var(--accent)}
+.slr .sln .fxi{vertical-align:-4px;margin-right:5px}
+.fcomp.drop .fpr{border-color:var(--accent);background:var(--accent-bg)}
+.fcomp > .row{gap:1ch;color:var(--faint);padding:calc(var(--tlh) / 2) 8px 0 calc(8px + 2ch)} .fcomp > .thumbs{padding:0 8px 4px} .fcomp > .row .faint{font-size:inherit!important}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap}
+.thumb{position:relative;width:56px;height:56px;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;background:var(--surface-2);flex:none;display:block}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .tx{position:absolute;top:2px;right:2px;width:18px;height:18px;padding:0;border-radius:50%;border:0;background:var(--fg);color:var(--bg);font-size:12px;line-height:18px;text-align:center;opacity:.85}
+.thumb .tx:hover{opacity:1}
+.tchips{display:flex;gap:4px;flex-wrap:wrap} .fcomp > .tchips{padding:0 8px 4px}
+.tchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface-2);padding:1px 2px 1px 6px;font-size:11px;color:var(--muted);max-width:100%;min-width:0}
+.tchip .tx{border:0;background:none;padding:0 4px;font-size:12px;color:var(--faint)}
+.tlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:min(55vh,480px);overflow:auto}
+.tlist li{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface-2);min-width:0}
+.tthumb{flex:none;width:128px;height:80px;padding:0;border:1px solid var(--line-2);border-radius:6px;overflow:hidden;background:var(--surface);position:relative;cursor:zoom-in}
+.tthumb iframe{position:absolute;top:0;left:0;width:800px;height:500px;border:0;transform:scale(.16);transform-origin:0 0;pointer-events:none}
+.tlist .tb{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;font-size:12px}
+.tlist .td{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+@media (max-width:480px){.tthumb{width:96px;height:60px}.tthumb iframe{transform:scale(.12)}}
+.attb{display:inline-flex;gap:1ch;align-items:center;padding:0;border-radius:0;font-size:inherit;white-space:nowrap;flex:none;color:var(--faint)}
+.cname{font-size:12px;min-width:0}
+.fsubs{flex:none;padding:0 8px calc(var(--tlh) / 2);font-family:var(--term);font-size:13px;line-height:var(--tlh);display:flex;flex-direction:column}
+.fsubs .fmain{font-weight:600}
+.fsub{display:flex;align-items:baseline;gap:1ch;min-width:0;border:0;border-radius:0;background:transparent;padding:0;text-align:left;font:inherit;color:var(--fg)} .fsub:hover .ft{text-decoration:underline}
+.fsub .fd{flex:1;margin-left:1ch} .fsub .fr{color:var(--muted);white-space:nowrap}
+.cuse{padding:2px 8px;border-bottom:1px solid var(--line);font-size:12px;line-height:var(--tlh);color:var(--muted);font-family:var(--term);overflow-wrap:anywhere;flex:none}
+

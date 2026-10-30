@@ -1,0 +1,47 @@
+/* Chat columns, segmented controls, and the main layout: rows, columns, dividers, folding, collapsed blocks, drag guards. */
+/* chats: up to three agent conversations side by side; Discussion's flow boxes pick which */
+.chcols{display:grid;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));gap:0;min-width:0}
+@media (max-width:720px){.chcols{grid-template-columns:minmax(0,1fr)}}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:2px 9px;background:var(--surface);color:var(--muted)}
+.seg button + button{border-left:1px solid var(--line-2)}
+.seg button[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent);font-weight:600}
+@media (max-width:720px){.segw{display:none}}
+
+/* main layout: rows stacked top to bottom, each with any number of columns, equal until a divider between them is dragged; each block (Chats, Discussion flow, Docs, Visual, Decisions, Outcomes) sits in one, can be moved and collapsed */
+/* while a divider, grip or panel is dragged, iframes must not swallow the pointer: the drag would freeze over them and miss the release */
+body.dragging iframe{pointer-events:none}
+/* columns stretch to the tallest one, so a block can be dropped anywhere beside it, not only at the top */
+#live{display:flex;flex-direction:column;padding:4px;gap:4px}
+.lrow{display:grid;grid-template-columns:var(--lt,repeat(var(--lc,1),minmax(0,1fr)));align-items:stretch;gap:4px;min-width:0}
+@media (max-width:720px){.lrow{grid-template-columns:minmax(0,1fr)}.csplit{display:none}}
+#live[hidden]{display:none}
+.lcol{position:relative;display:flex;flex-direction:column;gap:4px;min-width:0;min-height:60px;border-radius:10px}
+/* the divider on a column's right edge, in the gap to the next one: drag to change both widths */
+.csplit{position:absolute;top:0;bottom:0;right:-6px;width:8px;cursor:ew-resize;z-index:1;display:flex;justify-content:center;touch-action:none}
+.csplit::before{content:"";width:2px;height:100%;border-radius:1px}
+.csplit:hover::before,.csplit:focus-visible::before,.csplit.drag::before{background:var(--accent)}
+.lcol.over{outline:2px dashed var(--accent);outline-offset:3px}
+.lcol:not(:has(> [data-blk]))::before{content:"Drag a block here";display:block;color:var(--muted);font-size:12.5px;padding:18px 10px;border:1px dashed var(--line-2);border-radius:9px;text-align:center}
+/* a column folds to a narrow strip naming its blocks, a row to a bar; the others take the room, nothing moves. The fold buttons sit at the top right of a column, over its first block's header */
+.ccb{position:absolute;top:8px;right:6px;z-index:2;padding:2px 4px!important;display:inline-flex} .ccb ~ .rcb{right:30px}
+.lcol:has(> .ccb) > [data-blk]:first-child > header{padding-right:36px} .lcol:has(> .ccb ~ .rcb) > [data-blk]:first-child > header{padding-right:60px}
+.cbar,.rbar{display:none;align-items:center;gap:8px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;font-size:12px;min-width:0;overflow:hidden;white-space:nowrap}
+.cbar:hover,.rbar:hover{color:var(--fg);border-color:var(--muted)}
+.cbar{flex:1;writing-mode:vertical-rl;padding:10px 0;min-height:120px}
+.rbar{grid-column:1/-1;padding:6px 12px;text-align:left}
+.lrow.rcoll > .lcol{display:none} .lrow.rcoll > .rbar{display:flex}
+@media (min-width:721px){.lcol.ccoll > :not(.cbar){display:none} .lcol.ccoll > .cbar{display:flex} .lcol.ccoll::before{content:none} .lcol:has(+ .lcol.ccoll) > .csplit{display:none}}
+@media (max-width:720px){.ccb:not(.rcb){display:none}}
+.bgrip{cursor:grab;color:var(--faint);padding:0 2px;font-size:14px;line-height:1;user-select:none}
+.bgrip:active{cursor:grabbing}
+.panel.dragging{opacity:.5}
+/* a collapsed block keeps only its header */
+.bcoll{padding:0 3px!important;display:inline-flex;align-items:center}
+.bcoll .lu{transition:transform .12s ease}
+.panel.coll > .pb{display:none} .panel.coll > header{border-bottom:0}
+.panel.coll .bcoll .lu{transform:rotate(-90deg)}
+.lcn{width:66px;padding:3px 6px;font:inherit;font-size:12px;background:var(--surface);color:var(--fg);border:1px solid var(--line-2);border-radius:6px}
+@media (max-width:720px){.lcw{display:none}}
+.pb{container-type:inline-size}
+#chats.pb{padding:0} #chats > .empty{margin:6px}

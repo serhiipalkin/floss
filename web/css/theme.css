@@ -1,0 +1,43 @@
+/* Design tokens: every color and font, light and dark (dark twice: by system preference unless light is picked, and when dark is picked). */
+:root{
+  --bg:#EEF1F2; --surface:#FFFFFF; --surface-2:#F4F6F7; --line:#D3DADE; --line-2:#BCC6CC;
+  --fg:#16212A; --muted:#55636E; --faint:#85939D;
+  --accent:#0B6A88; --accent-bg:#DDEEF4; --on-accent:#FFFFFF;
+  --ok:#2C7A4B; --ok-bg:#E1F1E7; --warn:#9A6212; --warn-bg:#FBEFD8; --bad:#B83A33; --bad-bg:#F9E3E1;
+  --sub:#6650C7; --sub-bg:#ECE8FB;
+  /* file-type icons in the Files block, after WebStorm's */
+  --ft-yellow:#E8B90F; --ft-on-yellow:#2A2200; --ft-blue:#2F6FC4; --ft-orange:#D4682A;
+  --fam1:#0B6A88; --fam1-bg:#DDEEF4; --fam2:#9A6212; --fam2-bg:#FBEFD8; --fam3:#2C7A4B; --fam3-bg:#E1F1E7; --fam4:#B0407A; --fam4-bg:#F8E2EE;
+  --scrim:rgba(10,16,20,.45);
+  /* each workflow's color: --wf-h is its hue, set on :root for the open one and on its button in the bar */
+  --wf-h:195; --wf-bg:hsl(var(--wf-h) 70% 91%); --wf-line:hsl(var(--wf-h) 40% 76%); --wf-dot-l:42%;
+  --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  /* chats match Ghostty's defaults: JetBrains Mono 13pt, one cell = 17px */
+  --term:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; --tlh:17px;
+  --shadow:0 4px 14px rgba(22,33,42,.16);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1418; --surface:#151D23; --surface-2:#1C252C; --line:#2A3740; --line-2:#3A4954;
+  --fg:#E2E9ED; --muted:#98A8B3; --faint:#6C7C87;
+  --accent:#4DB2D3; --accent-bg:#11313C; --on-accent:#0B1A20;
+  --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
+  --sub:#A594F2; --sub-bg:#262044;
+  --ft-yellow:#E8C547; --ft-on-yellow:#2A2200; --ft-blue:#5E9EEA; --ft-orange:#EE8A50;
+  --fam1:#4DB2D3; --fam1-bg:#11313C; --fam2:#E3AB4E; --fam2-bg:#3A2A10; --fam3:#5CC085; --fam3-bg:#14301F; --fam4:#E77FB3; --fam4-bg:#3A1A2C;
+  --scrim:rgba(0,0,0,.6);
+  --wf-bg:hsl(var(--wf-h) 45% 17%); --wf-line:hsl(var(--wf-h) 35% 30%); --wf-dot-l:62%;
+  --shadow:0 4px 14px rgba(0,0,0,.55);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1418; --surface:#151D23; --surface-2:#1C252C; --line:#2A3740; --line-2:#3A4954;
+  --fg:#E2E9ED; --muted:#98A8B3; --faint:#6C7C87;
+  --accent:#4DB2D3; --accent-bg:#11313C; --on-accent:#0B1A20;
+  --ok:#5CC085; --ok-bg:#14301F; --warn:#E3AB4E; --warn-bg:#3A2A10; --bad:#EC766D; --bad-bg:#3B1A18;
+  --sub:#A594F2; --sub-bg:#262044;
+  --ft-yellow:#E8C547; --ft-on-yellow:#2A2200; --ft-blue:#5E9EEA; --ft-orange:#EE8A50;
+  --fam1:#4DB2D3; --fam1-bg:#11313C; --fam2:#E3AB4E; --fam2-bg:#3A2A10; --fam3:#5CC085; --fam3-bg:#14301F; --fam4:#E77FB3; --fam4-bg:#3A1A2C;
+  --scrim:rgba(0,0,0,.6);
+  --wf-bg:hsl(var(--wf-h) 45% 17%); --wf-line:hsl(var(--wf-h) 35% 30%); --wf-dot-l:62%;
+  --shadow:0 4px 14px rgba(0,0,0,.55);
+  color-scheme:dark}

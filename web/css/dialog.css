@@ -1,0 +1,32 @@
+/* Arrange view, dialogs, errors, reduced motion. */
+/* arrange: the layout zoomed out, one placeholder card per block, dragged into place */
+.arrs{display:flex;flex-direction:column;gap:12px;max-height:65vh;overflow:auto}
+.arr{display:grid;grid-template-columns:repeat(var(--lc),minmax(150px,1fr));gap:10px}
+.arrg{max-height:65vh;overflow:auto}
+/* a row's title is its grip too: drag it onto another row to move the whole row there */
+.arrrh{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
+.arrrh > span{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--muted);cursor:grab;user-select:none;margin-right:auto}
+.arrrow{border-radius:10px} .arrrow.ph{opacity:.4} .arrrow.over{outline:2px dashed var(--accent);outline-offset:4px}
+.arrcol{display:flex;flex-direction:column;gap:8px;padding:8px;min-height:140px;background:var(--surface-2);border:1px dashed var(--line-2);border-radius:10px}
+.arrc{position:relative} .arrc .arrx{position:absolute;top:4px;right:4px;padding:0 6px;line-height:18px}
+.arrcol:not(:has(> [data-arr]))::after{content:"Drag a block here";color:var(--muted);font-size:12px;text-align:center;padding-top:60px}
+/* a column's title is its grip: drag it onto another column to move the whole column there */
+.arrch{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);cursor:grab;user-select:none} .arrch .arrx{margin-left:auto;padding:0 6px;line-height:18px}
+.arrcol.ph{opacity:.4} .arrcol.over{outline:2px dashed var(--accent);outline-offset:2px}
+.arrc{display:flex;flex-direction:column;gap:5px;padding:10px 12px;min-height:84px;background:var(--surface);border:1px solid var(--line);border-radius:8px;cursor:grab;font-size:12px;color:var(--muted)}
+.arrc b{color:var(--fg);font-size:13px;font-weight:600}
+.arrc.coll{min-height:0}
+.arrc.ph{opacity:.4;border-style:dashed;border-color:var(--accent)}
+.arrc i{display:block;height:6px;border-radius:3px;background:var(--surface-2)}
+.arrg{grid-auto-rows:minmax(110px,auto)}
+
+/* dialog */
+.scrim{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-start;justify-content:center;padding:64px 16px;z-index:20}
+.dlg{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;width:420px;max-width:100%;display:flex;flex-direction:column;gap:10px}
+.dlg.wide{width:1000px}
+.dlg h2{margin:0;font-size:15px;font-weight:600}
+.dlg p{margin:0;font-size:12px;color:var(--muted)}
+.dlg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end}
+.err{color:var(--bad);font-size:12px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

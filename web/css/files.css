@@ -1,0 +1,24 @@
+/* Files tree and favourites. */
+/* Files: the workflow's folders as a tree, as in VS Code's explorer; one indent guide per level */
+#live #b-files{padding:4px 0;height:420px;resize:vertical;overflow:auto}
+.fxt{display:flex;flex-direction:column;min-width:0}
+.fxr{display:flex;align-items:center;width:100%;height:26px;padding:0 8px 0 4px;border:0;border-radius:0;background:transparent;text-align:left;font-size:14px;min-width:0}
+.fxr:hover{background:var(--surface-2)} .fxr.on{background:var(--accent-bg)} .fxr:focus-visible{outline:1px solid var(--accent);outline-offset:-1px}
+.fxi{flex:none;width:18px;height:18px;margin-right:7px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+.fxi .lu{width:18px;height:18px} .fxi.fill .lu{fill:currentColor;stroke:none}
+.fxi .ft{width:16px;height:16px;overflow:visible} .ft text{font-family:var(--sans);font-weight:700;text-anchor:middle}
+.fxg{flex:none;width:18px;align-self:stretch;background:linear-gradient(var(--line),var(--line)) 8px 0/1px 100% no-repeat}
+.fxc{flex:none;width:18px;display:inline-flex;justify-content:center;color:var(--muted)} .fxc .lu{width:10px;height:10px;fill:currentColor;stroke:none;transition:transform .1s}
+.fxr[aria-expanded="true"] .fxc .lu,.fxc[aria-expanded="true"] .lu{transform:rotate(90deg)}
+button.fxc{padding:0;border:0;background:none;height:18px;cursor:pointer} .fgrp[data-act]{cursor:pointer}
+.fxn{height:26px;display:flex;align-items:center;font-size:13px;color:var(--faint);font-style:italic;padding-right:8px} .fxn.bad{color:var(--bad);font-style:normal}
+
+/* Favourites: a star on Files rows (shown on hover, on the selected row, or when starred), on Docs and Visual rows, and the block listing them */
+.fxfav{margin-left:auto;flex:none;display:none;width:22px;height:22px;align-items:center;justify-content:center;color:var(--faint);border-radius:4px}
+.fxr:hover .fxfav,.fxr.on .fxfav,.fxfav.on{display:inline-flex} .fxfav:hover{color:var(--fam4);background:var(--surface)} .fxfav .lu{width:15px;height:15px}
+.fxfav.on,.favb[aria-pressed="true"]{color:var(--fam4)} .fxfav.on .lu,.favb[aria-pressed="true"] .lu{fill:currentColor}
+.favr{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 2px 0 4px;border-radius:6px;min-width:0} .favr:hover{background:var(--surface-2)}
+.favo{display:flex;align-items:center;min-width:0;max-width:65%;flex:none;border:0;background:transparent;padding:0;font-size:14px;text-align:left}
+.favo:hover .ell{text-decoration:underline} .favr .fpath{flex:1;min-width:0;font-size:11px}
+.favr.gone .favo{color:var(--faint);text-decoration:line-through}
+
