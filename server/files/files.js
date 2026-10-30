@@ -1,0 +1,76 @@
+// One folder's entries for the Files block: a folder of the workflow (wfFolders) and a path inside it.
+// Folders first, then files, by name; .git and .DS_Store left out, as VS Code's default files.exclude does. Read-only.
+import fs from 'node:fs';
+import path from 'node:path';
+import { OUT_RUN, OUT_RUN_HASH, fxOutline } from './outline.js';
+import { git } from '../git/git.js';
+import { HLJS, HLJS_SRI, HL_RUN, HL_RUN_HASH } from '../render/csp.js';
+import { escH } from '../render/markdown.js';
+import { docPage } from '../render/pages.js';
+import { FX_CSS } from '../render/styles.js';
+import { roots, wfFolders, workflows } from '../store/state.js';
+
+export const FX_HIDE = new Set(['.git', '.DS_Store']);
+export function listDir(wf, root, rel) {
+  const w = workflows[wf];
+  if (!w || !wfFolders(w).includes(root)) throw Object.assign(new Error('Not a folder of this workflow'), { code: 404 });
+  const dir = path.resolve(root, rel || '.');
+  if (dir !== root && !dir.startsWith(root + path.sep)) throw new Error('Outside the folder');
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => !FX_HIDE.has(e.name)).map((e) => {
+    let d = e.isDirectory();
+    if (e.isSymbolicLink()) try { d = fs.statSync(path.join(dir, e.name)).isDirectory(); } catch {}
+    return { n: e.name, d };
+  }).sort((a, b) => b.d - a.d || a.n.localeCompare(b.n, undefined, { numeric: true, sensitivity: 'base' }));
+}
+// Every file under a workflow's folders, for the composer's "@" menu: tracked and untracked files git doesn't ignore, or, outside a
+// git checkout, a walk that skips .git and node_modules (at most FIND_MAX files). Kept FIND_TTL ms per folder.
+export const FIND_MAX = 20000, FIND_TTL = 10000, findCache = {}; // root -> { t, files }
+export function walkFiles(root) {
+  const out = [], walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      if (out.length >= FIND_MAX) return;
+      if (FX_HIDE.has(e.name) || e.name === 'node_modules') continue;
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) { try { walk(p); } catch {} } else out.push(path.relative(root, p));
+    }
+  };
+  walk(root);
+  return out;
+}
+export async function findFiles(wf) {
+  const w = workflows[wf];
+  if (!w) throw Object.assign(new Error('No such workflow'), { code: 404 });
+  return Promise.all(wfFolders(w).map(async (root) => {
+    const c = findCache[root];
+    if (c && Date.now() - c.t < FIND_TTL) return { root, files: c.files };
+    let files;
+    try { files = (await git(root, ['ls-files', '-z', '--cached', '--others', '--exclude-standard'])).split('\0').filter(Boolean).slice(0, FIND_MAX); }
+    catch { try { files = walkFiles(root); } catch { files = []; } }
+    findCache[root] = { t: Date.now(), files };
+    return { root, files };
+  }));
+}
+export const FX_LANGS = { javascript: 'js mjs cjs jsx', typescript: 'ts mts cts tsx', json: 'json jsonc jsonl', yaml: 'yml yaml', xml: 'html htm xml svg vue', css: 'css', scss: 'scss', less: 'less',
+  bash: 'sh bash zsh', python: 'py', go: 'go', rust: 'rs', ruby: 'rb', java: 'java', kotlin: 'kt kts', swift: 'swift', c: 'c h', cpp: 'cpp cc hpp', csharp: 'cs',
+  php: 'php', lua: 'lua', sql: 'sql', ini: 'ini toml conf cfg', diff: 'diff patch', graphql: 'graphql gql', perl: 'pl', r: 'r' };
+export const FX_LANG = Object.fromEntries(Object.entries(FX_LANGS).flatMap(([l, es]) => es.split(' ').map((e) => [e, l])));
+export const fxLang = (name, ext) => FX_LANG[ext] || (/^\.(zshrc|bashrc|zprofile|profile)$/.test(name) ? 'bash' : /^\.(npmrc|editorconfig|env.*)$/.test(name) ? 'ini' : name === 'Makefile' ? 'makefile' : '');
+export const FX_IMG = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', bmp: 'image/bmp' };
+export function fileView(res, root, rel) {
+  if (!roots().includes(root)) throw Object.assign(new Error('Not a folder of a workflow'), { code: 404 });
+  const f = path.resolve(root, rel || '');
+  if (!f.startsWith(root + path.sep)) throw new Error('Outside the folder');
+  const st = fs.statSync(f), name = path.basename(f), ext = path.extname(f).slice(1).toLowerCase();
+  const head = { 'cache-control': 'no-cache', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; img-src * data:" };
+  if (FX_IMG[ext]) { res.writeHead(200, { ...head, 'content-type': FX_IMG[ext] }); return fs.createReadStream(f).pipe(res); }
+  const page = (body) => { res.writeHead(200, { ...head, 'content-type': 'text/html; charset=utf-8' }); res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escH(name)}</title><style>${FX_CSS}</style></head><body>${body}</body></html>`); };
+  if (!st.isFile()) return page('<p>Not a file.</p>');
+  if (st.size > 2 << 20) return page(`<p>${escH(name)} is ${(st.size / 1048576).toFixed(1)} MB, too large to show here.</p>`);
+  const buf = fs.readFileSync(f);
+  if (buf.subarray(0, 8000).includes(0)) return page(`<p>${escH(name)} is a binary file.</p>`);
+  if (ext === 'md') { res.writeHead(200, { ...head, 'content-type': 'text/html; charset=utf-8' }); return res.end(docPage({ file: f, title: name })); }
+  const text = buf.toString('utf8').replace(/\n$/, ''), lines = text.split('\n'), lang = st.size <= 512 << 10 && fxLang(name, ext), nav = fxOutline(f, ext, lines);
+  const src = [lang && `${HLJS} '${HL_RUN_HASH}'`, nav && `'${OUT_RUN_HASH}'`].filter(Boolean).join(' ');
+  if (src) head['content-security-policy'] = `default-src 'none'; style-src 'unsafe-inline'; script-src ${src}`;
+  page(`<div class="fxo"><div class="code"><div class="src"><pre class="ln" aria-hidden="true">${lines.map((_, i) => `<span id="L${i + 1}">${i + 1}</span>`).join('\n')}</pre><pre><code${lang ? ` class="language-${lang}"` : ''}>${escH(text)}</code></pre></div></div>${nav}</div>${lang ? `<script src="${HLJS}" integrity="${HLJS_SRI}" crossorigin="anonymous"></script><script>${HL_RUN}</script>` : ''}${nav ? `<script>${OUT_RUN}</script>` : ''}`);
+}

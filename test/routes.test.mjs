@@ -38,6 +38,8 @@ test('routes match the golden', async () => {
     ['GET', '/api/agents?self=agent-1'],
     ['GET', '/api/agents'],
     ['POST', '/api/tasks/run', text, 'x'],
+    ['POST', '/api/tasks/run', json, JSON.stringify({ wf: 'wf-1', root: '{work}', label: 'Say hello' })],
+    ['POST', '/api/tasks/run', json, JSON.stringify({ wf: 'wf-1', root: '{work}', label: 'Missing' })],
     ['POST', '/api/edit', text, 'x'],
     ['POST', '/api/editor', text, 'x'],
     ['POST', '/api/edit', json, JSON.stringify({ file: '{work}/notes.md' })],
@@ -53,7 +55,9 @@ test('routes match the golden', async () => {
   const out = [];
   for (const [method, p, headers, body] of calls) {
     const res = await fetch(srv.url + fill(p), { method, headers, body: body && fill(body) });
-    let b = normalize(await res.text(), srv);
+    const raw = await res.text();
+    let b = raw;
+    try { b = JSON.stringify(normalize(JSON.parse(raw), srv)); } catch { b = normalize(raw, srv); }
     for (const k of ['repo', 'vis', 'doc']) b = b.replaceAll(vars[k], `{${k}}`);
     out.push({ call: `${method} ${p}`, status: res.status, type: res.headers.get('content-type'),
       body: b.length > 300 ? 'sha256:' + crypto.createHash('sha256').update(b).digest('hex') : b });

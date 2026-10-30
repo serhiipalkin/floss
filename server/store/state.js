@@ -28,3 +28,5 @@ export function loadPrefs() {
   try { prefs.editor = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')).editor || prefs.editor; } catch {}
   try { prefs.commands = JSON.parse(fs.readFileSync(CMD_FILE, 'utf8')); } catch {}
 }
+// Where files are looked for and shown relative to: every workflow's folders.
+export const roots = () => [...new Set(Object.values(workflows).flatMap(wfFolders))];

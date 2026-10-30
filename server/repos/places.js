@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { REPO } from '../config.js';
 import { flags } from '../store/state.js';
+
 export const places = {}; // agent id -> { folder: time }
 export function place(a, p) {
   if (!a || !p || typeof p !== 'string') return;

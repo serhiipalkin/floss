@@ -120,6 +120,18 @@
   "body": "{\"error\":\"Send JSON\"}"
  },
  {
+  "call": "POST /api/tasks/run",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"id\":\"@WORK@\\nSay hello\",\"root\":\"@WORK@\",\"label\":\"Say hello\",\"status\":\"running\",\"code\":null,\"t0\":\"@NOW@\",\"t1\":null,\"out\":\"\"}"
+ },
+ {
+  "call": "POST /api/tasks/run",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"No task \\\"Missing\\\" in work\"}"
+ },
+ {
   "call": "POST /api/edit",
   "status": 415,
   "type": "application/json",
