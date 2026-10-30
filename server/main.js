@@ -10,14 +10,23 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import readline from 'node:readline';
 import { spawn, execFile, execFileSync } from 'node:child_process';
-import { PORT, CLAUDE, REPO, WEB, HOME, WF_DIR, LOG_DIR, TRASH, IMG_DIR, TPL_GLOBAL, TPL_WF, IMG_TYPES, IMG_MAX, DEFAULT_MODEL, MODELS, RELAY, BASE_ARGS, CMD_FILE, SETTINGS, logPath } from './config.js';
+import { PORT, REPO, WEB, HOME, WF_DIR, LOG_DIR, TRASH, IMG_DIR, TPL_WF, DEFAULT_MODEL, MODELS, SETTINGS, logPath } from './config.js';
 import { agents, procs, links, workflows, wfFolders, waiting, prefs, seqs, flags, scan, owned, loadPrefs } from './store/state.js';
 import { clients, emit } from './http/sse.js';
-import { save, writeAtomic, flush } from './store/persist.js';
-import { touch, addItem, updItem, newAgent } from './store/items.js';
+import { save, flush } from './store/persist.js';
+import { touch } from './store/items.js';
 import { restore } from './store/restore.js';
+import { connect, createFork, createTop, relay } from './agents/actions.js';
+import { deliver, imgType, permit, saveImages } from './agents/delivery.js';
+import { replayFx } from './agents/index.js';
+import { clip, labelPath, rel } from './agents/labels.js';
+import { asksEnd } from './agents/permissions.js';
+import { fetchCommands, interruptAgent, stopAgent } from './agents/process.js';
+import { onLine } from './agents/reducer.js';
+import { places } from './repos/places.js';
+import { deleteTemplate, editTemplate, saveTemplate, tplRefresh, useTemplates } from './templates/templates.js';
+import { fileId } from './ids.js';
 
 
 
@@ -46,413 +55,31 @@ function newWorkflow(name, dirs, hue) {
 }
 
 
-const clip = (s, n = 400) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n) + '…' : s; };
-const rel = (s) => String(s ?? '').split(REPO + '/').join('');
 
 const snapshot = () => ({ t: 'snapshot', agents: Object.values(agents), links, workflows: Object.values(workflows), visuals: scan.visuals, docs: scan.docs, repos: scan.repos, changes: scan.changes, runs: Object.values(runs).map(runPub), templates: scan.templates, repo: REPO, editor: prefs.editor, commands: prefs.commands, models: MODELS, defaultModel: DEFAULT_MODEL, store: HOME.replace(os.homedir(), '~') });
 
 
-// ---------- processes ----------
-function mcpConfig(name) {
-  return JSON.stringify({ mcpServers: { lookout: { type: 'stdio', command: process.execPath, args: [RELAY], env: { LOOKOUT_AGENT: name, LOOKOUT_PORT: String(PORT) } } } });
-}
 
-// Force the subscription login: never let an API key or token reach a child.
-function childEnv() {
-  const env = { ...process.env };
-  delete env.ANTHROPIC_API_KEY;
-  delete env.ANTHROPIC_AUTH_TOKEN;
-  return env;
-}
-function setCommands(cmds) {
-  const next = cmds.filter((c) => !c.name.startsWith('_')).map(({ name, description, argumentHint }) => ({ name, description, argumentHint }));
-  if (JSON.stringify(next) !== JSON.stringify(prefs.commands)) { prefs.commands = next; writeAtomic(CMD_FILE, prefs.commands); emit({ t: 'commands', commands: prefs.commands }); }
-}
-// On start every agent is stopped, so a short-lived process (no message, no model call) answers `initialize` for the list.
-function fetchCommands() {
-  const child = spawn(CLAUDE, [...BASE_ARGS, '--model', DEFAULT_MODEL], { cwd: REPO, env: childEnv(), stdio: ['pipe', 'pipe', 'ignore'] });
-  const done = setTimeout(() => child.kill(), 60000);
-  child.on('error', (e) => console.error('Could not list slash commands:', e.message));
-  child.on('close', () => clearTimeout(done));
-  child.stdin.on('error', () => {});
-  readline.createInterface({ input: child.stdout }).on('line', (line) => {
-    let ev; try { ev = JSON.parse(line); } catch { return; }
-    const r = ev.type === 'control_response' && ev.response && ev.response.response;
-    if (!r) return;
-    if (r.commands) setCommands(r.commands);
-    child.kill();
-  });
-  child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request: { subtype: 'initialize' } }) + '\n');
-}
 
-// fork: a parent session id to branch from. resume: continue this agent's own session after it stopped.
-function spawnAgent(a, { fork, resume } = {}) {
-  const env = childEnv();
 
-  // Folders the workflow has right now; an agent keeps the ones it started with, also when resumed. Its cwd is the first of them;
-  // a fork starts in its parent's (Claude Code finds a session by its cwd), and one saved without a cwd started in the lookout repo.
-  if (!resume) {
-    const fs0 = workflows[a.wf] ? wfFolders(workflows[a.wf]) : [REPO], par = fork && agents[a.parent];
-    a.cwd = par ? par.cwd || REPO : fs0[0];
-    a.dirs = fs0.filter((d) => d !== a.cwd);
-  }
-  const cwd = a.cwd || REPO;
-  const args = [...BASE_ARGS, ...(a.dirs?.length ? ['--add-dir', ...a.dirs] : []), '--model', a.model, '--mcp-config', mcpConfig(a.id)];
-  if (fork) args.push('--resume', fork, '--fork-session');   // new session id, parent's history
-  else if (resume) args.push('--resume', a.sessionId);      // same session, picks up where it stopped
-  else { a.sessionId = crypto.randomUUID(); args.push('--session-id', a.sessionId); }
 
-  const child = spawn(CLAUDE, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
-  // stopped: who ended it on purpose ('user', 'server', 'delete'); null means it ended by itself.
-  const p = procs[a.id] = { child, busy: false, bg: [], queue: [], tools: {}, subs: {}, lastResult: null, stopped: null };
-  a.pid = child.pid;
-  a.cmd = [CLAUDE, ...args.map((x) => (/[\s"{]/.test(x) ? `'${x}'` : x))].join(' ');
-  a.log = logPath(a.id).replace(os.homedir(), '~');
-  pocLine(a, p, { type: 'poc', subtype: 'spawn', resume: fork || (resume ? a.sessionId : null), fork: !!fork, at: Date.now() });
-  save(a.wf);
 
-  // The log is appended across restarts, never truncated: raw stdout lines plus Lookout's own "poc" lines.
-  readline.createInterface({ input: child.stdout }).on('line', (line) => {
-    if (a.gone) return;
-    fs.appendFileSync(logPath(a.id), line + '\n');
-    onLine(a, p, line);
-  });
-  readline.createInterface({ input: child.stderr }).on('line', (line) => {
-    if (!a.gone) pocLine(a, p, { type: 'poc', subtype: 'stderr', line, at: Date.now() });
-  });
-  child.stdin.on('error', () => {}); // EPIPE after exit is reported by 'close'
-  // Ask for the slash commands with their descriptions (init only lists names); the answer is a control_response.
-  child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request: { subtype: 'initialize' } }) + '\n');
-  // 'close' (not 'exit') so every stdout line is logged before the exit line.
-  child.on('close', (code, signal) => {
-    delete procs[a.id];
-    a.pid = null;
-    if (a.gone) return;
-    pocLine(a, p, { type: 'poc', subtype: 'exit', code, signal, by: p.stopped, at: Date.now() });
-    // Messages still queued wait for the next resume instead of being dropped.
-    if (p.queue.length) waiting[a.id] = [...p.queue, ...(waiting[a.id] || [])];
-    touch(a);
-    save(a.wf);
-  });
-}
 
-// A stopped agent comes back with `claude --resume <its session>`: same model, tools and the folders it started with.
-function resumeAgent(a) {
-  if (a.kind === 'builtin') throw new Error(`Started by ${a.owner}; message it through its parent`);
-  if (!a.sessionId) throw new Error(`${a.id} has no saved session to resume`);
-  if (flags.closing) throw new Error('The server is shutting down');
-  spawnAgent(a, { resume: true });
-  const p = procs[a.id];
-  p.queue = waiting[a.id] || [];
-  delete waiting[a.id];
-  next(a, p);
-}
 
-// Lookout's own lines in an agent's log: process start and end, stderr, and every message written to stdin with how the
-// chat shows it. Live they are logged and applied; on restart the same onPoc applies them again, so the chat comes back the same.
-function pocLine(a, p, ev) {
-  fs.appendFileSync(logPath(a.id), JSON.stringify(ev) + '\n');
-  onPoc(a, p, ev);
-}
-function onPoc(a, p, ev) {
-  if (ev.subtype === 'spawn') {
-    asksEnd(a, p); // left open by a server that stopped without logging the exit
-    Object.assign(p, { busy: false, bg: [], tools: {}, lastResult: null });
-    const resumed = ev.resume && !ev.fork;
-    if (resumed) addItem(a, { k: 'note', text: 'Resumed its saved session' });
-    a.status = 'working'; a.activity = resumed ? 'Resuming' : 'Starting'; touch(a);
-  } else if (ev.subtype === 'stdin') {
-    addItem(a, { ...ev.item, text: ev.text });
-    p.busy = true;
-    a.status = 'working'; a.activity = 'Thinking'; touch(a);
-  } else if (ev.subtype === 'interrupt') {
-    p.interrupted = true;
-    a.activity = 'Stopping the turn'; touch(a);
-  } else if (ev.subtype === 'stderr') {
-    addItem(a, { k: 'note', text: 'stderr: ' + clip(ev.line, 300) });
-  } else if (ev.subtype === 'permit') {
-    askEnd(a, p, ev.rid, ev.state);
-  } else if (ev.subtype === 'exit') {
-    asksEnd(a, p);
-    a.status = ev.by ? 'stopped' : ev.code === 0 ? 'done' : 'error';
-    a.activity = ev.by === 'server' ? 'Stopped with the server' : ev.by ? 'Stopped' : `Process ended (${ev.code ?? ev.signal})`;
-    p.busy = false;
-    for (const id of Object.values(p.subs)) if (agents[id] && agents[id].status === 'working') { agents[id].status = 'done'; agents[id].activity = 'Parent process ended'; touch(agents[id]); }
-    addItem(a, { k: 'note', text: a.activity });
-    touch(a);
-  }
-}
 
-// One log line, live from stdout or replayed from the file.
-function onLine(a, p, line) {
-  let ev;
-  try { ev = JSON.parse(line); } catch { return addItem(a, { k: 'note', text: 'Unparsed: ' + clip(line, 200) }); }
-  if (p.replay) flags.clock = Date.parse(ev.timestamp) || ev.at || flags.clock; // assistant/user events carry a timestamp, poc lines `at`
-  try { if (ev.type === 'poc') onPoc(a, p, ev); else onEvent(a, p, ev); } catch (e) { console.error(a.id, 'event handler failed:', e); }
-}
 
-// Attached images, given as { type, data (base64) }, are saved once under images/ by content hash; returns their file names.
-function saveImages(list) {
-  if (!Array.isArray(list)) return [];
-  return list.map((im) => {
-    const ext = IMG_TYPES[im && im.type];
-    if (!ext) throw new Error('Attach a PNG, JPEG, GIF or WebP image');
-    const buf = Buffer.from(String(im.data || ''), 'base64');
-    if (!buf.length) throw new Error('An attached image is empty');
-    if (buf.length > IMG_MAX) throw new Error('Each image must be 5 MB or smaller');
-    const name = `${crypto.createHash('sha256').update(buf).digest('hex').slice(0, 32)}.${ext}`;
-    const file = path.join(IMG_DIR, name);
-    if (!fs.existsSync(file)) fs.writeFileSync(file, buf);
-    return name;
-  });
-}
-const imgType = (name) => Object.keys(IMG_TYPES).find((t) => name.endsWith('.' + IMG_TYPES[t]));
-// Message content: plain text, or image blocks followed by the text when images are attached (item.imgs).
-function content(text, imgs) {
-  if (!imgs || !imgs.length) return text;
-  const blocks = imgs.map((n) => ({ type: 'image', source: { type: 'base64', media_type: imgType(n), data: fs.readFileSync(path.join(IMG_DIR, n)).toString('base64') } }));
-  return text ? [...blocks, { type: 'text', text }] : blocks;
-}
 
-// Write to stdin; the stdin log line adds the chat item, so a replay shows exactly what was sent and by whom.
-// The log line keeps only the image file names, not their data.
-function write(a, text, item) {
-  const p = procs[a.id];
-  p.child.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content: content(text, item.imgs) } }) + '\n');
-  pocLine(a, p, { type: 'poc', subtype: 'stdin', text, item, at: Date.now() });
-  save(a.wf);
-}
 
-// Deliver a user-role message into an agent's stdin, or queue it until its turn (and background work) ends.
-// A stopped agent is resumed first. `item` is how the chat shows it: { k, from, via, shown, connect }.
-function deliver(a, text, item) {
-  if (!procs[a.id]) resumeAgent(a);
-  const p = procs[a.id];
-  const queued = p.busy;
-  if (queued) p.queue.push({ text, item, i: addItem(a, { ...item, text, queued }) });
-  else write(a, text, item);
-  save(a.wf);
-  return { queued };
-}
 
-function next(a, p) {
-  const n = p.queue.shift();
-  if (!n) return;
-  // Move the message to where it is actually read: hide the queued copy, the stdin line appends it again.
-  if (n.i != null) { a.items[n.i].queued = false; a.items[n.i].moved = true; updItem(a, n.i); }
-  write(a, n.text, { ...n.item, wasQueued: true });
-}
 
-function onIdle(a, p) {
-  a.status = 'waiting';
-  a.activity = 'Waiting for a message';
-  touch(a);
-  if (p.replay) return; // results and queued messages were delivered when it ran; they are in the targets' logs
-  // A forked sub-agent's turn result goes back to its parent (resumed if stopped), like a built-in sub-agent's tool_result.
-  if (a.kind === 'fork' && p.lastResult != null && agents[a.parent]) {
-    const text = `Result from sub-agent ${a.id}: ${p.lastResult}`;
-    p.lastResult = null;
-    try { deliver(agents[a.parent], text, { k: 'msg', from: a.id, via: 'result' }); }
-    catch (e) { addItem(a, { k: 'note', text: `Result not delivered to ${a.parent}: ${e.message}` }); }
-  }
-  next(a, p);
-}
 
-// ---------- stream-json events -> agents ----------
-function builtinFor(a, p, toolUseId, parentId, input = {}) {
-  if (p.subs[toolUseId]) return agents[p.subs[toolUseId]];
-  const id = `${a.id}~${toolUseId.slice(-6)}`;
-  p.subs[toolUseId] = id;
-  if (agents[id]) return agents[id]; // restored from its workflow file; replaying the parent's log fills its chat
-  return newAgent({ id, kind: 'builtin', wf: a.wf, owner: a.id, parent: parentId, toolUseId, title: input.description || 'Sub-agent', subtype: input.subagent_type, prompt: input.prompt, model: input.model || a.model });
-}
 
-function toolLabel(name, input = {}) {
-  if (name.startsWith('mcp__lookout__')) return `${name.slice(14)}${input.agent ? ' → ' + input.agent : ''}${input.text ? ': ' + clip(input.text, 120) : ''}`;
-  const v = input.file_path || input.pattern || input.path || input.description || '';
-  return `${name} ${rel(v)}${name === 'Grep' && input.path && v !== input.path ? ' in ' + rel(input.path) : ''}`;
-}
 
-function onEvent(a, p, ev) {
-  const cmds = ev.type === 'control_response' && ev.response && ev.response.response && ev.response.response.commands;
-  if (cmds) { if (!flags.replaying) setCommands(cmds); return; }
-  if (ev.type === 'control_request' && ev.request && ev.request.subtype === 'can_use_tool') return askAdd(a, p, ev.request_id, ev.request);
-  if (ev.type === 'control_cancel_request') return askEnd(a, p, ev.request_id, 'withdrawn');
-  if (ev.type === 'conversation_reset') {
-    // /clear: the CLI starts a new conversation (the next init brings its session id), so the chat starts over too.
-    // Messages still queued for a later turn stay.
-    a.items = p.queue.map((q, n) => { const it = a.items[q.i]; q.i = n; return it; });
-    p.tools = {};
-    return emit({ t: 'items', id: a.id, items: a.items });
-  }
-  if (ev.type === 'system') {
-    if (ev.subtype === 'init') {
-      // Emitted again every turn; a fork learns its new session id here. An agent saved without a cwd was started in the lookout
-      // repo whatever its workflow, so that cwd says nothing about where it works.
-      if (a.cwd) place(a, ev.cwd);
-      if (a.sessionId !== ev.session_id || !a.cliModel) { a.sessionId = ev.session_id; a.cliModel = ev.model; a.auth = ev.apiKeySource; touch(a); save(a.wf); }
-    } else if (ev.subtype === 'session_title_changed' && ev.title && !flags.replaying) {
-      // /rename in the chat renames its chat too, as in the VS Code extension. Not on replay: a later rename in Lookout stays.
-      a.title = clip(String(ev.title).trim(), 80); touch(a); save(a.wf);
-    } else if (ev.subtype === 'background_tasks_changed') {
-      p.bg = ev.tasks || [];
-    } else if (ev.subtype === 'task_started' && ev.tool_use_id && ev.task_type === 'local_agent') {
-      // Bash commands report task events too (task_type local_bash); they are tool calls, not sub-agents.
-      const s = builtinFor(a, p, ev.tool_use_id, a.id, { description: ev.description, subagent_type: ev.subagent_type, prompt: ev.prompt });
-      s.background = !!ev.is_backgrounded; s.depth = ev.spawn_depth; touch(s);
-    } else if (ev.subtype === 'task_progress' && p.subs[ev.tool_use_id]) {
-      const s = agents[p.subs[ev.tool_use_id]]; s.activity = ev.description; if (ev.usage) s.usage = ev.usage; touch(s);
-    } else if (ev.subtype === 'task_notification' && p.subs[ev.tool_use_id]) {
-      const s = agents[p.subs[ev.tool_use_id]];
-      s.status = ev.status === 'completed' ? 'done' : 'error';
-      s.activity = ev.status === 'completed' ? 'Finished' : `Ended: ${ev.status}`;
-      s.usage = ev.usage;
-      save(a.wf);
-      const last = [...s.items].reverse().find((x) => x.k === 'text');
-      if (last && ev.summary && last.text.trim() === ev.summary.trim()) { last.fin = true; updItem(s, s.items.indexOf(last)); }
-      else if (ev.summary) addItem(s, { k: 'text', text: ev.summary, fin: true });
-      touch(s);
-    }
-    return;
-  }
-  if (ev.type === 'assistant') {
-    const who = ev.parent_tool_use_id ? agents[p.subs[ev.parent_tool_use_id]] : a;
-    if (!who) return;
-    for (const b of ev.message.content || []) {
-      if (b.type === 'text' && b.text.trim()) { addItem(who, { k: 'text', text: b.text }); who.activity = clip(b.text, 160); touch(who); }
-      if (b.type !== 'tool_use') continue;
-      if (b.name === 'Agent' || b.name === 'Task') {
-        const s = builtinFor(a, p, b.id, who.id, b.input);
-        addItem(who, { k: 'spawn', ref: s.id, text: s.title, subtype: s.subtype });
-      } else {
-        const i = addItem(who, { k: 'tool', name: b.name, text: toolLabel(b.name, b.input) });
-        toolPlaces(who, b.input || {});
-        p.tools[b.id] = { id: who.id, i };
-        who.activity = toolLabel(b.name, b.input); touch(who);
-      }
-    }
-    return;
-  }
-  if (ev.type === 'user' && Array.isArray(ev.message.content)) {
-    for (const b of ev.message.content) {
-      if (b.type !== 'tool_result') continue;
-      const t = p.tools[b.tool_use_id];
-      if (t) {
-        const it = agents[t.id].items[t.i];
-        const c = b.content;
-        it.ok = !b.is_error;
-        it.out = clip(Array.isArray(c) ? c.filter((x) => x.type === 'text').map((x) => x.text).join('\n') : c, 300);
-        updItem(agents[t.id], t.i);
-      } else if (p.subs[b.tool_use_id] && b.is_error) {
-        const s = agents[p.subs[b.tool_use_id]]; s.status = 'error'; s.activity = 'Failed'; touch(s);
-      }
-    }
-    return;
-  }
-  if (ev.type === 'result') {
-    const u = ev.usage || {};
-    a.usage = { cost: ev.total_cost_usd, turns: ev.num_turns, ms: ev.duration_ms, in: u.input_tokens, out: u.output_tokens, cacheRead: u.cache_read_input_tokens, cacheWrite: u.cache_creation_input_tokens, subagents: ev.subagent_stats && ev.subagent_stats.spawned };
-    p.lastResult = ev.result;
-    save(a.wf);
-    // Mark the matching text as the turn's final answer instead of repeating it.
-    const last = [...a.items].reverse().find((x) => x.k === 'text');
-    if (last && String(last.text).trim() === String(ev.result).trim()) { last.fin = true; updItem(a, a.items.indexOf(last)); }
-    else if (ev.result) addItem(a, { k: 'text', text: ev.result, fin: true });
-    // An interrupted turn ends with is_error and subtype error_during_execution.
-    if (p.interrupted) { p.interrupted = false; addItem(a, { k: 'note', text: 'Turn stopped by you' }); }
-    else if (ev.is_error) addItem(a, { k: 'note', text: `Turn ended with an error: ${ev.subtype}` });
-    // With background sub-agents still running, the CLI starts another turn when they finish.
-    if (p.bg.length === 0) { p.busy = false; onIdle(a, p); }
-    else { a.activity = `Waiting for ${p.bg.length} background sub-agent${p.bg.length > 1 ? 's' : ''}`; touch(a); }
-  }
-}
 
-// ---------- actions ----------
-const pickModel = (m, d = DEFAULT_MODEL) => (MODELS.includes(m) ? m : d);
 
-function createTop({ task, model, wf, images, tpls: tids }) {
-  if (!workflows[wf]) throw new Error('Pick a workflow first');
-  const imgs = saveImages(images), t = useTemplates(tids, wf); // before spawning, so a bad image or template leaves no agent behind
-  // phase: the view it was started on; the page lists its docs and visuals on that view.
-  const a = newAgent({ id: `agent-${++seqs.agent}`, kind: 'top', wf, parent: null, phase: workflows[wf].phase || 0, title: clip(task, 80), task, model: pickModel(model) });
-  spawnAgent(a);
-  deliver(a, `[Lookout: you are ${a.id}. Other agents may message you; reach them with the lookout tools list_agents and send_to.]\n\n${t.text}${task}`, { k: 'user', from: 'you', shown: task, ...(imgs.length && { imgs }), ...(t.tpls.length && { tpls: t.tpls }) });
-  return a;
-}
 
-function createFork(parent, { task, model }) {
-  if (!parent || parent.kind === 'builtin') throw new Error('Only agents started here can have forked sub-agents');
-  if (!parent.sessionId) throw new Error(`${parent.id} has no session yet`);
-  const a = newAgent({ id: `agent-${++seqs.agent}`, kind: 'fork', wf: parent.wf, parent: parent.id, title: clip(task, 80), task, model: pickModel(model, parent.model), forkedFrom: parent.sessionId });
-  spawnAgent(a, { fork: parent.sessionId });
-  deliver(a, `You are ${a.id}, a sub-agent of ${parent.id}, forked from its conversation so you share its context so far. You are not ${parent.id}. Do this task and reply with a concise result; your final reply is sent to ${parent.id} automatically.\n\nTask: ${task}`, { k: 'user', from: 'you', shown: task });
-  return a;
-}
 
-function relay({ from, to, text }) {
-  const src = agents[from], dst = agents[to];
-  if (!dst || dst.kind === 'builtin') throw Object.assign(new Error(`No agent named "${to}". Call list_agents for the names.`), { code: 404 });
-  if (to === from) throw Object.assign(new Error('That is you.'), { code: 400 });
-  if (src && src.wf !== dst.wf) throw Object.assign(new Error(`${to} is in another workflow.`), { code: 403 });
-  let l = links.find((x) => x.from === from && x.to === to);
-  if (!l) links.push((l = { from, to, n: 0 }));
-  l.n++;
-  emit({ t: 'links', links });
-  save(dst.wf);
-  return deliver(dst, `Message from ${src ? src.id : from}: ${text}`, { k: 'msg', from, via: 'send_to' });
-}
 
-function connect(a, { to, text }) {
-  const other = agents[to];
-  if (!other || other.kind === 'builtin' || to === a.id) throw new Error('Pick another agent started here');
-  if (other.wf !== a.wf) throw new Error(`${other.id} is in another workflow`);
-  return deliver(a, `Please coordinate with ${other.id} (${other.title}). Message it with the lookout send_to tool, agent "${other.id}". ${text}`, { k: 'user', from: 'you', shown: `Coordinate with ${other.id}: ${text}`, connect: other.id });
-}
-
-// Ends the current turn like Esc in Claude Code; the process and its session stay. The CLI answers with a
-// control_response and then a result with subtype error_during_execution.
-function interruptAgent(a) {
-  const p = procs[a.id];
-  if (!p || !p.busy || p.interrupted) return;
-  p.child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request: { subtype: 'interrupt' } }) + '\n');
-  pocLine(a, p, { type: 'poc', subtype: 'interrupt', at: Date.now() });
-}
-
-// Permission prompts: the CLI asks before a tool call your settings don't allow, and the turn waits for the answer.
-// The chat shows each one (k 'ask') until it is answered; p.asks: request id -> { i (its chat item), input, sugg }.
-// state: 'open', then 'allowed', 'always' (allowed, with the CLI's suggested rule saved), 'denied', 'withdrawn' or 'ended'.
-function askWhat(r) {
-  const x = r.input || {};
-  return clip(String(x.command || x.file_path || x.notebook_path || x.path || x.url || x.pattern || x.query || JSON.stringify(x)), 600);
-}
-function askAdd(a, p, rid, r) {
-  const sugg = Array.isArray(r.permission_suggestions) && r.permission_suggestions.length ? r.permission_suggestions : null;
-  const i = addItem(a, { k: 'ask', rid, tool: r.tool_name, what: askWhat(r), why: r.description || r.title || r.decision_reason || '', always: !!sugg, state: 'open' });
-  (p.asks ||= {})[rid] = { i, input: r.input, sugg };
-  a.activity = `Waiting for you: allow ${r.tool_name}?`; touch(a);
-}
-function askEnd(a, p, rid, state) {
-  const q = p.asks && p.asks[rid];
-  if (!q) return;
-  delete p.asks[rid];
-  a.items[q.i].state = state; updItem(a, q.i);
-  if (!Object.keys(p.asks).length && a.status === 'working') { a.activity = 'Thinking'; touch(a); }
-}
-const asksEnd = (a, p) => { for (const rid of Object.keys(p.asks || {})) askEnd(a, p, rid, 'ended'); };
-function permit(a, rid, allow, always) {
-  const p = procs[a.id], q = p && p.asks && p.asks[rid];
-  if (!q) throw new Error('That request is no longer waiting for an answer');
-  const response = allow ? { behavior: 'allow', updatedInput: q.input, ...(always && q.sugg ? { updatedPermissions: q.sugg } : {}) } : { behavior: 'deny', message: 'The user denied this in Lookout' };
-  p.child.stdin.write(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: rid, response } }) + '\n');
-  pocLine(a, p, { type: 'poc', subtype: 'permit', rid, state: allow ? (always && q.sugg ? 'always' : 'allowed') : 'denied', at: Date.now() });
-}
-
-function stopAgent(a) {
-  const p = procs[a.id];
-  if (!p) return;
-  p.stopped = 'user';
-  p.child.kill('SIGTERM');
-}
 
 // Stops the workflow's processes and moves its file and its agents' logs to trash/. Claude Code's own sessions stay.
 function deleteWorkflow(w) {
@@ -495,12 +122,11 @@ function visualTitle(file, name) {
 // Who wrote a page: the last agent with a Write or Edit of that path in its chat (items keep the path as toolLabel gave it).
 function writers() {
   const w = {};
-  for (const a of Object.values(agents)) for (const it of a.items || []) if (it && it.k === 'tool' && (it.name === 'Write' || it.name === 'Edit')) w[it.text.slice(it.name.length + 1)] = a.id;
+  for (const a of Object.values(agents)) for (const it of a.items || []) if (it && it.k === 'tool' && (it.name === 'Write' || it.name === 'Edit')) w[labelPath(it)] = a.id;
   return w;
 }
 // Where files are looked for and shown relative to: every workflow's folders.
 const roots = () => [...new Set(Object.values(workflows).flatMap(wfFolders))];
-const fileId = (file) => crypto.createHash('md5').update(file).digest('hex').slice(0, 16);
 // The title of a page or doc, read again only when the file changes (tcache: file -> { t, title }).
 const titled = (file, t, f) => { const c = tcache[file]; if (!c || c.t !== t) tcache[file] = { t, title: f() }; return tcache[file].title; };
 function scanVisuals(by) {
@@ -532,27 +158,6 @@ function scanDocs(by) {
     } catch {}
   }
   return out.sort((a, b) => b.t - a.t);
-}
-// ---------- repos ----------
-// Where agents work: every folder an agent's tool calls point at (file_path / notebook_path / path, a Bash `cd X`, `git -C X`,
-// `git worktree add … X`) and its process's cwd (init, every turn), each with the time it was last seen. Kept in memory only;
-// a restart rebuilds it by replaying the logs through the same handlers.
-const places = {}; // agent id -> { folder: time }
-function place(a, p) {
-  if (!a || !p || typeof p !== 'string') return;
-  const f = path.resolve(a.cwd || REPO, p.replace(/^~(?=$|\/)/, os.homedir()));
-  (places[a.id] ||= {})[f] = flags.clock ?? Date.now();
-}
-const unq = (t) => t.replace(/^(["'])(.*)\1$/, '$2');
-function toolPlaces(a, input) {
-  for (const k of ['file_path', 'notebook_path', 'path']) place(a, input[k]);
-  const c = typeof input.command === 'string' ? input.command : '', arg = `("[^"]+"|'[^']+'|[^\\s;&|)]+)`;
-  for (const m of c.matchAll(new RegExp(`(?:^|[\\s;&|(])cd\\s+${arg}`, 'g'))) place(a, unq(m[1]));
-  for (const m of c.matchAll(new RegExp(`\\bgit\\s+-C\\s+${arg}`, 'g'))) place(a, unq(m[1]));
-  for (const m of c.matchAll(/\bgit\s+worktree\s+add\s+([^;&|\n]+)/g)) {
-    const t = m[1].trim().split(/\s+/); // the path is the first word that is not an option (-b/-B/--reason take a value)
-    for (let i = 0; i < t.length; i++) { if (/^(-b|-B|--reason)$/.test(t[i])) i++; else if (!t[i].startsWith('-')) { place(a, unq(t[i])); break; } }
-  }
 }
 // The git checkout holding a folder: the nearest folder up with a .git. A .git file means a linked worktree ("gitdir: <repo>/.git/worktrees/<name>"),
 // whose main checkout is the parent of its commondir. Branch comes from HEAD (a short hash when detached). Plain fs reads, no git process.
@@ -639,7 +244,7 @@ function scanChanges() {
   const realDir = (d) => (real[d] ??= (() => { try { return fs.realpathSync(d); } catch { return d; } })()); // git keeps resolved paths
   for (const a of Object.values(agents)) for (const it of a.items || []) {
     if (!it || it.k !== 'tool' || !['Write', 'Edit', 'MultiEdit'].includes(it.name)) continue;
-    const p = it.text.slice(it.name.length + 1);
+    const p = labelPath(it);
     if (!p) continue;
     const f = path.resolve(REPO, p), k = path.join(realDir(path.dirname(f)), path.basename(f)), e = ((by[k] ||= {})[a.id] ||= []);
     e.push(it.at || 0);
@@ -835,73 +440,6 @@ function visualPage(v) {
   return head.startsWith('<!doctype') || head.startsWith('<html') ? raw : frameTemplate().replace('<!-- CONTENT -->', () => raw);
 }
 
-// ---------- visual templates ----------
-function scanTemplates() {
-  const out = [], ls = (d) => { try { return fs.readdirSync(d); } catch { return []; } };
-  const dirs = [[TPL_GLOBAL, null], ...ls(TPL_WF).map((wf) => [path.join(TPL_WF, wf), wf])];
-  for (const [dir, wf] of dirs) for (const f of ls(dir)) {
-    if (!f.endsWith('.json')) continue;
-    const file = path.join(dir, f.replace(/\.json$/, '.html'));
-    try {
-      const m = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-      out.push({ id: fileId(file), name: m.name, desc: m.desc || '', wf, file, from: m.from || null, created: m.created || 0, t: fs.statSync(file).mtimeMs });
-    } catch {}
-  }
-  return out.sort((a, b) => a.name.localeCompare(b.name));
-}
-const tplDir = (wf) => (wf ? path.join(TPL_WF, wf) : TPL_GLOBAL);
-const slug = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'template';
-// Where a template named `name` goes in a scope; another one there with the same file name is refused.
-function tplFile(name, wf, self) {
-  const n = clip(String(name || '').trim(), 60);
-  if (!n) throw new Error('Write a name first');
-  if (wf && !workflows[wf]) throw new Error('No such workflow');
-  const file = path.join(tplDir(wf), `${slug(n)}.html`);
-  if (file !== self && fs.existsSync(file)) throw new Error(`There is already a template named "${n}" ${wf ? 'in this workflow' : 'for all workflows'}`);
-  return { n, file };
-}
-const tplMeta = (file) => file.replace(/\.html$/, '.json');
-function tplRefresh() { const t = scanTemplates(); if (JSON.stringify(t) !== JSON.stringify(scan.templates)) emit({ t: 'templates', templates: (scan.templates = t) }); }
-function saveTemplate({ visual, name, desc, wf }) {
-  const v = scan.visuals.find((x) => x.id === visual);
-  if (!v || !fs.existsSync(v.file)) throw new Error('That visual is gone');
-  const { n, file } = tplFile(name, wf || null);
-  fs.mkdirSync(path.dirname(file), { recursive: true });
-  fs.copyFileSync(v.file, file);
-  writeAtomic(tplMeta(file), { name: n, desc: clip(String(desc || '').trim(), 300), from: v.file, created: Date.now() });
-  tplRefresh();
-  return scan.templates.find((x) => x.file === file);
-}
-// Rename it or move it to another scope; its id follows its file, so it changes too.
-function editTemplate(t, { name, desc, wf }) {
-  const { n, file } = tplFile(name, wf || null, t.file), meta = JSON.parse(fs.readFileSync(tplMeta(t.file), 'utf8'));
-  if (file !== t.file) {
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.renameSync(t.file, file); fs.renameSync(tplMeta(t.file), tplMeta(file));
-  }
-  writeAtomic(tplMeta(file), { ...meta, name: n, desc: clip(String(desc || '').trim(), 300) });
-  tplRefresh();
-  return scan.templates.find((x) => x.file === file);
-}
-// Deleted templates go to trash/templates/, like deleted workflows.
-function deleteTemplate(t) {
-  const dir = path.join(TRASH, 'templates', `${path.basename(t.file, '.html')}-${Date.now()}`);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.renameSync(t.file, path.join(dir, path.basename(t.file))); fs.renameSync(tplMeta(t.file), path.join(dir, path.basename(tplMeta(t.file))));
-  tplRefresh();
-  return { trash: dir };
-}
-// Templates attached to a message go in as plain text ahead of it, so any agent can use them: no tool, skill or file access needed.
-// The chat shows only what you typed, with the templates' names.
-function useTemplates(ids, wf) {
-  const ts = (Array.isArray(ids) ? ids : []).map((id) => {
-    const t = scan.templates.find((x) => x.id === id && (!x.wf || x.wf === wf));
-    if (!t || !fs.existsSync(t.file)) throw new Error('An attached template is gone; remove it and pick it again');
-    return t;
-  });
-  const text = ts.map((t) => `[Visual template "${t.name}"${t.desc ? ` (for: ${t.desc})` : ''}: build every page you show with the visual companion in this reply from this template. Keep its look, layout and components (styles, structure, class names); replace its content with what you are showing. Its HTML:]\n\`\`\`html\n${fs.readFileSync(t.file, 'utf8').trim()}\n\`\`\`\n\n`).join('');
-  return { text, tpls: ts.map((t) => ({ id: t.id, name: t.name })) };
-}
 
 // Docs are rendered here by a small Markdown subset (headings, paragraphs, lists, tables, code, links, bold/italic, quotes),
 // so the server keeps zero dependencies. Every bit of the source is escaped first: raw HTML in a doc shows as text.
@@ -1436,7 +974,7 @@ fs.mkdirSync(WF_DIR, { recursive: true });
 fs.mkdirSync(LOG_DIR, { recursive: true });
 fs.mkdirSync(IMG_DIR, { recursive: true });
 loadPrefs();
-restore({ onLine, asksEnd, pickHue });
+restore({ onLine, asksEnd, pickHue, fx: replayFx });
 if (!Object.keys(workflows).length) newWorkflow('First workflow');
 pollFiles();
 fetchCommands();

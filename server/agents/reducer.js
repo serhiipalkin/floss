@@ -1,0 +1,152 @@
+// One log line -> chat state. The same code runs live (stdout) and on restore (log replay); what it may set off
+// (delivering a forked result, starting the next queued message, saving slash commands, noting folders) comes from p.fx.
+import fs from 'node:fs';
+import { clip, toolLabel } from './labels.js';
+import { askAdd, askEnd, asksEnd } from './permissions.js';
+import { logPath } from '../config.js';
+import { emit } from '../http/sse.js';
+import { addItem, newAgent, touch, updItem } from '../store/items.js';
+import { save } from '../store/persist.js';
+import { agents, flags } from '../store/state.js';
+
+// Lookout's own lines in an agent's log: process start and end, stderr, and every message written to stdin with how the
+// chat shows it. Live they are logged and applied; on restart the same onPoc applies them again, so the chat comes back the same.
+export function pocLine(a, p, ev) {
+  fs.appendFileSync(logPath(a.id), JSON.stringify(ev) + '\n');
+  onPoc(a, p, ev);
+}
+export function onPoc(a, p, ev) {
+  if (ev.subtype === 'spawn') {
+    asksEnd(a, p); // left open by a server that stopped without logging the exit
+    Object.assign(p, { busy: false, bg: [], tools: {}, lastResult: null });
+    const resumed = ev.resume && !ev.fork;
+    if (resumed) addItem(a, { k: 'note', text: 'Resumed its saved session' });
+    a.status = 'working'; a.activity = resumed ? 'Resuming' : 'Starting'; touch(a);
+  } else if (ev.subtype === 'stdin') {
+    addItem(a, { ...ev.item, text: ev.text });
+    p.busy = true;
+    a.status = 'working'; a.activity = 'Thinking'; touch(a);
+  } else if (ev.subtype === 'interrupt') {
+    p.interrupted = true;
+    a.activity = 'Stopping the turn'; touch(a);
+  } else if (ev.subtype === 'stderr') {
+    addItem(a, { k: 'note', text: 'stderr: ' + clip(ev.line, 300) });
+  } else if (ev.subtype === 'permit') {
+    askEnd(a, p, ev.rid, ev.state);
+  } else if (ev.subtype === 'exit') {
+    asksEnd(a, p);
+    a.status = ev.by ? 'stopped' : ev.code === 0 ? 'done' : 'error';
+    a.activity = ev.by === 'server' ? 'Stopped with the server' : ev.by ? 'Stopped' : `Process ended (${ev.code ?? ev.signal})`;
+    p.busy = false;
+    for (const id of Object.values(p.subs)) if (agents[id] && agents[id].status === 'working') { agents[id].status = 'done'; agents[id].activity = 'Parent process ended'; touch(agents[id]); }
+    addItem(a, { k: 'note', text: a.activity });
+    touch(a);
+  }
+}
+// One log line, live from stdout or replayed from the file.
+export function onLine(a, p, line) {
+  let ev;
+  try { ev = JSON.parse(line); } catch { return addItem(a, { k: 'note', text: 'Unparsed: ' + clip(line, 200) }); }
+  if (p.replay) flags.clock = Date.parse(ev.timestamp) || ev.at || flags.clock; // assistant/user events carry a timestamp, poc lines `at`
+  try { if (ev.type === 'poc') onPoc(a, p, ev); else onEvent(a, p, ev); } catch (e) { console.error(a.id, 'event handler failed:', e); }
+}
+export function builtinFor(a, p, toolUseId, parentId, input = {}) {
+  if (p.subs[toolUseId]) return agents[p.subs[toolUseId]];
+  const id = `${a.id}~${toolUseId.slice(-6)}`;
+  p.subs[toolUseId] = id;
+  if (agents[id]) return agents[id]; // restored from its workflow file; replaying the parent's log fills its chat
+  return newAgent({ id, kind: 'builtin', wf: a.wf, owner: a.id, parent: parentId, toolUseId, title: input.description || 'Sub-agent', subtype: input.subagent_type, prompt: input.prompt, model: input.model || a.model });
+}
+export function onEvent(a, p, ev) {
+  const cmds = ev.type === 'control_response' && ev.response && ev.response.response && ev.response.response.commands;
+  if (cmds) { if (!flags.replaying) p.fx.setCommands(cmds); return; }
+  if (ev.type === 'control_request' && ev.request && ev.request.subtype === 'can_use_tool') return askAdd(a, p, ev.request_id, ev.request);
+  if (ev.type === 'control_cancel_request') return askEnd(a, p, ev.request_id, 'withdrawn');
+  if (ev.type === 'conversation_reset') {
+    // /clear: the CLI starts a new conversation (the next init brings its session id), so the chat starts over too.
+    // Messages still queued for a later turn stay.
+    a.items = p.queue.map((q, n) => { const it = a.items[q.i]; q.i = n; return it; });
+    p.tools = {};
+    return emit({ t: 'items', id: a.id, items: a.items });
+  }
+  if (ev.type === 'system') {
+    if (ev.subtype === 'init') {
+      // Emitted again every turn; a fork learns its new session id here. An agent saved without a cwd was started in the lookout
+      // repo whatever its workflow, so that cwd says nothing about where it works.
+      if (a.cwd) p.fx.place(a, ev.cwd);
+      if (a.sessionId !== ev.session_id || !a.cliModel) { a.sessionId = ev.session_id; a.cliModel = ev.model; a.auth = ev.apiKeySource; touch(a); save(a.wf); }
+    } else if (ev.subtype === 'session_title_changed' && ev.title && !flags.replaying) {
+      // /rename in the chat renames its chat too, as in the VS Code extension. Not on replay: a later rename in Lookout stays.
+      a.title = clip(String(ev.title).trim(), 80); touch(a); save(a.wf);
+    } else if (ev.subtype === 'background_tasks_changed') {
+      p.bg = ev.tasks || [];
+    } else if (ev.subtype === 'task_started' && ev.tool_use_id && ev.task_type === 'local_agent') {
+      // Bash commands report task events too (task_type local_bash); they are tool calls, not sub-agents.
+      const s = builtinFor(a, p, ev.tool_use_id, a.id, { description: ev.description, subagent_type: ev.subagent_type, prompt: ev.prompt });
+      s.background = !!ev.is_backgrounded; s.depth = ev.spawn_depth; touch(s);
+    } else if (ev.subtype === 'task_progress' && p.subs[ev.tool_use_id]) {
+      const s = agents[p.subs[ev.tool_use_id]]; s.activity = ev.description; if (ev.usage) s.usage = ev.usage; touch(s);
+    } else if (ev.subtype === 'task_notification' && p.subs[ev.tool_use_id]) {
+      const s = agents[p.subs[ev.tool_use_id]];
+      s.status = ev.status === 'completed' ? 'done' : 'error';
+      s.activity = ev.status === 'completed' ? 'Finished' : `Ended: ${ev.status}`;
+      s.usage = ev.usage;
+      save(a.wf);
+      const last = [...s.items].reverse().find((x) => x.k === 'text');
+      if (last && ev.summary && last.text.trim() === ev.summary.trim()) { last.fin = true; updItem(s, s.items.indexOf(last)); }
+      else if (ev.summary) addItem(s, { k: 'text', text: ev.summary, fin: true });
+      touch(s);
+    }
+    return;
+  }
+  if (ev.type === 'assistant') {
+    const who = ev.parent_tool_use_id ? agents[p.subs[ev.parent_tool_use_id]] : a;
+    if (!who) return;
+    for (const b of ev.message.content || []) {
+      if (b.type === 'text' && b.text.trim()) { addItem(who, { k: 'text', text: b.text }); who.activity = clip(b.text, 160); touch(who); }
+      if (b.type !== 'tool_use') continue;
+      if (b.name === 'Agent' || b.name === 'Task') {
+        const s = builtinFor(a, p, b.id, who.id, b.input);
+        addItem(who, { k: 'spawn', ref: s.id, text: s.title, subtype: s.subtype });
+      } else {
+        const i = addItem(who, { k: 'tool', name: b.name, text: toolLabel(b.name, b.input) });
+        p.fx.toolPlaces(who, b.input || {});
+        p.tools[b.id] = { id: who.id, i };
+        who.activity = toolLabel(b.name, b.input); touch(who);
+      }
+    }
+    return;
+  }
+  if (ev.type === 'user' && Array.isArray(ev.message.content)) {
+    for (const b of ev.message.content) {
+      if (b.type !== 'tool_result') continue;
+      const t = p.tools[b.tool_use_id];
+      if (t) {
+        const it = agents[t.id].items[t.i];
+        const c = b.content;
+        it.ok = !b.is_error;
+        it.out = clip(Array.isArray(c) ? c.filter((x) => x.type === 'text').map((x) => x.text).join('\n') : c, 300);
+        updItem(agents[t.id], t.i);
+      } else if (p.subs[b.tool_use_id] && b.is_error) {
+        const s = agents[p.subs[b.tool_use_id]]; s.status = 'error'; s.activity = 'Failed'; touch(s);
+      }
+    }
+    return;
+  }
+  if (ev.type === 'result') {
+    const u = ev.usage || {};
+    a.usage = { cost: ev.total_cost_usd, turns: ev.num_turns, ms: ev.duration_ms, in: u.input_tokens, out: u.output_tokens, cacheRead: u.cache_read_input_tokens, cacheWrite: u.cache_creation_input_tokens, subagents: ev.subagent_stats && ev.subagent_stats.spawned };
+    p.lastResult = ev.result;
+    save(a.wf);
+    // Mark the matching text as the turn's final answer instead of repeating it.
+    const last = [...a.items].reverse().find((x) => x.k === 'text');
+    if (last && String(last.text).trim() === String(ev.result).trim()) { last.fin = true; updItem(a, a.items.indexOf(last)); }
+    else if (ev.result) addItem(a, { k: 'text', text: ev.result, fin: true });
+    // An interrupted turn ends with is_error and subtype error_during_execution.
+    if (p.interrupted) { p.interrupted = false; addItem(a, { k: 'note', text: 'Turn stopped by you' }); }
+    else if (ev.is_error) addItem(a, { k: 'note', text: `Turn ended with an error: ${ev.subtype}` });
+    // With background sub-agents still running, the CLI starts another turn when they finish.
+    if (p.bg.length === 0) { p.busy = false; p.fx.onIdle(a, p); }
+    else { a.activity = `Waiting for ${p.bg.length} background sub-agent${p.bg.length > 1 ? 's' : ''}`; touch(a); }
+  }
+}

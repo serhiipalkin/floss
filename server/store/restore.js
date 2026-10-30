@@ -8,8 +8,9 @@ import { save, readJSON } from './persist.js';
 import { addItem } from './items.js';
 
 // The log handlers come from agents/ (passed in, so the store never imports the agent code): onLine replays one line,
-// asksEnd closes permission prompts left open; pickHue colors workflows saved before colors existed.
-export function restore({ onLine, asksEnd, pickHue }) {
+// asksEnd closes permission prompts left open; pickHue colors workflows saved before colors existed; fx: the reducer's side effects
+// for replay, which deliver nothing.
+export function restore({ onLine, asksEnd, pickHue, fx }) {
   const dropped = new Set();
   const idx = readJSON(path.join(HOME, 'index.json')) || {};
   seqs.wf = idx.wfSeq || 0; seqs.agent = idx.agentSeq || 0;
@@ -30,7 +31,7 @@ export function restore({ onLine, asksEnd, pickHue }) {
   flags.replaying = true;
   const claimed = new Set();
   for (const a of owned().sort((x, y) => x.created - y.created)) {
-    const p = { replay: true, busy: false, bg: [], queue: [], tools: {}, subs: {}, lastResult: null };
+    const p = { replay: true, fx, busy: false, bg: [], queue: [], tools: {}, subs: {}, lastResult: null };
     let lines;
     try { lines = fs.readFileSync(logPath(a.id), 'utf8').split('\n').filter(Boolean); }
     catch { a.noHistory = true; addItem(a, { k: 'note', text: 'History not found' }); continue; }
