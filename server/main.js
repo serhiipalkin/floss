@@ -14,6 +14,7 @@ import { routes as visualRoutes } from './visuals/routes.js';
 import { routes as gitRoutes } from './git/routes.js';
 import { routes as fileRoutes } from './files/routes.js';
 import { routes as taskRoutes } from './tasks/routes.js';
+import { routes as noteRoutes } from './notes/routes.js';
 import { routes as settingsRoutes } from './settings.js';
 import fs from 'node:fs';
 import { PORT, REPO, HOME, WF_DIR, LOG_DIR, IMG_DIR } from './config.js';
@@ -67,7 +68,7 @@ import { newWorkflow, pickHue } from './workflows/workflows.js';
 
 
 const server = http.createServer(router([
-  ...httpRoutes, ...agentRoutes, ...workflowRoutes, ...templateRoutes, ...visualRoutes, ...gitRoutes, ...fileRoutes, ...taskRoutes, ...settingsRoutes,
+  ...httpRoutes, ...agentRoutes, ...workflowRoutes, ...templateRoutes, ...visualRoutes, ...gitRoutes, ...fileRoutes, ...taskRoutes, ...noteRoutes, ...settingsRoutes,
 ]));
 
 

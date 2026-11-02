@@ -201,7 +201,7 @@
   "call": "POST /api/edit",
   "status": 404,
   "type": "application/json",
-  "body": "{\"error\":\"Not a file in a workflow folder or repository\"}"
+  "body": "{\"error\":\"Not a file in a workflow folder, repository or notes\"}"
  },
  {
   "call": "POST /api/relay",

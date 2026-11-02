@@ -438,6 +438,7 @@
  ],
  "runs": [],
  "templates": [],
+ "notes": [],
  "repo": "@REPO@",
  "editor": "true {file}",
  "commands": [

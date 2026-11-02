@@ -3,6 +3,7 @@ import { chgHTML, chgN, chgSortHTML } from './blocks/changes.js';
 import { chatsHTML } from './blocks/chats.js';
 import { FILES, filesArchN, filesHTML, sortHTML, wfFiles } from './blocks/docs.js';
 import { favList, favsHTML } from './blocks/favs.js';
+import { myNotes, notesAddHTML, notesHTML } from './blocks/notes.js';
 import { filesPaint } from './blocks/files.js';
 import { archToggleHTML, flowHTML, isArch } from './blocks/flow.js';
 import { repoRows, reposHTML, wdirsHTML, wfDirs } from './blocks/repos.js';
@@ -37,6 +38,7 @@ export function paint() {
     for (const [k, [, show, act, , , sort]] of Object.entries(FILES)) { $(`#b-${k}`).innerHTML = filesHTML(k); $(`#sort-${k}`).innerHTML = (k === 'vis' ? `<button class="ghost tplb" data-act="tpls" aria-label="Templates" title="Rename, move or delete visual templates">${I('tpl')}<span class="bl">Templates</span></button>` : '') + sortHTML(sort); $(`#cnt-${k}`).textContent = wfFiles(k).length || ''; $(`#arch-${k}`).innerHTML = archToggleHTML(filesArchN(k), UI[show], act); }
     $('#b-wdirs').innerHTML = wdirsHTML(); $('#sort-wdirs').innerHTML = `<button class="ghost" data-act="wfrename" title="Add or remove this workflow's folders">Edit folders</button>`; $('#cnt-wdirs').textContent = wfDirs().length;
     filesPaint();
+    $('#b-notes').innerHTML = notesHTML(); $('#sort-notes').innerHTML = notesAddHTML(); $('#cnt-notes').textContent = myNotes().length || '';
     $('#b-favs').innerHTML = favsHTML(); $('#cnt-favs').textContent = favList().length || '';
     if (live && UI.wf && TK.key !== `${UI.wf}\n${wfDirs().join('\n')}`) tasksLoad();
     if (!drag.task) $('#b-tasks').innerHTML = tasksHTML(); // not while a task is dragged: re-rendering would drop it

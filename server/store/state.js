@@ -21,7 +21,7 @@ export const flags = { replaying: false, clock: null, closing: false };
 // A visual is a page an agent wrote for the brainstorming visual companion: <root>/.superpowers/brainstorm/<session>/content/*.html,
 // where root is the repo or one of a workflow's extra folders. The companion's idle screens (waiting, ready) are skipped.
 // Agents write them at any time, so the folders are polled and the page gets the list when it changes.
-export const scan = { visuals: [], docs: [], repos: [], changes: [], templates: [] };
+export const scan = { visuals: [], docs: [], repos: [], changes: [], templates: [], notes: [] };
 export const owned = () => Object.values(agents).filter((a) => a.kind !== 'builtin');
 // Read once at start: the editor command and the last slash-command list (see settings.json and commands.json).
 export function loadPrefs() {

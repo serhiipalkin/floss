@@ -18,6 +18,7 @@ export function fileOf(id) {
   if (id.startsWith('img:')) return { title: 'Attached image', url: `/images/${encodeURIComponent(id.slice(4))}`, ic: 'image' };
   if (id.startsWith('df:')) { const [repo, path] = id.slice(3).split('\n'); const r = S.repos.find((x) => x.id === repo); return { title: `${base(path)} · diff`, url: `/files/diff?${new URLSearchParams({ repo, path })}`, ic: 'pen', file: r && `${r.top}/${path}` }; } // a Changed files row's diff
   if (id.startsWith('fx:')) { const [root, path] = id.slice(3).split('\n'); return { title: base(path), url: `/files/view?${new URLSearchParams({ root, path })}`, ic: 'doc', file: `${root}/${path}` }; } // a file from the Files block
+  const n = S.notes.find((x) => x.id === id); if (n) return { ...n, url: `/notes/${id}`, ic: 'pen' }; // a note, from the Notes block
   const v = S.visuals.find((x) => x.id === id), d = !v && S.docs.find((x) => x.id === id), t = !v && !d && S.templates.find((x) => x.id === id);
   return v ? { ...v, url: `/visuals/${id}`, ic: 'eye' } : d ? { ...d, url: `/docs/${id}`, ic: 'doc' } : t ? { ...t, title: t.name, url: `/templates/${id}`, ic: 'tpl' } : null;
 }

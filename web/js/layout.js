@@ -81,7 +81,7 @@ export function viewLoad(p) {
   graphSections(); findSections(); fileSections(); layoutPaint(); collPaint();
 }
 // Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
-export const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'chg', 'tasks', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
+export const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'notes', 'vis', 'wdirs', 'files', 'repos', 'chg', 'tasks', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
 export function setLayout(lay, lr = UI.lr) {
   if (lr !== UI.lr) ccSet(CC0());
   UI.lay = lay; UI.lr = lr; UI.lc = lr.reduce((t, x) => t + x, 0);

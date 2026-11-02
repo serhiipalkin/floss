@@ -10,6 +10,7 @@ export const mockNote = (t) => `<div class="row" style="margin-bottom:8px"><span
 export const SIDE = [
   ['favs', 'Favourites', 'star', null],
   ['docs', 'Docs', 'doc', null],
+  ['notes', 'Notes', 'pen', null],
   ['vis', 'Visual', 'eye', null],
   ['wdirs', 'Repos', 'folder', null],
   ['files', 'Files', 'doc', null],

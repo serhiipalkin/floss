@@ -13,6 +13,7 @@ export const WF_DIR = path.join(HOME, 'workflows');
 export const LOG_DIR = path.join(HOME, 'logs');
 export const TRASH = path.join(HOME, 'trash');
 export const IMG_DIR = path.join(HOME, 'images');
+export const NOTES_DIR = path.join(HOME, 'notes'); // notes/<workflow id>/<time>.md, written in the user's own editor
 // Visual templates: a visual you liked, saved to build later pages from. Global ones are shared by every repo's workflows
 // (~/.floss/templates/), a workflow's own sit under its repo folder (templates/<wf-id>/). Each is <slug>.html plus <slug>.json { name, desc, from, created }; desc says what it is for.
 export const TPL_GLOBAL = path.join(process.env.FLOSS_HOME || path.join(os.homedir(), '.floss'), 'templates');

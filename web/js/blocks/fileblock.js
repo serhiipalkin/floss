@@ -41,7 +41,7 @@ export function fileWf(id) {
   const ag = (a) => (a && a.wf) || null;
   if (id.startsWith('fx:')) { const root = id.slice(3).split('\n')[0], w = S.workflows.find((x) => foldersOf(x).includes(root)); return w ? w.id : null; }
   if (id.startsWith('df:')) { const r = S.repos.find((x) => x.id === id.slice(3).split('\n')[0]); return ag(r && A(r.agent)); }
-  const v = S.visuals.find((x) => x.id === id) || S.docs.find((x) => x.id === id), t = !v && S.templates.find((x) => x.id === id);
+  const v = S.visuals.find((x) => x.id === id) || S.docs.find((x) => x.id === id), t = !v && (S.templates.find((x) => x.id === id) || S.notes.find((x) => x.id === id));
   return v ? ag(A(v.agent)) : (t && t.wf) || null;
 }
 export function fileBlock(id) {
