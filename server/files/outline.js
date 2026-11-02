@@ -76,7 +76,7 @@ export function outlineHTML(nodes) {
   };
   const tree = (l) => l.map((n) => ++count > 3000 ? '' : n.kids.length ? `<details open><summary>${row(n)}</summary>${tree(n.kids)}</details>` : `<div class="leaf">${row(n)}</div>`).join('');
   const html = tree(nodes);
-  return count > 1 ? `<input type="checkbox" id="sx" class="sx" aria-label="Fold or unfold the structure"><nav aria-label="Structure"><div class="nhd"><label for="sx" class="nh" title="Fold or unfold the structure"><b>Structure</b><span aria-hidden="true">»</span></label><button data-all="1" title="Expand all" aria-label="Expand all"><svg viewBox="0 0 24 24"><path d="M7 6l5 5 5-5M7 13l5 5 5-5"/></svg></button><button data-all="" title="Collapse all" aria-label="Collapse all"><svg viewBox="0 0 24 24"><path d="M7 11l5-5 5 5M7 18l5-5 5 5"/></svg></button></div>${html}</nav>` : '';
+  return count > 1 ? `<input type="checkbox" id="sx" class="sx" aria-label="Fold or unfold the structure"><nav aria-label="Structure"><div class="nhd"><label for="sx" class="nh" title="Fold or unfold the structure"><b>Structure</b><span aria-hidden="true">»</span></label><button data-all="1" title="Expand all" aria-label="Expand all"><svg viewBox="0 0 24 24"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button><button data-all="" title="Collapse all" aria-label="Collapse all"><svg viewBox="0 0 24 24"><path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/></svg></button></div>${html}</nav>` : '';
 }
 export function fxOutline(file, ext, lines) {
   try {
