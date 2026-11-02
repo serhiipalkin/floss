@@ -22,7 +22,8 @@ export const FX_CSS = `${DOC_VARS}
 body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 :root{--k:#6650C7;--s:#2C7A4B;--n:#9A6212;--c:#85939D;--f:#0B6A88;--a:#B0407A;--t:#2F6FC4;--d:#B83A33}
 @media (prefers-color-scheme: dark){:root{--k:#A594F2;--s:#5CC085;--n:#E3AB4E;--c:#6C7C87;--f:#4DB2D3;--a:#E77FB3;--t:#5E9EEA;--d:#EC766D}}
-.src{display:flex;min-width:max-content;padding:10px 0}
+.src{position:relative;display:flex;min-width:max-content;padding:10px 0}
+.mark{position:absolute;left:0;right:0;pointer-events:none;background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 3px 0 var(--accent)}
 .ln{position:sticky;left:0;margin:0;padding:0 1.2em 0 1em;min-width:4.5em;box-sizing:border-box;text-align:right;background:var(--bg);color:var(--c);user-select:none}
 pre{margin:0;padding-right:16px;tab-size:4}code{font:inherit}
 .hljs-keyword,.hljs-selector-tag,.hljs-literal,.hljs-doctag{color:var(--k)} .hljs-string,.hljs-regexp,.hljs-addition{color:var(--s)}
