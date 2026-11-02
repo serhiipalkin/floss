@@ -31,9 +31,10 @@ const hl = (t, m) => { let s = '', at = 0; for (const [a, b] of m) { s += `${esc
 const viewUrl = (x) => `/files/view?${new URLSearchParams({ root: x.root, path: x.path })}#L${x.n}`;
 const dirOf = (x) => { const d = x.path.split('/').slice(0, -1).join('/'); return d ? `${base(x.root)}/${d}` : base(x.root); };
 // Shows a row's file at its line in an iframe, loading it only when the URL changed (a new line of the same file just scrolls).
-function preview(box, x) {
+// A Find block's preview also has Open, which shows the file at that line in the floating panel.
+function preview(box, x, open) {
   if (!x) { box.innerHTML = ''; return; }
-  const h = `<b>${esc(base(x.path))}</b> <span class="faint ell">${esc(dirOf(x))}</span>`;
+  const h = `<b>${esc(base(x.path))}</b> <span class="faint ell">${esc(dirOf(x))}</span>${open ? `<button class="ghost fdpo" data-act="fbopen" title="Open ${esc(base(x.path))} in the floating panel, at line ${x.n}">Open</button>` : ''}`;
   if (!box.querySelector('iframe')) box.innerHTML = `<div class="fdph ell"></div><iframe title="Preview"></iframe>`;
   box.querySelector('.fdph').innerHTML = h;
   const f = box.querySelector('iframe'), u = viewUrl(x);
@@ -185,7 +186,7 @@ function fbPaint(k) {
   l.innerHTML = `<div class="fbs ell" title="${esc(scopeOf(B.o))}">${I('search')}<span class="ell">${esc(scopeOf(B.o))}</span></div>${B.err ? `<div class="err">${esc(B.err)}</div>` : !B.r ? '<p class="faint fdnone">Searching…</p>' : !B.r.files.length ? '<p class="faint fdnone">Nothing found</p>'
     : t.kids.map((c) => nodeHTML(B, c, 0)).join('')}`;
   l.scrollTop = top;
-  preview(el.querySelector('.fbv'), B.lines && B.lines[B.sel]);
+  preview(el.querySelector('.fbv'), B.lines && B.lines[B.sel], true);
   const g = el.querySelector('[data-act="fbgrp"]'), m = el.querySelector('.fbm');
   g.setAttribute('aria-expanded', B.menu);
   if (m) m.remove();
@@ -235,4 +236,5 @@ on('fdscope', (b, id, e) => { FD.o.scope = id; document.querySelectorAll('#fd [d
 on('fdsel', (b, id, e) => { const i = +b.dataset.i; if (i === FD.sel) { findClose(); return openRow(FD.r.rows[i]); } FD.sel = i; return fdPaint(); });
 on('fdwin', (b, id, e) => { return fdWin(); });
 on('fbrun', (b, id, e) => { return fbLoad(fbOf(b)); });
+on('fbopen', (b, id, e) => { const B = FB[fbOf(b)]; return openRow(B.lines[B.sel]); });
 on('fbsel', (b, id, e) => { const k = fbOf(b), B = FB[k]; if (id === B.sel) return openRow(B.lines[id]); B.sel = id; return fbPaint(k); });
