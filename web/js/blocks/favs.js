@@ -24,19 +24,19 @@ export const favTip = (on) => on ? 'Remove from Favourites' : 'Add to Favourites
 export const favBtn = (id, t, name, lbl) => `<button class="${lbl ? '' : 'ghost '}favb" data-act="fav" data-id="${esc(id)}" data-t="${t}" data-name="${esc(name)}" aria-pressed="${isFav(id)}" aria-label="${favTip(isFav(id))}" title="${favTip(isFav(id))}">${I('star')}${lbl ? `<span class="bl">${isFav(id) ? 'In favourites' : 'Add to favourites'}</span>` : ''}</button>`;
 // On a Files row (itself a button, so a span); roots aren't starred.
 export const fxStar = (k, name, dir) => k.endsWith('\n') ? '' : `<span class="fxfav${isFav(`fx:${k}`) ? ' on' : ''}" data-act="fav" data-id="${esc(`fx:${k}`)}" data-t="${dir ? 'dir' : 'file'}" data-name="${esc(name)}" title="${favTip(isFav(`fx:${k}`))}">${I('star')}</span>`;
-export const FAV_G = [['Chats', ['chat']], ['Files and folders', ['file', 'dir']], ['Docs', ['doc']], ['Visuals', ['vis']]];
+export const FAV_G = [['Chats', ['chat']], ['Files and folders', ['file', 'dir']], ['Docs', ['doc']], ['Notes', ['note']], ['Visuals', ['vis']]];
 export function favsHTML() {
   const l = favList();
-  if (!l.length) return `<div class="empty">Star a chat in Discussion flow, a file or folder in Files, or a doc or visual, to keep it here.</div>`;
+  if (!l.length) return `<div class="empty">Star a chat in Discussion flow, a file or folder in Files, or a doc, note or visual, to keep it here.</div>`;
   const row = (f) => {
     if (f.t === 'chat') {
       const a = A(f.id), b = a && a.kind === 'builtin';
       return `<div class="favr${a ? '' : ' gone'}"><button class="favo" data-act="favgo" data-id="${esc(f.id)}" data-t="chat" title="${a ? 'Open its chat' : 'This agent is gone'}"${a ? '' : ' disabled'}><span class="fxi">${I(!a || !a.parent ? 'terminal' : b ? 'bot' : 'branch')}</span><span class="ell">${esc(a ? a.title : f.name)}</span></button><span class="fpath faint ell">${a ? esc(nameOf(a)) : 'No longer there'}</span>${favBtn(f.id, f.t, f.name)}</div>`;
     }
-    const fx = f.t === 'file' || f.t === 'dir', [root, path] = fx ? f.id.slice(3).split('\n') : [], v = !fx && (f.t === 'doc' ? S.docs : S.visuals).find((x) => x.id === f.id);
+    const fx = f.t === 'file' || f.t === 'dir', [root, path] = fx ? f.id.slice(3).split('\n') : [], v = !fx && (f.t === 'doc' ? S.docs : f.t === 'note' ? S.notes : S.visuals).find((x) => x.id === f.id);
     const name = v ? v.title : f.name, gone = !fx && !v;
-    const ic = fx ? fxIcon(f.name, f.t === 'dir', false) : `<span class="fxi">${I(f.t === 'doc' ? 'doc' : 'eye')}</span>`;
-    const sub = fx ? `${base(root)}/${path}` : gone ? 'No longer there' : v.path;
+    const ic = fx ? fxIcon(f.name, f.t === 'dir', false) : `<span class="fxi">${I(f.t === 'doc' ? 'doc' : f.t === 'note' ? 'pen' : 'eye')}</span>`;
+    const sub = fx ? `${base(root)}/${path}` : gone ? 'No longer there' : v.path || v.file.split('/').pop();
     const tip = gone ? 'Its file is gone' : f.t === 'dir' ? 'Show it in Files' : 'Open it in the floating panel';
     return `<div class="favr${gone ? ' gone' : ''}"${gone ? '' : ` draggable="true" data-ref="${esc(fx ? `${root}/${path}` : v.file)}"`}><button class="favo" data-act="favgo" data-id="${esc(f.id)}" data-t="${f.t}" title="${tip}"${gone ? ' disabled' : ''}>${ic}<span class="ell">${esc(name)}</span></button><span class="fpath mono faint ell" title="${esc(fx ? `${root}/${path}` : sub)}">${esc(sub)}</span>${favBtn(f.id, f.t, f.name)}</div>`;
   };
