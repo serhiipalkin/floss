@@ -96,6 +96,54 @@
   "body": "{\"roots\":[{\"root\":\"@WORK@\",\"files\":[\"new.txt\",\".superpowers/brainstorm/s1/content/page.html\",\".superpowers/brainstorm/s1/content/waiting.html\",\".vscode/tasks.json\",\"a.txt\",\"notes.md\",\"sub/b.md\"]}]}"
  },
  {
+  "call": "GET /api/fs/grep?wf=wf-1&q=TEXT",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"files\":[{\"root\":\"@WORK@\",\"path\":\"notes.md\",\"hits\":[{\"n\":3,\"t\":\"Some text.\",\"m\":[[5,9]]}]}],\"lines\":1,\"more\":false}"
+ },
+ {
+  "call": "GET /api/fs/grep?wf=wf-1&q=TEXT&cs=1",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"files\":[],\"lines\":0,\"more\":false}"
+ },
+ {
+  "call": "GET /api/fs/grep?wf=wf-1&q=t.xt&re=1&mask=*.md",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"files\":[{\"root\":\"@WORK@\",\"path\":\"notes.md\",\"hits\":[{\"n\":3,\"t\":\"Some text.\",\"m\":[[5,9]]}]}],\"lines\":1,\"more\":false}"
+ },
+ {
+  "call": "GET /api/fs/grep?wf=wf-1&q=tex&word=1",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"files\":[],\"lines\":0,\"more\":false}"
+ },
+ {
+  "call": "GET /api/fs/grep?wf=wf-1&q=doc&dir={w}%2Fsub",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"files\":[{\"root\":\"@WORK@\",\"path\":\"sub/b.md\",\"hits\":[{\"n\":1,\"t\":\"# Sub doc\",\"m\":[[6,9]]}]}],\"lines\":1,\"more\":false}"
+ },
+ {
+  "call": "GET /api/fs/grep?wf=wf-1&q=(&re=1",
+  "status": 400,
+  "type": "application/json",
+  "body": "{\"error\":\"Not a valid regular expression: Invalid regular expression: /(/gi: Unterminated group\"}"
+ },
+ {
+  "call": "GET /api/fs/grep?wf=wf-1&q=e&dir=%2Fetc",
+  "status": 400,
+  "type": "application/json",
+  "body": "{\"error\":\"That directory is not in a folder of this workflow\"}"
+ },
+ {
+  "call": "GET /api/fs/grep?wf=wf-404&q=e",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"No such workflow\"}"
+ },
+ {
   "call": "GET /api/tasks?wf=wf-1",
   "status": 200,
   "type": "application/json",

@@ -6,10 +6,10 @@ import { fxClick, fxStar } from './favs.js';
 import { gget } from './graph.js';
 import { base, wfDirs } from './repos.js';
 import { on } from '../router.js';
-import { curWf } from '../state.js';
+import { UI, curWf } from '../state.js';
 import { $, I, esc, store } from '../util.js';
 
-export const FX = { open: store.get('floss.fx', {}), dirs: {}, sel: '', key: '' };
+export const FX = { open: store.get('floss.fx', {}), dirs: {}, sel: '', key: '', q: '', act: false };
 export const fxOpen = (k) => FX.open[k] ?? k.endsWith('\n');
 export async function fxLoad(k) {
   const w = curWf(), [root, path] = k.split('\n');
@@ -54,9 +54,14 @@ export function fxIcon(name, dir, o) {
   const t = FT_BY.find(([re]) => re.test(name));
   return t ? `<span class="fxi"><svg class="ft" viewBox="0 0 16 16" aria-hidden="true">${FT[t[1]]}</svg></span>` : `<span class="fxi">${I('doc')}</span>`;
 }
+// A row's name with the speed search's text marked, when it has it (any case).
+const fxHit = (n) => {
+  const i = FX.q ? n.toLowerCase().indexOf(FX.q.toLowerCase()) : -1, j = i + FX.q.length;
+  return i < 0 ? esc(n) : `${esc(n.slice(0, i))}<mark>${esc(n.slice(i, j))}</mark>${esc(n.slice(j))}`;
+};
 export function fxRow(k, name, lv, dir, title) {
   const o = dir && fxOpen(k);
-  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${esc(name)}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(k, lv + 1) : ''}`;
+  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(name)}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(k, lv + 1) : ''}`;
 }
 export function fxRows(k, lv) {
   const d = FX.dirs[k];
@@ -70,12 +75,13 @@ export function fxRows(k, lv) {
 // Repainted only when the workflow or its folders change, or (force) when a folder opens, closes or loads.
 export function filesPaint(force) {
   const w = curWf(), ds = wfDirs(), key = JSON.stringify([w && w.id, ds]);
-  if (!force && key === FX.key) return; FX.key = key;
+  if (!force && key === FX.key) return; if (key !== FX.key) FX.q = ''; FX.key = key;
   const el = $('#b-files'), top = el.scrollTop;
-  $('#sort-files').innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button></span>`;
+  $('#sort-files').innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="find" style="display:inline-flex;align-items:center;gap:4px" title="Find text in the workflow's files" aria-label="Find in files"${w ? '' : ' disabled'}>${I('search')}Find</button><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button></span>`;
   el.innerHTML = !w ? `<div class="empty">The workflow's folders show here as a file tree.</div>`
-    : `<div class="fxt" role="tree" aria-label="Files">${ds.map((d) => fxRow(`${d}\n`, base(d), 0, true, d)).join('')}</div>`;
+    : `${FX.q ? `<div class="fxq"><span role="status">${I('search')}${esc(FX.q)}</span></div>` : ''}<div class="fxt" role="tree" aria-label="Files">${ds.map((d) => fxRow(`${d}\n`, base(d), 0, true, d)).join('')}</div>`;
   el.scrollTop = top;
+  if (FX.q) el.querySelector('.fxq span').classList.toggle('none', !el.querySelector('.fxr mark'));
   const r = FX.reveal && el.querySelector(`[data-id="${CSS.escape(FX.reveal)}"]`); // a folder opened from Favourites, once its row is loaded
   if (r) { FX.reveal = ''; r.scrollIntoView({ block: 'nearest' }); }
 }
@@ -83,3 +89,30 @@ export function filesPaint(force) {
 on('fx', (b, id, e) => { return fxClick(id, !!b.dataset.dir); });
 on('fxrefresh', (b, id, e) => { return Object.keys(FX.dirs).forEach(fxLoad); });
 on('fxcollapse', (b, id, e) => { FX.open = {}; store.set('floss.fx', FX.open); return filesPaint(true); });
+
+// Speed search, as in WebStorm: typing while the block is active (clicked or focused last) searches the rows on show, so open folders
+// only; matches are marked and the selection moves to the first one from it. ↑/↓ step through the matches, Enter opens the selected
+// row, Backspace edits, Esc or a click outside the block ends it. Runs before keys.js's listener, so its keys stop there.
+function fxSeek(d) { // 0: keep the selection if it matches, else the next match; 1 or -1: the next or previous match, wrapping
+  const rows = [...$('#b-files').querySelectorAll('.fxr')], hits = rows.filter((r) => r.querySelector('mark')), i = rows.findIndex((r) => r.dataset.id === FX.sel);
+  const h = d < 0 ? hits.findLast((r) => rows.indexOf(r) < i) || hits.at(-1) : hits.find((r) => d ? rows.indexOf(r) > i : rows.indexOf(r) >= i) || hits[0];
+  if (h) { FX.sel = FX.reveal = h.dataset.id; filesPaint(true); }
+}
+const fxFind = (q) => { FX.q = q; filesPaint(true); if (q) fxSeek(0); };
+const fxActive = (e) => {
+  const inb = !!(e.target.closest && e.target.closest('[data-blk="files"]'));
+  if (!inb && FX.q) fxFind(''); FX.act = inb;
+};
+document.addEventListener('mousedown', fxActive);
+document.addEventListener('focusin', fxActive);
+document.addEventListener('keydown', (e) => {
+  if (!FX.act || UI.dlg || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || !$('#b-files').offsetParent || e.target.closest('input, textarea, select, [contenteditable]')) return;
+  const k = e.key, q = FX.q;
+  if (k.length === 1 && (q || k !== ' ')) fxFind(q + k);
+  else if (k === 'Backspace' && q) fxFind(q.slice(0, -1));
+  else if (k === 'Escape' && q) fxFind('');
+  else if ((k === 'ArrowDown' || k === 'ArrowUp') && q) fxSeek(k === 'ArrowDown' ? 1 : -1);
+  else if (k === 'Enter' && q && FX.sel) { const r = $('#b-files').querySelector(`[data-id="${CSS.escape(FX.sel)}"]`); fxFind(''); if (r) fxClick(FX.sel, !!r.dataset.dir); }
+  else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+});

@@ -16,6 +16,7 @@ import './blocks/tasks.js';
 import './blocks/changes.js';
 import './blocks/graph.js';
 import './blocks/files.js';
+import './blocks/find.js';
 import './blocks/favs.js';
 import './side.js';
 import './blocks/floating.js';
@@ -30,6 +31,7 @@ import './pointer.js';
 import { onClick } from './router.js';
 import { setChatH, since } from './blocks/chats.js';
 import { VF, vfFitted } from './blocks/floating.js';
+import { findSections } from './blocks/find.js';
 import { graphSection, graphSections } from './blocks/graph.js';
 import { layoutPaint } from './layout.js';
 import { phasesPaint } from './phases.js';
@@ -51,7 +53,7 @@ $('#live').insertAdjacentHTML('beforeend', `<section class="panel" data-blk="moc
 document.body.insertAdjacentHTML('beforeend', `<section class="vfloat" id="vf" hidden aria-label="Visual"><header>${I('eye')}<h2 class="ell"></h2><span class="faint" style="font-size:11px" id="vft"></span><button data-act="vedit" style="display:inline-flex;align-items:center;gap:4px" hidden>${I('pen')}Edit</button><button class="ghost" data-act="veditor" title="Choose the editor Edit opens files in" aria-label="Choose the editor" hidden>…</button><button data-act="vblock" data-move="1" title="Close this panel and show it in the layout as a block of its own">Move to a block</button><button data-act="vwin" style="display:inline-flex;align-items:center;gap:4px">${I('ext')}Open in window</button><button class="ghost" data-act="vclose" aria-label="Close this panel">×</button></header><iframe title="Visual"></iframe></section>`);
 new ResizeObserver(() => { const p = $('#vf'); if (p.hidden || (p.offsetWidth === vfFitted.w && p.offsetHeight === vfFitted.h)) return; VF.w = p.offsetWidth; VF.h = p.offsetHeight; store.set('floss.vf', VF); }).observe($('#vf'));
 setChatH(UI.chatH);
-graphSections(); layoutPaint(); collPaint();
+graphSections(); findSections(); layoutPaint(); collPaint();
 if (typeof EventSource !== 'undefined') {
   const es = new EventSource('/events');
   es.onopen = () => { setLive(true); render(); };

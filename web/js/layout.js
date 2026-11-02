@@ -1,6 +1,7 @@
 import { A, nameOf } from './agents.js';
 import { flash, openChat } from './blocks/chats.js';
 import { fileSections, keepHeights } from './blocks/fileblock.js';
+import { findSections } from './blocks/find.js';
 import { graphSections } from './blocks/graph.js';
 import { closeDlg, openDlg } from './dialogs.js';
 import { render, restoreScroll, saveScroll } from './render.js';
@@ -77,7 +78,7 @@ export function viewLoad(p) {
   UI.lc = layGet('lc', p, 1);
   UI.lr = rowsOf(layGet('lr', p), UI.lc);
   UI.cc = layGet('cc', p, CC0());
-  graphSections(); fileSections(); layoutPaint(); collPaint();
+  graphSections(); findSections(); fileSections(); layoutPaint(); collPaint();
 }
 // Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
 export const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'vis', 'wdirs', 'files', 'repos', 'chg', 'tasks', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];

@@ -1,0 +1,33 @@
+{
+  "base_commit": "199670928a1fb94733db3c61096a183138c0b3f2",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:4be7729f1a27420ea7cd3a0a1ebd5172a27fb746077b03e397a07b2bcdaaf208",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-02T131118Z-add-search-in-the-files-block-similar-to-webstorm-when-you-s-cdfb",
+  "request_slug": "add-search-in-the-files-block-similar-to-webstorm-when-you-s",
+  "session_id": "a5576498-2fc8-4165-b7dc-793bea3285c2",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-02T13:11:18Z"
+}

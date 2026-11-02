@@ -11,6 +11,11 @@
 .fxc{flex:none;width:18px;display:inline-flex;justify-content:center;color:var(--muted)} .fxc .lu{width:10px;height:10px;fill:currentColor;stroke:none;transition:transform .1s}
 .fxr[aria-expanded="true"] .fxc .lu,.fxc[aria-expanded="true"] .lu{transform:rotate(90deg)}
 button.fxc{padding:0;border:0;background:none;height:18px;cursor:pointer} .fgrp[data-act]{cursor:pointer}
+.fxr mark{border-radius:2px}
+/* speed search: the typed text floats over the tree's top-left corner, red when nothing on show matches */
+.fxq{position:sticky;top:0;height:0;z-index:2;padding-left:8px}
+.fxq span{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px;border:1px solid var(--line-2);border-radius:5px;background:var(--surface);box-shadow:var(--shadow);font-size:13px;white-space:pre}
+.fxq .lu{width:13px;height:13px;color:var(--muted)} .fxq .none{color:var(--bad)}
 .fxn{height:26px;display:flex;align-items:center;font-size:13px;color:var(--faint);font-style:italic;padding-right:8px} .fxn.bad{color:var(--bad);font-style:normal}
 
 /* Favourites: a star on Files rows (shown on hover, on the selected row, or when starred), on Docs and Visual rows, and the block listing them */
@@ -22,3 +27,27 @@ button.fxc{padding:0;border:0;background:none;height:18px;cursor:pointer} .fgrp[
 .favo:hover .ell{text-decoration:underline} .favr .fpath{flex:1;min-width:0;font-size:11px}
 .favr.gone .favo{color:var(--faint);text-decoration:line-through}
 
+
+/* Find in files: the popup (query with its options, scope, one row per matching line, a preview at the line) and Find blocks (lines
+   grouped by file, the preview at the right; stacked when narrow) */
+.dlg.fd{width:760px;height:min(760px,calc(100vh - 128px));gap:8px}
+.fdh{display:flex;align-items:center;gap:10px;min-width:0} .fdh #fdc{font-size:12px;min-width:0}
+.fdh #fdm{width:120px;font-size:12px;padding:2px 6px;background:var(--surface);border:1px solid var(--line-2);border-radius:6px}
+.fdq{display:flex;align-items:center;gap:4px;padding:2px 4px 2px 8px;border:1px solid var(--accent);border-radius:6px;background:var(--surface)}
+.fdq > .lu{width:15px;height:15px;color:var(--muted);flex:none}
+.fdq input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:14px;padding:4px}
+.fdo{font-family:var(--mono);font-size:12px;padding:1px 6px;color:var(--muted)} .fdo[aria-pressed="true"]{background:var(--accent-bg);color:var(--accent)}
+.fds{gap:8px} .fds #fdd{flex:1;min-width:0;font-size:12px;padding:2px 6px;background:var(--surface);border:1px solid var(--line-2);border-radius:6px}
+.fdr{flex:1 1 40%;min-height:80px;overflow:auto;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 -16px;padding:2px 0}
+.fdl{display:flex;align-items:center;gap:8px;width:100%;height:24px;padding:0 16px;border:0;border-radius:0;background:transparent;text-align:left;font-size:13px;min-width:0}
+.fdl:hover{background:var(--surface-2)} .fdl.on{background:var(--accent-bg)} .fdl mark{border-radius:2px}
+.fdt{flex:1;min-width:0;font-family:var(--mono);font-size:12px;white-space:pre} .fdf{flex:none;max-width:40%;color:var(--muted);font-size:12px}
+.fdn{flex:none;min-width:3ch;text-align:right;color:var(--faint);font-family:var(--mono);font-size:11px}
+.fdnone{padding:6px 16px;font-size:12px}
+.fdp{flex:1 1 60%;min-height:0;display:flex;flex-direction:column;gap:4px} .fdp iframe{flex:1;width:100%;min-height:0;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.fdph{font-size:12px;display:flex;gap:6px;align-items:baseline;min-width:0}
+#live .fbp{height:360px;resize:vertical;overflow:hidden;padding:0;container-type:inline-size}
+.fbw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:100%} .fbl{overflow:auto;padding:4px 0;border-right:1px solid var(--line)} .fbv{padding:6px}
+.fbs{font-size:11px;padding:2px 12px 4px} .fbf{display:flex;align-items:center;gap:6px;height:24px;padding:0 12px;font-size:13px;min-width:0} .fbf .fxi{margin-right:0}
+.fbl .fdl{padding-left:20px}
+@container (max-width:520px){.fbw{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)} .fbl{border-right:0;border-bottom:1px solid var(--line)}}
