@@ -7,7 +7,7 @@
 // again, settings (the popup with this block's search, which then updates this block), group by, expand all and collapse all.
 import { FX, fxIcon } from './files.js';
 import { flash } from './chats.js';
-import { openVisual } from './floating.js';
+import { linkBtn, openVisual } from './floating.js';
 import { gget } from './graph.js';
 import { base, wfDirs } from './repos.js';
 import { setLayout } from '../layout.js';
@@ -28,17 +28,31 @@ export async function findRun(o) {
 }
 export const findCount = (r) => r ? `${r.lines}${r.more ? '+' : ''} match${r.lines === 1 ? '' : 'es'} in ${r.files.length} file${r.files.length === 1 ? '' : 's'}` : '';
 const hl = (t, m) => { let s = '', at = 0; for (const [a, b] of m) { s += `${esc(t.slice(at, a))}<mark>${esc(t.slice(a, b))}</mark>`; at = b; } return s + esc(t.slice(at)); };
-const viewUrl = (x) => `/files/view?${new URLSearchParams({ root: x.root, path: x.path })}#L${x.n}`;
+const fileUrl = (x) => `/files/view?${new URLSearchParams({ root: x.root, path: x.path })}`;
+const viewUrl = (x) => `${fileUrl(x)}#L${x.n}`;
 const dirOf = (x) => { const d = x.path.split('/').slice(0, -1).join('/'); return d ? `${base(x.root)}/${d}` : base(x.root); };
-// Shows a row's file at its line in an iframe, loading it only when the URL changed (a new line of the same file just scrolls).
-// A Find block's preview also has Open, which shows the file at that line in the floating panel.
+// Shows a row's file at its line in an iframe, loading it only when the file changed (a new line of the same file just scrolls).
+// Its header has Copy link (the file at that line); a Find block's preview also has Open, which shows the file at that line in the floating panel.
+// No #L<n> in its URL: a fragment in a same-origin iframe scrolls the page around it too, so the line is scrolled to and marked here.
 function preview(box, x, open) {
   if (!x) { box.innerHTML = ''; return; }
-  const h = `<b>${esc(base(x.path))}</b> <span class="faint ell">${esc(dirOf(x))}</span>${open ? `<button class="ghost fdpo" data-act="fbopen" title="Open ${esc(base(x.path))} in the floating panel, at line ${x.n}">Open</button>` : ''}`;
-  if (!box.querySelector('iframe')) box.innerHTML = `<div class="fdph ell"></div><iframe title="Preview"></iframe>`;
+  const h = `<b>${esc(base(x.path))}</b> <span class="faint ell">${esc(dirOf(x))}</span>${linkBtn()}${open ? `<button class="ghost" data-act="fbopen" title="Open ${esc(base(x.path))} in the floating panel, at line ${x.n}">Open</button>` : ''}`;
+  if (!box.querySelector('iframe')) {
+    box.innerHTML = `<div class="fdph ell"></div><iframe title="Preview"></iframe>`;
+    box.querySelector('iframe').onload = (e) => toLine(e.target);
+  }
   box.querySelector('.fdph').innerHTML = h;
-  const f = box.querySelector('iframe'), u = viewUrl(x);
-  if (f.dataset.u !== u) { f.dataset.u = u; f.src = u; }
+  const f = box.querySelector('iframe'), u = fileUrl(x);
+  f.dataset.n = x.n;
+  if (f.dataset.u !== u) { f.dataset.u = u; f.src = u; } else toLine(f);
+}
+// The preview's line, a third of the way down its code, marked as #L<n> would mark it.
+function toLine(f) {
+  const d = f.contentDocument, l = d && d.getElementById(`L${f.dataset.n}`), c = l && l.closest('.code');
+  if (!c) return;
+  d.querySelectorAll('.ln .hit').forEach((e) => e.classList.remove('hit'));
+  l.classList.add('hit');
+  c.scrollTop += l.getBoundingClientRect().top - c.getBoundingClientRect().top - c.clientHeight / 3;
 }
 function openRow(x) {
   openVisual(`fx:${x.root}\n${x.path}`);

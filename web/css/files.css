@@ -45,7 +45,7 @@ button.fxc{padding:0;border:0;background:none;height:18px;cursor:pointer} .fgrp[
 .fdn{flex:none;min-width:3ch;text-align:right;color:var(--faint);font-family:var(--mono);font-size:11px}
 .fdnone{padding:6px 16px;font-size:12px}
 .fdp{flex:1 1 60%;min-height:0;display:flex;flex-direction:column;gap:4px} .fdp iframe{flex:1;width:100%;min-height:0;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
-.fdph{font-size:12px;display:flex;gap:6px;align-items:baseline;min-width:0} .fdpo{margin-left:auto;flex:none}
+.fdph{font-size:12px;display:flex;gap:6px;align-items:baseline;min-width:0} .fdph > .faint{flex:1} .fdph button{flex:none}
 #live .fbp{height:360px;resize:vertical;overflow:hidden;padding:0;container-type:inline-size}
 .fbw{position:relative;display:grid;grid-template-columns:30px minmax(0,1fr) 7px min(var(--pw,50%),calc(100% - 197px));height:100%}
 .fbt{display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 0;border-right:1px solid var(--line)} .fbt > button{padding:4px;line-height:0} .fbt .lu{width:15px;height:15px}

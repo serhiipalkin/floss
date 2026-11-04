@@ -6,7 +6,7 @@ import { PH } from '../phases.js';
 import { render } from '../render.js';
 import { on } from '../router.js';
 import { S, UI, curPhase, inWf } from '../state.js';
-import { I, esc, store } from '../util.js';
+import { I, esc, store, copyText } from '../util.js';
 
 /* ---------- docs, visual, decisions and outcomes: one block each; Docs and Visual list files agents wrote (real), the rest are mocks ---------- */
 export const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
@@ -59,4 +59,4 @@ on('varch', (b, id, e) => { if (UI.varch[id]) delete UI.varch[id]; else UI.varch
 on('showvarch', (b, id, e) => { UI.showVArch = !UI.showVArch; store.set('floss.showVArch', UI.showVArch); return render(true); });
 on('showdarch', (b, id, e) => { UI.showDArch = !UI.showDArch; store.set('floss.showDArch', UI.showDArch); return render(true); });
 on('plink', (b, id, e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); return openVisual(id); });
-on('pcopy', (b, id, e) => { return navigator.clipboard.writeText(b.dataset.path).then(() => { b.classList.add('done'); b.title = 'Copied'; setTimeout(() => { b.classList.remove('done'); b.title = 'Copy the full path'; }, 1200); }); });
+on('pcopy', (b, id, e) => { return copyText(b, b.dataset.path); });

@@ -32,7 +32,7 @@ pre{margin:0;padding-right:16px;tab-size:4}code{font:inherit}
 .hljs-type,.hljs-built_in,.hljs-title.class_,.hljs-link{color:var(--t)} .hljs-meta,.hljs-punctuation{color:var(--muted)} .hljs-deletion{color:var(--d)}
 .hljs-emphasis{font-style:italic} .hljs-strong{font-weight:700}
 p{margin:24px;color:var(--muted);font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
-.fxo{display:flex;height:100vh}.code{flex:1;min-width:0;overflow:auto}.ln :target{color:var(--accent);font-weight:700}
+.fxo{display:flex;height:100vh}.code{flex:1;min-width:0;overflow:auto}.ln :target,.ln .hit{color:var(--accent);font-weight:700}
 nav{flex:0 0 260px;overflow:auto;box-sizing:border-box;padding:12px 12px 24px;border-left:1px solid var(--line);font:12px/1.4 "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
 nav b{font-size:11px;text-transform:uppercase;letter-spacing:.04em}
 .nhd{display:flex;align-items:center;gap:2px;margin-bottom:8px}.nhd .nh{flex:1;margin:0}

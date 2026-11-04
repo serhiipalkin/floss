@@ -4,7 +4,7 @@ import { base } from './repos.js';
 import { post } from '../dialogs.js';
 import { on } from '../router.js';
 import { S, UI } from '../state.js';
-import { $, I, store } from '../util.js';
+import { $, I, copyText, store } from '../util.js';
 
 export const VF = store.get('floss.vf', { x: null, y: 72, w: 760, h: 540 });
 export let vfFitted = null; // the size vfFit gave it; only a different size is the user's own resize
@@ -35,6 +35,8 @@ export function openVisual(id) {
   p.classList.toggle('ondlg', !!UI.dlg); // opened from a dialog (a template's preview): over it, so the dialog stays open underneath
   if (p.hidden) { p.hidden = false; vfFit(); }
 }
+// Copy link: the address of the page a preview shows (the floating panel, a file block, a Find preview at its line), to open in a browser.
+export const linkBtn = () => `<button class="ghost" data-act="linkcopy" title="Copy a link to this page" aria-label="Copy link">${I('link')}</button>`;
 export function closeVisual() { const p = $('#vf'); p.hidden = true; p.querySelector('iframe').src = 'about:blank'; }
 // Its own window is named after the file, so opening it again reloads that window and brings it to the front.
 export function popVisual(id) { const v = fileOf(id), w = v && window.open(v.url, `floss-visual-${id}`); if (w) w.focus(); }
@@ -44,6 +46,7 @@ on('vimg', (b, id, e) => {
   if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); return openVisual(id); // modified clicks still open a tab
 });
 on('vwin', (b, id, e) => { return popVisual(id); });
+on('linkcopy', (b, id, e) => { const f = b.closest('.fdp, section').querySelector('iframe'), u = new URL(f.src); if (f.dataset.n) u.hash = `L${f.dataset.n}`; return copyText(b, u.href); });
 on('vclose', (b, id, e) => { return closeVisual(); });
 on('vblock', (b, id, e) => { if (b.dataset.move) closeVisual(); return fileBlock(id); });
 on('vedit', (b, id, e) => { return post('/api/edit', { file: b.dataset.file }).then(() => { $('#vft').textContent = `Opened in ${S.editor.split(/\s/)[0]}`; }, (e) => { $('#vft').textContent = e.message; }); });

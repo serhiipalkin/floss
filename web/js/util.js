@@ -32,6 +32,11 @@ export const ICON = {
   collapse: '<path d="m7 20 5-5 5 5"/><path d="m7 4 5 5 5-5"/>',
   ext: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>',
 };
+// Copies text, and the button that did turns green with "Copied" as its title for a moment.
+export function copyText(b, text) {
+  const t = b.dataset.tt ||= b.title;
+  return navigator.clipboard.writeText(text).then(() => { b.classList.add('done'); b.title = 'Copied'; setTimeout(() => { b.classList.remove('done'); b.title = t; }, 1200); });
+}
 export const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 // How the page looks is kept per workflow: these keys are stored as <key>@<workflow id>; a workflow without its own value yet starts
 // from the one all workflows used to share (the plain key). Archiving, pins and the floating panel's place stay shared.
