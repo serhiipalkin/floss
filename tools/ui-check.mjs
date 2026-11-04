@@ -29,6 +29,15 @@ try {
     await page.waitForFunction(() => window.__flossBooted === true, null, { timeout: 5000 }).catch(() => errors.push(`${scheme} ${width}px: page did not boot`));
     await page.waitForTimeout(300);
     for (const sel of ['#flow', '#chats']) if (!(await page.$eval(sel, (e) => e.children.length).catch(() => 0))) errors.push(`${scheme} ${width}px: ${sel} is empty`);
+    // A live update re-renders the composer: a long draft must stay scrolled to where you are typing, not jump to its top.
+    const nb = (await page.$$('[data-act="new"]'))[0];
+    if (nb && (await nb.isVisible())) {
+      await nb.click(); const tx = page.locator('textarea[data-draft="new"]');
+      await tx.click(); await tx.fill('word '.repeat(400)); await tx.press('End');
+      const st = await page.evaluate(async () => { (await import('/js/render.js')).paint(); return document.querySelector('textarea[data-draft="new"]').scrollTop; });
+      if (!st) errors.push(`${scheme} ${width}px: a re-render scrolled the long draft back to its top`);
+      await tx.fill('');
+    }
     for (const act of SAFE) {
       const el = (await page.$$(`[data-act="${act}"]`))[0];
       if (el && (await el.isVisible())) { await el.click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(80); }
