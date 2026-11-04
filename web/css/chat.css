@@ -35,6 +35,11 @@
 .ln.ask .mk{color:var(--muted)} .ln.ask.open{background:var(--warn-bg)} .ln.ask.open .mk{color:var(--warn)}
 .ln.ask pre{margin:2px 0;font:inherit;white-space:pre-wrap;word-break:break-word;max-height:calc(var(--tlh) * 8);overflow:auto}
 .ln.ask .row{gap:6px;flex-wrap:wrap;margin-top:4px}
+/* AskUserQuestion: its questions as a form */
+.ln.ask .aq{border:0;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ln.ask .aq legend{padding:0;margin-bottom:2px;font-weight:600}
+.ln.ask .aopt{display:flex;gap:6px;align-items:baseline;cursor:pointer}
+.ln.ask .aq input[type=text]{width:100%;box-sizing:border-box}
 /* /context as Claude Code draws it: a 20x10 grid of cells, one per 1/200 of the context window, beside the per-category legend */
 .ctx{display:flex;flex-wrap:wrap;gap:1ch 3ch;margin-bottom:var(--tlh)}
 .ctxg{display:grid;grid-template-columns:repeat(20,2ch);flex:none;line-height:var(--tlh)}

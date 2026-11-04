@@ -29,7 +29,6 @@ export async function findRun(o) {
 export const findCount = (r) => r ? `${r.lines}${r.more ? '+' : ''} match${r.lines === 1 ? '' : 'es'} in ${r.files.length} file${r.files.length === 1 ? '' : 's'}` : '';
 const hl = (t, m) => { let s = '', at = 0; for (const [a, b] of m) { s += `${esc(t.slice(at, a))}<mark>${esc(t.slice(a, b))}</mark>`; at = b; } return s + esc(t.slice(at)); };
 const fileUrl = (x) => `/files/view?${new URLSearchParams({ root: x.root, path: x.path })}`;
-const viewUrl = (x) => `${fileUrl(x)}#L${x.n}`;
 const dirOf = (x) => { const d = x.path.split('/').slice(0, -1).join('/'); return d ? `${base(x.root)}/${d}` : base(x.root); };
 // Shows a row's file at its line in an iframe, loading it only when the file changed (a new line of the same file just scrolls).
 // Its header has Copy link (the file at that line); a Find block's preview also has Open, which shows the file at that line in the floating panel.
@@ -55,8 +54,7 @@ function toLine(f) {
   c.scrollTop += l.getBoundingClientRect().top - c.getBoundingClientRect().top - c.clientHeight / 3;
 }
 function openRow(x) {
-  openVisual(`fx:${x.root}\n${x.path}`);
-  $('#vf iframe').src = viewUrl(x);
+  openVisual(`fx:${x.root}\n${x.path}`, { line: x.n });
 }
 
 /* ---------- the popup ---------- */

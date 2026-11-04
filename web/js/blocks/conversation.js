@@ -72,7 +72,19 @@ export function ctxSec(sec) {
 export const time = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 // One line of the conversation, as Claude Code prints it: a marker, then the body. The time is on hover.
 export const ln = (cls, mk, body, at, lbl) => `<div class="ln ${cls}"${at ? ` title="${time(at)}"` : ''}><span class="mk"${lbl ? ` role="img" aria-label="${lbl}" title="${lbl}"` : ' aria-hidden="true"'}>${mk}</span><div class="lb">${body}</div></div>`;
-export const ASKED = { allowed: 'Allowed', always: 'Allowed, and not asked again', denied: 'Denied', withdrawn: 'No longer needed', ended: 'Not answered: the process ended' };
+export const ASKED = { answered: 'Answered', allowed: 'Allowed', always: 'Allowed, and not asked again', denied: 'Denied', withdrawn: 'No longer needed', ended: 'Not answered: the process ended' };
+// AskUserQuestion: each question with its options (one pick, or several when multiSelect) and a box for your own answer. The picks
+// live in ASK (request id -> question index -> { pick: [labels], other }), so the chat re-rendering on every update keeps them.
+export const ASK = {};
+function askQsHTML(a, it) {
+  const done = ASKED[it.state];
+  if (done) return `<div class="th">Questions from ${esc(a.id)}</div>${it.qs.map((q) => `<div class="aq"><div>${esc(q.question)}</div><div class="faint">${it.answers && it.answers[q.question] ? `Answer: <b>${esc(it.answers[q.question])}</b>` : 'Not answered'}</div></div>`).join('')}<div class="faint">${done}</div>`;
+  const sel = ASK[it.rid] || {}, attr = (i) => `data-ask="${esc(it.rid)}" data-q="${i}"`;
+  return `<div class="th">${esc(a.id)} asks</div>${it.qs.map((q, i) => {
+    const s = sel[i] || {}, multi = !!q.multiSelect;
+    return `<fieldset class="aq"><legend>${q.header ? `<span class="faint">${esc(q.header)} · </span>` : ''}${esc(q.question)}${multi ? ' <span class="faint">(pick any)</span>' : ''}</legend>${(q.options || []).map((o) => `<label class="aopt"><input type="${multi ? 'checkbox' : 'radio'}" name="aq-${esc(it.rid)}-${i}" ${attr(i)} value="${esc(o.label)}"${(s.pick || []).includes(o.label) ? ' checked' : ''}><span><b>${esc(o.label)}</b>${o.description ? ` <span class="faint">${esc(o.description)}</span>` : ''}</span></label>`).join('')}<input type="text" id="ao-${esc(it.rid)}-${i}" ${attr(i)} data-other="1" placeholder="Or write your own answer" aria-label="Your own answer" value="${esc(s.other || '')}"></fieldset>`;
+  }).join('')}<div class="row"><button class="pri" data-act="askans" data-id="${esc(a.id)}" data-rid="${esc(it.rid)}">Send answers</button><button data-act="permit" data-id="${esc(a.id)}" data-rid="${esc(it.rid)}" title="Send no answers; the agent is told and carries on">Don't answer</button></div>`;
+}
 export function itemHTML(a, it) {
   if (it.moved) return '';
   const q = it.queued ? ' <span class="qtag">Queued until its turn ends</span>' : it.dropped ? ' <span class="qtag">Not delivered</span>' : it.wasQueued ? ' <span class="faint">(was queued)</span>' : '';
@@ -88,6 +100,7 @@ export function itemHTML(a, it) {
     const st = it.ok === true ? ['ok', 'Done'] : it.ok === false ? ['bad', 'Failed'] : ['run', 'Running'];
     return ln('tool ' + st[0], '●', `<div class="th">${n ? `<b>${esc(n)}</b>${rest ? `(${esc(rest)})` : ''}` : `<b>${esc(it.text)}</b>`}</div>${it.out ? `<div class="out"><span aria-hidden="true">⎿</span><code>${esc(it.out)}</code></div>` : ''}`, it.at, st[1]);
   }
+  if (it.k === 'ask' && it.qs) return ln('ask' + (ASKED[it.state] ? '' : ' open'), '?', askQsHTML(a, it), it.at, ASKED[it.state] ? 'Questions' : 'Waiting for your answers');
   if (it.k === 'ask') {
     const done = ASKED[it.state], b = (allow, always, t, tip) => `<button${allow && !always ? ' class="pri"' : ''} data-act="permit" data-id="${esc(a.id)}" data-rid="${esc(it.rid)}" data-allow="${allow ? 1 : ''}" data-always="${always ? 1 : ''}" title="${tip}">${t}</button>`;
     return ln('ask' + (done ? '' : ' open'), '?', `<div class="th">Allow <b>${esc(it.tool)}</b>?</div><pre class="mono">${esc(it.what)}</pre>${it.why ? `<div class="faint">${esc(it.why)}</div>` : ''}${done ? `<div class="faint">${done}</div>` : `<div class="row">${b(true, false, 'Allow', 'Allow this once')}${it.always ? b(true, true, 'Allow, and don\'t ask again', 'Allow it and save the rule Claude Code suggests, as its "don\'t ask again" does') : ''}${b(false, false, 'Deny', 'Deny it; the agent is told and carries on')}</div>`}`, it.at, done ? 'Permission request' : 'Waiting for your answer');

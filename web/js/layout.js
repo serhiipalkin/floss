@@ -1,6 +1,7 @@
 import { A, nameOf } from './agents.js';
 import { flash, openChat } from './blocks/chats.js';
 import { fileSections, keepHeights } from './blocks/fileblock.js';
+import { toggleMark } from './blocks/floating.js';
 import { findSections } from './blocks/find.js';
 import { graphSections } from './blocks/graph.js';
 import { closeDlg, openDlg } from './dialogs.js';
@@ -169,7 +170,7 @@ on('arrrowadd', (b, id, e) => { addRow(); return openDlg(UI.dlg); });
 on('arrrowdel', (b, id, e) => { delRow(+b.dataset.i); return openDlg(UI.dlg); });
 on('arrcoladd', (b, id, e) => { addCol(+b.dataset.i); return openDlg(UI.dlg); });
 on('arrcoldel', (b, id, e) => { delCol(+b.dataset.i); return openDlg(UI.dlg); });
-on('pin', (b, id, e) => { if (UI.pins[id]) delete UI.pins[id]; else UI.pins[id] = true; store.set('floss.pins', UI.pins); return render(true); });
+on('pin', (b, id, e) => { toggleMark(UI.pins, id); store.set('floss.pins', UI.pins); return render(true); });
 on('arrgo', (b, id, e) => {
   { // a card in Arrange: close it and go to that chat (its message box focused) or block
     const chat = !!b.closest('.arrg'); closeDlg();

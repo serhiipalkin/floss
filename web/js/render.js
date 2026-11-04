@@ -29,7 +29,8 @@ export function paint() {
   if (drag.chat) return void (drag.paintLater = true); // re-rendering would drop the chat being dragged
   // Keep focus, caret and each conversation's scroll position across the full re-render. Focus comes back with preventScroll:
   // a plain focus() scrolls the page to the chat on every update, even when you've scrolled away to read something else.
-  const ae = document.activeElement, draft = ae && ae.dataset && ae.dataset.draft, sel = draft && [ae.selectionStart, ae.selectionEnd], grip = ae && ae.matches && ae.matches('.chgrip');
+  const ae = document.activeElement, draft = ae && ae.dataset && ae.dataset.draft, grip = ae && ae.matches && ae.matches('.chgrip');
+  const other = !draft && ae && ae.dataset && ae.dataset.other && ae.id, sel = (draft || other) && [ae.selectionStart, ae.selectionEnd]; // a question's own-answer box
   saveScroll();
   $('#chats').innerHTML = chatsHTML();
   try { // a block that fails to render must not leave the chats scrolled to the top and the message box unfocused
@@ -48,6 +49,7 @@ export function paint() {
   } finally {
     restoreScroll();
     if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
+    if (other) { const t = document.getElementById(other); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); } }
     if (grip) { const g = $('#chats .chgrip'); if (g) g.focus({ preventScroll: true }); }
   }
   const so = $('#chats .slr.on'), sm = so && so.parentElement; // scroll only the command list, never the page

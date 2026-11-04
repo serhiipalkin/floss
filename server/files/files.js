@@ -8,7 +8,7 @@ import { HLJS, HLJS_SRI, HL_RUN, HL_RUN_HASH } from '../render/csp.js';
 import { escH } from '../render/markdown.js';
 import { docPage } from '../render/pages.js';
 import { FX_CSS } from '../render/styles.js';
-import { roots, wfFolders, workflows } from '../store/state.js';
+import { wfFolders, workflows } from '../store/state.js';
 
 export const FX_HIDE = new Set(['.git', '.DS_Store']);
 export function listDir(wf, root, rel) {
@@ -56,8 +56,9 @@ export const FX_LANGS = { javascript: 'js mjs cjs jsx', typescript: 'ts mts cts 
 export const FX_LANG = Object.fromEntries(Object.entries(FX_LANGS).flatMap(([l, es]) => es.split(' ').map((e) => [e, l])));
 export const fxLang = (name, ext) => FX_LANG[ext] || (/^\.(zshrc|bashrc|zprofile|profile)$/.test(name) ? 'bash' : /^\.(npmrc|editorconfig|env.*)$/.test(name) ? 'ini' : name === 'Makefile' ? 'makefile' : '');
 export const FX_IMG = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', bmp: 'image/bmp' };
+// Any local folder can be the root: a page's links to files outside the workflows' folders show here too (the owner's call); read-only.
 export function fileView(res, root, rel) {
-  if (!roots().includes(root)) throw Object.assign(new Error('Not a folder of a workflow'), { code: 404 });
+  if (!root || !path.isAbsolute(root)) throw Object.assign(new Error('Not a folder'), { code: 404 });
   const f = path.resolve(root, rel || '');
   if (!f.startsWith(root + path.sep)) throw new Error('Outside the folder');
   const st = fs.statSync(f), name = path.basename(f), ext = path.extname(f).slice(1).toLowerCase();

@@ -1,6 +1,6 @@
 import { A, famOf, fst, kidsOf, nameOf, nb, running, shown, usageText } from '../agents.js';
 import { atHTML, attachBtn, histHTML, slashHTML, thumbsHTML, tplBtn, tplComposerHTML } from './composer.js';
-import { convHTML } from './conversation.js';
+import { ASK, convHTML } from './conversation.js';
 import { boxActs } from './flow.js';
 import { openDlg, openNew, post } from '../dialogs.js';
 import { render } from '../render.js';
@@ -75,6 +75,23 @@ document.addEventListener('click', (e) => {
   if (t && document.activeElement !== t) t.focus({ preventScroll: true });
 });
 
+// AskUserQuestion's form: a pick or your own text is kept in ASK. On a one-pick question, your own text and a pick replace each other.
+function askInput(t) {
+  const s = ((ASK[t.dataset.ask] ||= {})[t.dataset.q] ||= {}), box = t.closest('fieldset');
+  if (t.dataset.other) { s.other = t.value; if (t.value && box.querySelector('input[type=radio]')) { s.pick = []; box.querySelectorAll('input[type=radio]').forEach((r) => { r.checked = false; }); } }
+  else if (t.type === 'radio') { s.pick = [t.value]; s.other = ''; box.querySelector('[data-other]').value = ''; }
+  else s.pick = [...box.querySelectorAll('input[type=checkbox]:checked')].map((c) => c.value);
+}
+document.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.ask) askInput(e.target); });
+document.addEventListener('change', (e) => { if (e.target.dataset && e.target.dataset.ask && !e.target.dataset.other) askInput(e.target); });
+
+on('askans', (b, id, e) => {
+  const rid = b.dataset.rid, it = A(id).items.find((x) => x && x.rid === rid), sel = ASK[rid] || {}, answers = {};
+  it.qs.forEach((q, i) => { const s = sel[i] || {}, v = [...(s.pick || []), ...(s.other && s.other.trim() ? [s.other.trim()] : [])].join(', '); if (v) answers[q.question] = v; });
+  if (!Object.keys(answers).length) return alert('Pick or write an answer first.');
+  b.disabled = true;
+  return post(`/api/agents/${id}/permit`, { rid, allow: true, answers }).then(() => { delete ASK[rid]; }, (er) => { b.disabled = false; alert(er.message); });
+});
 on('open', (b, id, e) => { return openChat(id); });
 on('permit', (b, id, e) => { b.disabled = true; return post(`/api/agents/${id}/permit`, { rid: b.dataset.rid, allow: !!b.dataset.allow, always: !!b.dataset.always }).catch((er) => { b.disabled = false; alert(er.message); }); });
 on('close', (b, id, e) => { if (id === 'new') { UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; return render(true); } setChats(curChats().filter((x) => x !== id)); return render(true); });

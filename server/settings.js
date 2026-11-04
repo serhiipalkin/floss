@@ -1,8 +1,8 @@
 // The CLI's slash commands, kept for the composer's autocomplete.
-import { CMD_FILE, HOME, NOTES_DIR, SETTINGS } from './config.js';
+import { CMD_FILE, HOME, SETTINGS } from './config.js';
 import { emit } from './http/sse.js';
 import { writeAtomic } from './store/persist.js';
-import { prefs, roots, scan, setPref } from './store/state.js';
+import { prefs, setPref } from './store/state.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
@@ -22,8 +22,9 @@ export function setEditor(cmd) {
 // Words of a command line: quotes group, no shell. The program is looked up on PATH and then Homebrew's folders (a GUI-started server may lack them).
 export const words = (c) => [...c.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3]);
 export function openInEditor(file) {
-  const f = path.resolve(String(file || '')), ok = [...roots(), ...scan.repos.map((r) => r.top), NOTES_DIR].some((d) => { let r = d; try { r = fs.realpathSync(d); } catch {} return f.startsWith(d + path.sep) || f.startsWith(r + path.sep); });
-  if (!ok) throw Object.assign(new Error('Not a file in a workflow folder, repository or notes'), { code: 404 });
+  // Any existing local file, as the preview shows any (the owner's call).
+  const f = path.resolve(String(file || '')), ok = path.isAbsolute(String(file || '')) && (() => { try { return fs.statSync(f).isFile(); } catch { return false; } })();
+  if (!ok) throw Object.assign(new Error('No such file'), { code: 404 });
   let [bin, ...args] = words(prefs.editor);
   args = args.some((a) => a.includes('{file}')) ? args.map((a) => a.split('{file}').join(f)) : [...args, f];
   if (!bin.includes('/')) bin = [...(process.env.PATH || '').split(path.delimiter), '/opt/homebrew/bin', '/usr/local/bin'].filter(Boolean).map((d) => path.join(d, bin)).find((x) => { try { fs.accessSync(x, fs.constants.X_OK); return true; } catch { return false; } }) || bin;

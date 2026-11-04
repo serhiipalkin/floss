@@ -16,7 +16,7 @@ after(() => srv.stop());
 
 test('routes match the golden', async () => {
   // Calls are written with {placeholders} so the golden keeps the template, not this run's ids and paths.
-  const vars = { work: srv.work, repo: snap.repos[0].id, sha: snap.repos[0].sha, w: encodeURIComponent(srv.work), vis: snap.visuals[0].id, doc: snap.docs[0].id };
+  const vars = { work: srv.work, repo: snap.repos[0].id, sha: snap.repos[0].sha, w: encodeURIComponent(srv.work), vis: snap.visuals[0].id, doc: snap.docs[0].id, fixtures: encodeURIComponent(path.join(ROOT, 'test', 'fixtures')) };
   const fill = (p) => p.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
   const json = { 'content-type': 'application/json' }, text = { 'content-type': 'text/plain' };
   const calls = [
@@ -33,6 +33,8 @@ test('routes match the golden', async () => {
     ['GET', '/files/diff?repo={repo}&path=notes.md'],
     ['GET', '/files/view?root={w}&path=notes.md'],
     ['GET', '/files/view?root={w}&path=../../etc/passwd'],
+    ['GET', '/files/view?root={fixtures}&path=claude-marker.sh'],
+    ['GET', '/files/view?root=relative&path=x'],
     ['GET', '/api/fs/list?wf=wf-1&root={w}&path='],
     ['GET', `/api/fs/list?wf=wf-1&root=/etc&path=`],
     ['GET', '/api/fs/find?wf=wf-1'],
@@ -54,6 +56,7 @@ test('routes match the golden', async () => {
     ['POST', '/api/editor', text, 'x'],
     ['POST', '/api/edit', json, JSON.stringify({ file: '{work}/notes.md' })],
     ['POST', '/api/edit', json, JSON.stringify({ file: '/etc/hosts' })],
+    ['POST', '/api/edit', json, JSON.stringify({ file: '{work}/no-such-file.md' })],
     ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-1~000001', text: 'hi' })],
     ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-1', text: 'hi' })],
     ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-4', text: 'hi' })],

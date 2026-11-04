@@ -85,10 +85,12 @@ export function resumeAgent(a) {
   delete waiting[a.id];
   next(a, p);
 }
-export function permit(a, rid, allow, always) {
+// answers (AskUserQuestion: question text -> the picked labels, comma-separated, or your own text) go back in the tool's input.
+export function permit(a, rid, allow, always, answers) {
   const p = procs[a.id], q = p && p.asks && p.asks[rid];
   if (!q) throw new Error('That request is no longer waiting for an answer');
-  const response = allow ? { behavior: 'allow', updatedInput: q.input, ...(always && q.sugg ? { updatedPermissions: q.sugg } : {}) } : { behavior: 'deny', message: 'The user denied this in Floss' };
+  const input = answers ? { ...q.input, answers } : q.input;
+  const response = allow ? { behavior: 'allow', updatedInput: input, ...(always && q.sugg ? { updatedPermissions: q.sugg } : {}) } : { behavior: 'deny', message: q.input && Array.isArray(q.input.questions) ? 'The user chose not to answer in Floss' : 'The user denied this in Floss' };
   p.child.stdin.write(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: rid, response } }) + '\n');
-  pocLine(a, p, { type: 'poc', subtype: 'permit', rid, state: allow ? (always && q.sugg ? 'always' : 'allowed') : 'denied', at: Date.now() });
+  pocLine(a, p, { type: 'poc', subtype: 'permit', rid, state: !allow ? 'denied' : answers ? 'answered' : always && q.sugg ? 'always' : 'allowed', ...(allow && answers ? { answers } : {}), at: Date.now() });
 }

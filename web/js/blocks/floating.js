@@ -1,10 +1,10 @@
 import { ago } from './docs.js';
 import { fileBlock } from './fileblock.js';
-import { base } from './repos.js';
+import { base, foldersOf } from './repos.js';
 import { post } from '../dialogs.js';
 import { on } from '../router.js';
 import { S, UI } from '../state.js';
-import { $, I, copyText, store } from '../util.js';
+import { $, I, copyText, esc, store } from '../util.js';
 
 export const VF = store.get('floss.vf', { x: null, y: 72, w: 760, h: 540 });
 export let vfFitted = null; // the size vfFit gave it; only a different size is the user's own resize
@@ -22,22 +22,104 @@ export function fileOf(id) {
   const v = S.visuals.find((x) => x.id === id), d = !v && S.docs.find((x) => x.id === id), t = !v && !d && S.templates.find((x) => x.id === id);
   return v ? { ...v, url: `/visuals/${id}`, ic: 'eye' } : d ? { ...d, url: `/docs/${id}`, ic: 'doc' } : t ? { ...t, title: t.name, url: `/templates/${id}`, ic: 'tpl' } : null;
 }
-export function openVisual(id) {
-  const v = fileOf(id), p = $('#vf');
+// The companion never rewrites a page: an update is a new file with a version suffix (layout.html, layout-v2.html, …), so Floss
+// shows those as one visual, its newest version, with the others a pick away in the panel's version list.
+const verKey = (v) => v.file.replace(/-v\d+\.html$/, '.html');
+export const verOf = (v) => +((v.file.match(/-v(\d+)\.html$/) || [])[1] || 1);
+export const versions = (v, l = S.visuals) => l.filter((x) => verKey(x) === verKey(v)).sort((a, b) => verOf(b) - verOf(a) || b.t - a.t);
+export const latest = (v) => versions(v)[0] || v;
+const verIds = (id) => { const v = S.visuals.find((x) => x.id === id); return v ? versions(v).map((x) => x.id) : [id]; };
+// A visual's pin and archive cover all its versions: set on one, they hold for its newest; cleared, they come off every version.
+export const marked = (m, id) => verIds(id).some((x) => m[x]);
+export function toggleMark(m, id) { const ids = verIds(id); if (ids.some((x) => m[x])) ids.forEach((x) => delete m[x]); else m[id] = true; }
+// Tabs: whatever opens in the panel stays open as a tab until closed ([{ id, f: its iframe }], in opening order; shown is the one
+// on show). Each tab keeps its own iframe, so going back to one keeps its scroll and state. The strip shows once there are two.
+const TABS = [];
+let shown = null;
+const tabOf = (id) => TABS.find((t) => t.id === id);
+export const vfFrame = () => { const t = tabOf(shown); return t && t.f; };
+// A visual opens at its newest version; pick (from the version list) opens the one asked for, line a file at that line.
+// What a tab already shows (a visual: any version of it) opens in that tab.
+export function openVisual(id, { pick = false, line = 0 } = {}) {
+  const vis = !pick && S.visuals.find((x) => x.id === id); if (vis) id = latest(vis).id;
+  const v = fileOf(id), src = v && v.url + (line ? `#L${line}` : '');
   if (!v) return;
+  let t = TABS.find((x) => x.id === id || verIds(x.id).includes(id));
+  if (!t) {
+    t = { id, f: document.createElement('iframe') }; TABS.push(t);
+    t.f.onload = () => fileLinks(t.f); $('#vf').append(t.f); t.f.src = src;
+  } else if (t.id !== id || line) { t.id = id; t.f.src = src; }
+  show(id);
+}
+function show(id) {
+  const t = tabOf(id), v = fileOf(id) || { title: 'No longer there', ic: 'doc' }, p = $('#vf');
+  shown = id; TABS.forEach((x) => { x.f.hidden = x !== t; });
+  t.f.title = v.title;
   p.querySelector('header svg').outerHTML = I(v.ic);
   $('#vf h2').textContent = v.title; $('#vft').textContent = v.t ? ago(v.t) : '';
   p.querySelectorAll('[data-act="vwin"],[data-act="vblock"]').forEach((b) => { b.dataset.id = id; });
-  p.querySelector('iframe').src = v.url;
   const ed = p.querySelector('[data-act="vedit"]'); // files, docs, visuals and diffs open in the editor; images and templates don't
   ed.hidden = p.querySelector('[data-act="veditor"]').hidden = !v.file || id.startsWith('img:'); ed.dataset.file = v.file || '';
   ed.title = `Open ${v.title.replace(/ · diff$/, '')} in ${(S.editor || 'the editor').split(/\s/)[0]} to edit it`;
+  verPaint(); tabsPaint();
   p.classList.toggle('ondlg', !!UI.dlg); // opened from a dialog (a template's preview): over it, so the dialog stays open underneath
   if (p.hidden) { p.hidden = false; vfFit(); }
 }
+function tabsPaint() {
+  const s = $('#vf .vftabs');
+  s.hidden = TABS.length < 2;
+  s.innerHTML = TABS.map((t) => {
+    const v = fileOf(t.id) || { title: 'No longer there', ic: 'doc' };
+    return `<div class="vftab" role="presentation"><button class="ghost" role="tab" aria-selected="${t.id === shown}" data-act="vtab" data-id="${esc(t.id)}" title="${esc(v.title)}">${I(v.ic)}<span class="ell">${esc(v.title)}</span></button><button class="ghost" data-act="vtabx" data-id="${esc(t.id)}" aria-label="Close ${esc(v.title)}" title="Close this tab">×</button></div>`;
+  }).join('');
+}
+// Closing the last tab closes the panel; closing the one on show shows the next (else the one before).
+export function closeTab(id) {
+  const i = TABS.findIndex((t) => t.id === id);
+  if (i < 0) return;
+  TABS.splice(i, 1)[0].f.remove();
+  if (!TABS.length) return closeVisual();
+  if (shown === id) show(TABS[Math.min(i, TABS.length - 1)].id); else tabsPaint();
+}
+// The panel's version list, when the visual it shows has more than one: newest first.
+function verPaint() {
+  const sel = $('#vf [data-vver]'), v = S.visuals.find((x) => x.id === shown), vs = v ? versions(v) : [];
+  sel.hidden = vs.length < 2;
+  sel.innerHTML = vs.map((x, i) => `<option value="${x.id}"${x.id === shown ? ' selected' : ''}>v${verOf(x)}${i ? ` · ${ago(x.t)}` : ' (latest)'}</option>`).join('');
+}
+export const pickVersion = (id) => openVisual(id, { pick: true });
+// A file on show that changed reloads, in the panel and in its block. A visual tab on its newest version switches to a newer one when
+// it lands; one on a version picked from the list stays.
+export function filesSeen(prev, next, kind) {
+  for (const n of next) {
+    const o = prev.find((x) => x.id === n.id);
+    if (o && o.t !== n.t) document.querySelectorAll(`#vf iframe[src$="/${kind}/${n.id}"], [data-blk="f:${n.id}"] iframe`).forEach((f) => { f.src = f.src; });
+  }
+  if ($('#vf').hidden || kind !== 'visuals') return;
+  for (const t of TABS) {
+    const was = prev.find((x) => x.id === t.id), now = was && latest(was);
+    if (!was || versions(was, prev)[0].id !== t.id || now.id === t.id) continue;
+    if (shown === t.id) shown = now.id;
+    t.id = now.id; t.f.src = fileOf(now.id).url;
+  }
+  show(shown);
+}
+// A page's links to files (vscode://file/<path>[:line[:col]], as the companion writes them) show the file in the floating panel
+// instead of opening VS Code: under its workflow folder when it is in one, else under its own folder; modified clicks still go to VS Code.
+export function fileLinks(f) {
+  const d = f.contentDocument;
+  if (d) d.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href^="vscode://file/"]');
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const [, file, n] = decodeURIComponent(a.getAttribute('href').slice('vscode://file'.length)).match(/^(.+?)(?::(\d+))?(?::\d+)?$/);
+    const root = [...new Set([S.repo, ...S.workflows.flatMap(foldersOf)])].filter((r) => r && file.startsWith(r + '/')).sort((x, y) => y.length - x.length)[0] || file.slice(0, file.lastIndexOf('/')) || '/';
+    e.preventDefault();
+    openVisual(`fx:${root}\n${file.slice(root.length + 1)}`, { line: +n || 0 });
+  });
+}
 // Copy link: the address of the page a preview shows (the floating panel, a file block, a Find preview at its line), to open in a browser.
 export const linkBtn = () => `<button class="ghost" data-act="linkcopy" title="Copy a link to this page" aria-label="Copy link">${I('link')}</button>`;
-export function closeVisual() { const p = $('#vf'); p.hidden = true; p.querySelector('iframe').src = 'about:blank'; }
+export function closeVisual() { $('#vf').hidden = true; shown = null; TABS.splice(0).forEach((t) => t.f.remove()); }
 // Its own window is named after the file, so opening it again reloads that window and brings it to the front.
 export function popVisual(id) { const v = fileOf(id), w = v && window.open(v.url, `floss-visual-${id}`); if (w) w.focus(); }
 
@@ -46,7 +128,10 @@ on('vimg', (b, id, e) => {
   if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); return openVisual(id); // modified clicks still open a tab
 });
 on('vwin', (b, id, e) => { return popVisual(id); });
-on('linkcopy', (b, id, e) => { const f = b.closest('.fdp, section').querySelector('iframe'), u = new URL(f.src); if (f.dataset.n) u.hash = `L${f.dataset.n}`; return copyText(b, u.href); });
+on('vvers', (b, id, e) => { openVisual(id); const s = $('#vf [data-vver]'); s.focus(); try { s.showPicker(); } catch {} });
+on('linkcopy', (b, id, e) => { const f = b.closest('#vf') ? vfFrame() : b.closest('.fdp, section').querySelector('iframe'), u = new URL(f.src); if (f.dataset.n) u.hash = `L${f.dataset.n}`; return copyText(b, u.href); });
 on('vclose', (b, id, e) => { return closeVisual(); });
-on('vblock', (b, id, e) => { if (b.dataset.move) closeVisual(); return fileBlock(id); });
+on('vblock', (b, id, e) => { if (b.dataset.move) closeTab(id); return fileBlock(id); });
+on('vtab', (b, id, e) => { return show(id); });
+on('vtabx', (b, id, e) => { return closeTab(id); });
 on('vedit', (b, id, e) => { return post('/api/edit', { file: b.dataset.file }).then(() => { $('#vft').textContent = `Opened in ${S.editor.split(/\s/)[0]}`; }, (e) => { $('#vft').textContent = e.message; }); });

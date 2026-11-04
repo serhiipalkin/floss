@@ -32,7 +32,7 @@ export function onPoc(a, p, ev) {
   } else if (ev.subtype === 'stderr') {
     addItem(a, { k: 'note', text: 'stderr: ' + clip(ev.line, 300) });
   } else if (ev.subtype === 'permit') {
-    askEnd(a, p, ev.rid, ev.state);
+    askEnd(a, p, ev.rid, ev.state, ev.answers);
   } else if (ev.subtype === 'exit') {
     asksEnd(a, p);
     a.status = ev.by ? 'stopped' : ev.code === 0 ? 'done' : 'error';

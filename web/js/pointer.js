@@ -28,7 +28,7 @@ document.addEventListener('pointerdown', (e) => {
 });
 document.addEventListener('pointerdown', (e) => {
   const hd = e.target.closest('#vf > header');
-  if (!hd || e.target.closest('button') || e.button !== 0) return;
+  if (!hd || e.target.closest('button, select') || e.button !== 0) return;
   e.preventDefault();
   const p = $('#vf'), x0 = e.clientX - p.offsetLeft, y0 = e.clientY - p.offsetTop;
   p.classList.add('drag'); document.body.classList.add('dragging');

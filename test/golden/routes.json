@@ -78,6 +78,18 @@
   "body": "{\"error\":\"Outside the folder\"}"
  },
  {
+  "call": "GET /files/view?root={fixtures}&path=claude-marker.sh",
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "body": "sha256:0b575d908fcc288301009b6afa582942d1558ff626a4f0fd03bcacbce2d9a7be"
+ },
+ {
+  "call": "GET /files/view?root=relative&path=x",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"Not a folder\"}"
+ },
+ {
   "call": "GET /api/fs/list?wf=wf-1&root={w}&path=",
   "status": 200,
   "type": "application/json",
@@ -199,9 +211,15 @@
  },
  {
   "call": "POST /api/edit",
+  "status": 200,
+  "type": "application/json",
+  "body": "{\"ok\":true}"
+ },
+ {
+  "call": "POST /api/edit",
   "status": 404,
   "type": "application/json",
-  "body": "{\"error\":\"Not a file in a workflow folder, repository or notes\"}"
+  "body": "{\"error\":\"No such file\"}"
  },
  {
   "call": "POST /api/relay",

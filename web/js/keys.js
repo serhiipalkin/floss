@@ -1,7 +1,7 @@
 import { A, running } from './agents.js';
 import { openChat, setChatH } from './blocks/chats.js';
 import { atList, atTrack, histStep, pickAt, pickSlash, slashList } from './blocks/composer.js';
-import { closeVisual } from './blocks/floating.js';
+import { closeVisual, pickVersion } from './blocks/floating.js';
 import { graphRepo } from './blocks/graph.js';
 import { attach, closeDlg, dlgOk, post, send } from './dialogs.js';
 import { colPx, colWidths, moveSplit, setLayout, wKey } from './layout.js';
@@ -42,7 +42,7 @@ document.addEventListener('keydown', (e) => {
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('.chgrip')) { e.preventDefault(); setChatH(UI.chatH + (e.key === 'ArrowDown' ? 40 : -40), true); }
 });
 document.addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('.slr')) e.preventDefault(); }); // the message box keeps focus
-document.addEventListener('change', (e) => { if (e.target.dataset.grepo) return graphRepo(e.target.dataset.grepo, e.target.value); if (e.target.dataset.newmodel !== undefined) UI.newChat.model = e.target.value; if (e.target.id === 'lcn' && e.target.value !== '') { const n = Math.min(6, Math.max(1, Math.round(+e.target.value) || 1)); setLayout(UI.lay, [n]); } });
+document.addEventListener('change', (e) => { if (e.target.dataset.grepo) return graphRepo(e.target.dataset.grepo, e.target.value); if (e.target.dataset.vver !== undefined) return pickVersion(e.target.value); if (e.target.dataset.newmodel !== undefined) UI.newChat.model = e.target.value; if (e.target.id === 'lcn' && e.target.value !== '') { const n = Math.min(6, Math.max(1, Math.round(+e.target.value) || 1)); setLayout(UI.lay, [n]); } });
 // Images pasted into a message box or dropped anywhere on its chat are attached to that message.
 document.addEventListener('paste', (e) => {
   const id = e.target.dataset && e.target.dataset.draft, files = e.clipboardData && e.clipboardData.files;

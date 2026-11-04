@@ -17,7 +17,11 @@ async function action({ res, m, req }) {
   const b = await body(req);
   if (m[2] === 'stop') { stopAgent(a); return json(res, 200, { ok: true }); }
   if (m[2] === 'interrupt') { interruptAgent(a); return json(res, 200, { ok: true }); }
-  if (m[2] === 'permit') { permit(a, String(b.rid), !!b.allow, !!b.always); return json(res, 200, { ok: true }); }
+  if (m[2] === 'permit') {
+    const ans = b.answers && typeof b.answers === 'object' && !Array.isArray(b.answers) ? Object.fromEntries(Object.entries(b.answers).map(([k, v]) => [clip(String(k), 2000), clip(String(v), 4000)])) : undefined;
+    permit(a, String(b.rid), !!b.allow, !!b.always, ans);
+    return json(res, 200, { ok: true });
+  }
   if (m[2] === 'rename') {
     const title = String(b.title || '').trim();
     if (!title) return json(res, 400, { error: 'Write a name first' });

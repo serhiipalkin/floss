@@ -2,7 +2,7 @@
 // in the floating panel (its Edit button works there too) or opens it in the editor.
 import { ago } from './docs.js';
 import { favBtn } from './favs.js';
-import { closeVisual } from './floating.js';
+import { closeTab } from './floating.js';
 import { post } from '../dialogs.js';
 import { setLayout } from '../layout.js';
 import { on } from '../router.js';
@@ -29,18 +29,11 @@ on('noteadd', (b, id, e) => { return edit(post('/api/notes', { wf: UI.wf })); })
 on('notepin', (b, id, e) => { if (UI.npins[id]) delete UI.npins[id]; else UI.npins[id] = true; store.set('floss.npins', UI.npins); return paint(); });
 on('notedel', (b, id, e) => { UI.noteDel = id; return paint(); });
 on('notedelno', (b, id, e) => { UI.noteDel = null; return paint(); });
-// Its preview goes too: the floating panel closes if it shows the note, and a block of it leaves the layout.
+// Its preview goes too: its tab in the floating panel closes, and a block of it leaves the layout.
 on('notedelok', (b, id, e) => {
   UI.noteDel = null;
-  if ($(`#vf iframe[src$="/notes/${id}"]`)) closeVisual();
+  closeTab(id);
   if (UI.lay.some((p) => p.id === `f:${id}`)) setLayout(UI.lay.filter((p) => p.id !== `f:${id}`));
   return edit(post(`/api/notes/${id}`, {}, 'DELETE'));
 });
 on('noteedit', (b, id, e) => { const n = S.notes.find((x) => x.id === id); return n && edit(post('/api/edit', { file: n.file })); });
-// Previews follow the file: when a note is saved, the floating panel and any block showing it load it again.
-export function notesSeen(prev) {
-  for (const n of S.notes) {
-    const o = prev.find((x) => x.id === n.id);
-    if (o && o.t !== n.t) document.querySelectorAll(`#vf iframe[src$="/notes/${n.id}"], [data-blk="f:${n.id}"] iframe`).forEach((f) => { f.src = f.src; });
-  }
-}
