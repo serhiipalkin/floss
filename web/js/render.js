@@ -1,4 +1,3 @@
-import { owned } from './agents.js';
 import { chgHTML, chgN, chgSortHTML } from './blocks/changes.js';
 import { chatBlocksPaint, chatsHTML } from './blocks/chats.js';
 import { FILES, filesArchN, filesHTML, sortHTML, wfFiles } from './blocks/docs.js';
@@ -59,9 +58,21 @@ export function paint() {
   const w = curWf();
   document.documentElement.style.setProperty('--wf-h', w && Number.isFinite(w.hue) ? w.hue : 195);
   $('#wfname').textContent = w ? w.name : '';
-  const all = Object.values(S.agents).filter(inWf), own = all.filter(owned);
-  const cost = own.reduce((t, a) => t + ((a.usage && a.usage.cost) || 0), 0);
-  $('#sum').textContent = live ? `${own.length} agent${own.length === 1 ? '' : 's'} you started · ${all.length - own.length} built-in sub-agent${all.length - own.length === 1 ? '' : 's'} · ${own.filter((a) => a.status === 'working').length} working · $${cost.toFixed(4)} list price, billed to your subscription` : 'Disconnected from the server, reconnecting…';
+  $('#sum').innerHTML = live ? limitsHTML() : 'Disconnected from the server, reconnecting…';
+}
+// Plan usage as the CLI last reported it (rate_limit_event): the 5-hour session and the week, each with when it resets.
+function limitsHTML() {
+  const L = S.limits || {}, now = Date.now() / 1000;
+  const one = (k, label) => {
+    const w = L[k];
+    if (!w) return '';
+    const over = w.resetsAt <= now, used = over ? 0 : Math.round(w.used * 100);
+    const at = new Date(w.resetsAt * 1000), today = at.toDateString() === new Date().toDateString();
+    const when = over ? '' : ` · resets ${today ? '' : at.toLocaleDateString([], { weekday: 'short' }) + ' '}${at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    const lvl = used >= 95 ? 'bad' : used >= 80 ? 'warn' : '';
+    return `<span class="lim ${lvl}" title="${label}: ${used}% used${when}"><span class="lim-l">${label}</span><span class="lim-m"><i style="width:${used}%"></i></span>${used}%<span class="lim-l">${when}</span></span>`;
+  };
+  return one('five_hour', 'Session') + one('seven_day', 'Week') || 'Plan usage shows after an agent replies';
 }
 
 export function segHTML(k, label, opts) {

@@ -89,6 +89,7 @@ HTTP API (the page uses the same): `POST /api/workflows {name, dirs}`, `POST /ap
 - **Sub-agents may run in the background.** Haiku sometimes starts one with `is_backgrounded: true`: the Agent `tool_result` comes back at once ("Async agent launched"), the turn emits a `result`, then the CLI starts a new turn by itself when the sub-agent finishes and emits a second `result`. So `result` alone does not mean idle. The server treats an agent as idle only on a `result` while `background_tasks_changed` reports no tasks, and takes a built-in sub-agent's final answer from `task_notification.summary`.
 - **Bash commands emit task events too** (`task_started` / `task_notification` with `task_type: "local_bash"`). Only `task_type: "local_agent"` is a sub-agent; the server ignores the rest, and on start drops sub-agent records that an older server made from Bash commands.
 - `result` has `total_cost_usd` (cumulative per process), `usage`, `num_turns`, `subagent_stats`.
+- `rate_limit_event.rate_limit_info.unifiedWindows` has `five_hour` and `seven_day`, each `{ utilization: 0..1, resetsAt: epoch s }`: the plan usage the CLI's usage view shows (no per-model window seen). The server keeps the newest reading of each window (`limits` in the state; a later `resetsAt`, then higher use) and the top bar shows them; a window whose reset has passed shows 0%.
 - MCP tools appear in `init.tools` as `mcp__floss__*` alongside `--tools`; `--tools` only limits built-ins. Inline JSON works for `--mcp-config`, so no config file is written.
 
 ## Limits found

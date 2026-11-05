@@ -7,7 +7,7 @@ import { logPath } from '../config.js';
 import { emit } from '../http/sse.js';
 import { addItem, newAgent, touch, updItem } from '../store/items.js';
 import { save } from '../store/persist.js';
-import { agents, flags, setFlag } from '../store/state.js';
+import { agents, flags, limits, setFlag } from '../store/state.js';
 
 // Floss's own lines in an agent's log: process start and end, stderr, and every message written to stdin with how the
 // chat shows it. Live they are logged and applied; on restart the same onPoc applies them again, so the chat comes back the same.
@@ -57,6 +57,17 @@ export function builtinFor(a, p, toolUseId, parentId, input = {}) {
   if (agents[id]) return agents[id]; // restored from its workflow file; replaying the parent's log fills its chat
   return newAgent({ id, kind: 'builtin', wf: a.wf, owner: a.id, parent: parentId, toolUseId, title: input.description || 'Sub-agent', subtype: input.subagent_type, prompt: input.prompt, model: input.model || a.model });
 }
+// Usage only grows within a window, so the later window, then the higher use, is the newer reading. Logs replay in any order.
+function onLimits(info) {
+  let changed = false;
+  for (const [k, w] of Object.entries((info && info.unifiedWindows) || {})) {
+    const cur = limits[k];
+    if (!w || typeof w.utilization !== 'number' || (cur && (w.resetsAt < cur.resetsAt || (w.resetsAt === cur.resetsAt && w.utilization <= cur.used)))) continue;
+    limits[k] = { used: w.utilization, resetsAt: w.resetsAt };
+    changed = true;
+  }
+  if (changed) emit({ t: 'limits', limits });
+}
 export function onEvent(a, p, ev) {
   const cmds = ev.type === 'control_response' && ev.response && ev.response.response && ev.response.response.commands;
   if (cmds) { if (!flags.replaying) p.fx.setCommands(cmds); return; }
@@ -69,6 +80,7 @@ export function onEvent(a, p, ev) {
     p.tools = {};
     return emit({ t: 'items', id: a.id, items: a.items });
   }
+  if (ev.type === 'rate_limit_event') return onLimits(ev.rate_limit_info);
   if (ev.type === 'system') {
     if (ev.subtype === 'init') {
       // Emitted again every turn; a fork learns its new session id here. An agent saved without a cwd was started in the Floss

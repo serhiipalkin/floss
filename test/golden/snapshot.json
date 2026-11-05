@@ -439,6 +439,7 @@
  "runs": [],
  "templates": [],
  "notes": [],
+ "limits": {},
  "repo": "@REPO@",
  "editor": "true {file}",
  "commands": [

@@ -13,6 +13,8 @@ export const workflows = {}; // id -> { id, name, dirs, created, phase, openChat
 export const wfFolders = (w) => (w.dirs && w.dirs.length ? w.dirs : [REPO]);
 export const waiting = {};   // id -> [{ text, item, i }] messages for an agent that is not running, written when it resumes
 export const prefs = { commands: [], editor: 'neovide {file}' };
+// Plan usage from the CLI's rate_limit_event: window ('five_hour', 'seven_day') -> { used: 0..1, resetsAt: epoch seconds }.
+export const limits = {};
 export const seqs = { wf: 0, agent: 0 }; // id counters: wf-N, agent-N
 // replaying: rebuilding chats from the logs: no patches, no saves, nothing written to a process.
 // clock: while replaying, the time of the log line being read; live items use the wall clock. closing: shutting down, nothing new is spawned.
