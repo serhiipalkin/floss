@@ -15,7 +15,7 @@ if (!pw || !shell) { console.error('ui-check needs Playwright in the npx cache a
 const { chromium } = createRequire(import.meta.url)(pw);
 
 // Actions that only change what the page shows: never send, delete, run or start anything.
-const SAFE = ['open', 'phase', 'wf', 'bcoll', 'ccoll', 'rcoll', 'showarch', 'showvarch', 'showdarch', 'fx', 'graph', 'seg', 'lc', 'cgrp', 'tout', 'vopen', 'vclose', 'arrange', 'dlgx', 'theme'];
+const SAFE = ['open', 'phase', 'wf', 'bcoll', 'ccoll', 'rcoll', 'showarch', 'showvarch', 'showdarch', 'fx', 'graph', 'seg', 'chblk', 'chback', 'lc', 'cgrp', 'tout', 'vopen', 'vclose', 'arrange', 'arrrowfold', 'dlgx', 'theme'];
 
 const srv = await startServer();
 const browser = await chromium.launch({ executablePath: shell });

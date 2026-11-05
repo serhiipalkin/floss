@@ -1,5 +1,5 @@
 import { A, nameOf } from './agents.js';
-import { flash, openChat } from './blocks/chats.js';
+import { chatSections, flash, openChat } from './blocks/chats.js';
 import { fileSections, keepHeights } from './blocks/fileblock.js';
 import { toggleMark } from './blocks/floating.js';
 import { findSections } from './blocks/find.js';
@@ -79,7 +79,7 @@ export function viewLoad(p) {
   UI.lc = layGet('lc', p, 1);
   UI.lr = rowsOf(layGet('lr', p), UI.lc);
   UI.cc = layGet('cc', p, CC0());
-  graphSections(); findSections(); fileSections(); layoutPaint(); collPaint();
+  graphSections(); findSections(); fileSections(); chatSections(); layoutPaint(); collPaint();
 }
 // Blocks this view can add from Arrange: the fixed ones (the mock only on views that have one); file blocks come from their rows.
 export const BLKS = () => ['chats', 'flow', 'favs', 'docs', 'notes', 'vis', 'wdirs', 'files', 'repos', 'chg', 'tasks', 'graph', 'dec', 'out', ...(UI.view ? ['mock'] : [])];
@@ -88,6 +88,12 @@ export function setLayout(lay, lr = UI.lr) {
   UI.lay = lay; UI.lr = lr; UI.lc = lr.reduce((t, x) => t + x, 0);
   store.set(layKey('lay', UI.view), lay); store.set(layKey('lc', UI.view), UI.lc); store.set(layKey('lr', UI.view), lr);
   layoutPaint();
+}
+// Add block k below block after, in its column (first in the first column when after isn't there).
+export function addBlock(k, after) {
+  const at = UI.lay.findIndex((p) => p.id === after), lay = UI.lay.slice();
+  lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col });
+  setLayout(lay); collPaint();
 }
 export function ccSet(cc) { UI.cc = cc; store.set(layKey('cc', UI.view), cc); }
 // Fold or unfold column or row i (k = 'c' or 'r').
@@ -128,6 +134,7 @@ export function moveRow(from, to, after) {
   const order = UI.lr.map((_, r) => r).filter((r) => r !== from);
   order.splice(order.indexOf(to) + (after ? 1 : 0), 0, from);
   reshape(order.flatMap((r) => colList().filter((x) => x.r === r)));
+  if (UI.dlg && UI.dlg.fold) UI.dlg.fold = order.map((r) => UI.dlg.fold[r]); // a folded row stays folded where it lands
 }
 export const addRow = () => reshape([...colList(), { r: 'new', c: -1 }]);
 // Split a row: one more column at its right end.
@@ -150,7 +157,10 @@ export function arrangeHTML(what) {
     return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this block"><b class="ell" style="padding-right:22px">${esc(b.getAttribute('aria-label'))}</b>${body}<button class="ghost arrx" data-act="arrdel" data-id="${esc(id)}" aria-label="Remove from this view" title="Remove from this view">×</button></div>`;
   };
   const col = (i, j) => `<div class="arrcol" data-acol="${i}">${n > 1 ? `<div class="arrch" draggable="true" data-acolgrip="${i}" title="Drag onto another column, in this row or another, to move this column there"><span aria-hidden="true">⠿</span>Column ${j + 1}<button class="ghost arrx" data-act="arrcoldel" data-i="${i}" aria-label="Remove this column" title="Remove this column; its blocks move to the column before it">×</button></div>` : ''}${UI.lay.filter((p) => Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`;
-  const many = UI.lr.length > 1, rows = UI.lr.map((k, r) => `<div class="arrrow" data-arow="${r}"><div class="arrrh">${many ? `<span draggable="true" data-arowgrip="${r}" title="Drag onto another row to move this row there"><span aria-hidden="true">⠿</span>Row ${r + 1}</span>` : '<span></span>'}<button data-act="arrcoladd" data-i="${r}" title="Split this row: one more column at its right end">Add column</button>${many ? `<button data-act="arrrowdel" data-i="${r}" title="Its blocks move to the row above">Remove row</button>` : ''}</div><div class="arr" style="--lc:${k}">${[...Array(k)].map((_, j) => col(rowStart(r) + j, j)).join('')}</div></div>`);
+  // A folded row shows only its title and its blocks' names, so a tall row is easy to drag past.
+  const fold = (r) => !!(UI.dlg.fold && UI.dlg.fold[r]);
+  const names = (r) => UI.lay.filter((p) => rowOf(Math.min(p.col, n - 1)) === r && blks[p.id]).map((p) => esc(blks[p.id].getAttribute('aria-label'))).join(', ') || 'No blocks';
+  const many = UI.lr.length > 1, rows = UI.lr.map((k, r) => `<div class="arrrow${fold(r) ? ' fold' : ''}" data-arow="${r}"><div class="arrrh">${many ? `<span draggable="true" data-arowgrip="${r}" title="Drag onto another row to move this row there"><button class="ghost arrf" data-act="arrrowfold" data-i="${r}" aria-expanded="${!fold(r)}" aria-label="${fold(r) ? 'Unfold' : 'Fold'} row ${r + 1}" title="${fold(r) ? 'Show this row\'s columns' : 'Show only this row\'s title'}">${fold(r) ? '▸' : '▾'}</button><span aria-hidden="true">⠿</span>Row ${r + 1}${fold(r) ? `<small class="ell">${names(r)}</small>` : ''}</span>` : '<span></span>'}<button data-act="arrcoladd" data-i="${r}" title="Split this row: one more column at its right end">Add column</button>${many ? `<button data-act="arrrowdel" data-i="${r}" title="Its blocks move to the row above">Remove row</button>` : ''}</div>${fold(r) ? '' : `<div class="arr" style="--lc:${k}">${[...Array(k)].map((_, j) => col(rowStart(r) + j, j)).join('')}</div>`}</div>`);
   return `<h2>Arrange blocks</h2><p>Drag a block to another place, column or row, or a column or row by its title to another position; the page behind changes when you drop it.</p><div class="arrs">${rows.join('')}</div><div class="row" style="margin-top:10px"><button data-act="arrrowadd">Add row</button></div>${addHTML()}<div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
 }
 // The blocks this view doesn't have yet; adding one puts it at the end of the first column.
@@ -167,7 +177,8 @@ on('arrange', (b, id, e) => { return openDlg({ kind: 'arrange', what: b.dataset.
 on('arrdel', (b, id, e) => { setLayout(UI.lay.filter((p) => p.id !== id)); return openDlg(UI.dlg); });
 on('arradd', (b, id, e) => { setLayout([...UI.lay, { id, col: 0 }]); collPaint(); return openDlg(UI.dlg); });
 on('arrrowadd', (b, id, e) => { addRow(); return openDlg(UI.dlg); });
-on('arrrowdel', (b, id, e) => { delRow(+b.dataset.i); return openDlg(UI.dlg); });
+on('arrrowdel', (b, id, e) => { delRow(+b.dataset.i); if (UI.dlg.fold) UI.dlg.fold.splice(+b.dataset.i, 1); return openDlg(UI.dlg); });
+on('arrrowfold', (b, id, e) => { const f = UI.dlg.fold || (UI.dlg.fold = []), r = +b.dataset.i; f[r] = !f[r]; return openDlg(UI.dlg); });
 on('arrcoladd', (b, id, e) => { addCol(+b.dataset.i); return openDlg(UI.dlg); });
 on('arrcoldel', (b, id, e) => { delCol(+b.dataset.i); return openDlg(UI.dlg); });
 on('pin', (b, id, e) => { toggleMark(UI.pins, id); store.set('floss.pins', UI.pins); return render(true); });

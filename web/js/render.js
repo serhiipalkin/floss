@@ -1,6 +1,6 @@
 import { owned } from './agents.js';
 import { chgHTML, chgN, chgSortHTML } from './blocks/changes.js';
-import { chatsHTML } from './blocks/chats.js';
+import { chatBlocksPaint, chatsHTML } from './blocks/chats.js';
 import { FILES, filesArchN, filesHTML, sortHTML, wfFiles } from './blocks/docs.js';
 import { favList, favsHTML } from './blocks/favs.js';
 import { myNotes, notesAddHTML, notesHTML } from './blocks/notes.js';
@@ -33,6 +33,7 @@ export function paint() {
   const other = !draft && ae && ae.dataset && ae.dataset.other && ae.id, sel = (draft || other) && [ae.selectionStart, ae.selectionEnd], top = ae && ae.scrollTop; // a question's own-answer box; top keeps a long draft scrolled to the caret
   saveScroll();
   $('#chats').innerHTML = chatsHTML();
+  chatBlocksPaint();
   try { // a block that fails to render must not leave the chats scrolled to the top and the message box unfocused
     $('#cols').innerHTML = segHTML('cols', 'Chat columns', [[0, 'Auto', 'One column per open chat'], [1, '1', '1 column'], [2, '2', '2 columns'], [3, '3', '3 columns']]);
     $('#flow').innerHTML = flowHTML(); $('#farch').innerHTML = archToggleHTML(Object.values(S.agents).filter((a) => inWf(a) && isArch(a)).length, UI.showArch, 'showarch');

@@ -4,7 +4,7 @@
 // The block can be duplicated ("graph~<id>"), each copy showing its own repo; GS holds each one's state by block id.
 import { flash } from './chats.js';
 import { base, mergeRepos, repoRows } from './repos.js';
-import { setLayout } from '../layout.js';
+import { addBlock } from '../layout.js';
 import { on } from '../router.js';
 import { collPaint } from '../side.js';
 import { S, UI } from '../state.js';
@@ -143,7 +143,7 @@ export function graphOpen(id) {
 }
 // Brings block k into this view (after block `after` when it isn't there), opens it if collapsed, scrolls to it and flashes it.
 export function blkShow(k, after) {
-  if (!UI.lay.some((p) => p.id === k)) { const at = UI.lay.findIndex((p) => p.id === after), lay = UI.lay.slice(); lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col }); setLayout(lay); }
+  if (!UI.lay.some((p) => p.id === k)) addBlock(k, after);
   if (UI.coll[k]) { delete UI.coll[k]; store.set('floss.coll', UI.coll); collPaint(); }
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
@@ -156,11 +156,10 @@ export function graphSection(k) {
 export function graphSections() { for (const p of UI.lay) if (p.id.startsWith('graph~') && !$(`#live [data-blk="${CSS.escape(p.id)}"]`)) graphSection(p.id); }
 // The copy starts on the same repo, right below the block it came from.
 export function graphDup(k) {
-  const c = `graph~${Date.now().toString(36)}`, at = UI.lay.findIndex((p) => p.id === k), lay = UI.lay.slice();
+  const c = `graph~${Date.now().toString(36)}`;
   store.set(gKey(c), gst(k).repo);
   graphSection(c);
-  lay.splice(at + 1, 0, { id: c, col: UI.lay[at].col });
-  setLayout(lay); collPaint();
+  addBlock(c, k);
   const b = $(`#live [data-blk="${CSS.escape(c)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
 

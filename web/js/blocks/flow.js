@@ -2,7 +2,7 @@ import { fst, kidsOf, kindLabel, nameOf, owned, roots } from '../agents.js';
 import { favBtn } from './favs.js';
 import { render } from '../render.js';
 import { on } from '../router.js';
-import { S, UI, curChats } from '../state.js';
+import { S, UI, curChats, inBlock } from '../state.js';
 import { I, esc, store } from '../util.js';
 
 /* ---------- flow ---------- */
@@ -32,14 +32,14 @@ export function archToggleHTML(n, on, act) {
 }
 export function topBox(a) {
   const n = kidsOf(a.id).length;
-  return `<article class="fbox${archCls(a)}${curChats().includes(a.id) ? ' sel' : ''}" data-box="${a.id}" data-act="open" data-id="${a.id}" tabindex="0" aria-label="${esc(a.id)}: ${esc(a.title)}. Open in chat">
+  return `<article class="fbox${archCls(a)}${(curChats().includes(a.id) || inBlock(a.id)) ? ' sel' : ''}" data-box="${a.id}" data-act="open" data-id="${a.id}" tabindex="0" aria-label="${esc(a.id)}: ${esc(a.title)}. Open in chat">
     <div class="fhead"><span class="fav">${I('terminal')}</span><span style="flex:1;min-width:0"><b class="ell" title="${esc(a.title)}">${esc(a.title)}</b><small class="ell">${esc(a.id)} · ${esc(a.model)} · ${kindLabel(a)}</small></span>${fst(a)}</div>
     <div class="fsum">${esc(a.activity)}</div>${hitHTML(a)}${chips(a)}
     <div class="ffoot">${I('branch')}${n} sub-agent${n === 1 ? '' : 's'}<span class="sp"></span>${boxActs(a)}${favBtn(a.id, 'chat', a.title, 1)}${archBtn(a)}</div></article>`;
 }
 export function miniBox(a) {
   const b = a.kind === 'builtin', acts = boxActs(a) + favBtn(a.id, 'chat', a.title, 1) + archBtn(a);
-  return `<article class="fbox fmini${b ? ' builtin' : ''}${archCls(a)}${curChats().includes(a.id) ? ' sel' : ''}" data-box="${a.id}" data-act="open" data-id="${a.id}" tabindex="0" aria-label="${esc(nameOf(a))}: ${esc(a.title)}. Open in chat">
+  return `<article class="fbox fmini${b ? ' builtin' : ''}${archCls(a)}${(curChats().includes(a.id) || inBlock(a.id)) ? ' sel' : ''}" data-box="${a.id}" data-act="open" data-id="${a.id}" tabindex="0" aria-label="${esc(nameOf(a))}: ${esc(a.title)}. Open in chat">
     <div class="fhead"><span class="fav">${I(b ? 'bot' : 'branch')}</span><span style="flex:1;min-width:0"><b class="ell" title="${esc(a.title)}">${esc(a.title)}</b><small class="ell">${b ? esc(a.subtype || 'Sub-agent') + ' · started by ' + esc(a.parent) : esc(a.id) + ' · forked from ' + esc(a.parent) + ' · ' + esc(a.model)} · ${esc(a.activity)}</small></span>${fst(a)}</div>
     ${hitHTML(a)}${chips(a)}${acts ? `<div class="ffoot"><span class="sp"></span>${acts}</div>` : ''}</article>`;
 }

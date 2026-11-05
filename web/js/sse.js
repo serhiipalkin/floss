@@ -1,4 +1,5 @@
 import { byAge } from './agents.js';
+import { chatSections } from './blocks/chats.js';
 import { fileSections } from './blocks/fileblock.js';
 import { filesSeen } from './blocks/floating.js';
 import { graphLoad } from './blocks/graph.js';
@@ -33,5 +34,5 @@ export function apply(p) {
   if (p.t === 'snapshot' || p.t === 'repos') graphLoad(); // an agent worked in a repo: it may have committed; after the workflow is known, its repos are
   if ((p.t === 'snapshot' || p.t === 'templates') && UI.dlg && UI.dlg.kind === 'tpls') openDlg(UI.dlg); // the list follows saves, edits and deletes
   if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
-  if (p.t === 'snapshot') { fileSections(); layoutPaint(); collPaint(); }
+  if (p.t === 'snapshot') { fileSections(); chatSections(); layoutPaint(); collPaint(); }
 }

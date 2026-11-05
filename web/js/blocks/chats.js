@@ -2,21 +2,59 @@ import { A, famOf, fst, kidsOf, nameOf, nb, running, shown, usageText } from '..
 import { atHTML, attachBtn, histHTML, slashHTML, thumbsHTML, tplBtn, tplComposerHTML } from './composer.js';
 import { ASK, convHTML } from './conversation.js';
 import { boxActs } from './flow.js';
+import { blkShow } from './graph.js';
 import { openDlg, openNew, post } from '../dialogs.js';
 import { render } from '../render.js';
 import { on } from '../router.js';
-import { S, UI, curChats, inWf, setChats } from '../state.js';
+import { addBlock, setLayout } from '../layout.js';
+import { collPaint } from '../side.js';
+import { S, UI, curChats, inBlock, inWf, setChats } from '../state.js';
 import { $, I, esc, store } from '../util.js';
 
+// A chat column in Chats, or (blk) the header and body of a chat moved to a block of its own (see chatBlocksPaint).
 export function colHTML(id) {
-  const a = A(id), b = a.kind === 'builtin', f = famOf(a), kids = kidsOf(a.id).map((k) => nb(k.id, 'c')).join('');
-  const hint = !running(a) ? 'Not running: Enter resumes its saved session' : a.status === 'working' ? 'Busy: your message waits for the end of its turn · Esc stops the turn' : 'Enter to send · Shift+Enter for a new line';
-  const foot = b ? '' : `<div class="fcomp" data-comp="${a.id}">${tplComposerHTML(a.id)}${thumbsHTML(a.id)}${histHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}${atHTML(a.id)}<div class="row">${attachBtn(a.id)}${tplBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
+  const a = A(id), f = famOf(a);
+  return `<section class="panel chcol${f ? ` fam fam${f}` : ''}" data-col="${a.id}" aria-label="Chat: ${esc(a.title)}">${colHead(a)}${colBody(a)}</section>`;
+}
+function colHead(a, blk) {
+  const b = a.kind === 'builtin', f = famOf(a), kids = kidsOf(a.id).map((k) => nb(k.id, 'c')).join('');
   const label = `${esc(b ? nameOf(a) + ' · read-only' : a.id + ' · ' + a.model)}${a.status === 'stopped' ? ' · Stopped' : ''}`, open = !!UI.use[a.id];
   const name = a.usage ? `<button class="ghost cname ell" data-act="use" data-id="${a.id}" aria-expanded="${open}" title="${open ? 'Hide' : 'Show'} usage">${label}</button>` : `<span class="muted ell cname">${label}</span>`;
-  return `<section class="panel chcol${f ? ` fam fam${f}` : ''}" data-col="${a.id}" aria-label="Chat: ${esc(a.title)}"><header><span class="bgrip" draggable="true" data-cgrip="${a.id}" title="Drag to move this chat" aria-hidden="true">⠿</span>${nb(a.id)}${f ? '<span class="fdot" aria-hidden="true"></span>' : ''}${I(b ? 'bot' : a.kind === 'fork' ? 'branch' : 'terminal')}<h2 class="ell" style="min-width:0"><button class="ctitle" data-act="rename" data-id="${a.id}" title="${esc(a.title)}
-Click to rename">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</button></h2>${kids}${fst(a)}${name}${boxActs(a, 'ghost')}<button class="ghost" data-act="close" data-id="${a.id}" aria-label="Close this chat">×</button></header>${a.usage && open ? `<div class="cuse" title="${esc(a.cmd || '')}">${esc(usageText(a))}</div>` : ''}
-    <div class="fconv" data-conv="${a.id}">${convHTML(a)}</div>${foot}${subsHTML(a)}</section>`;
+  const grip = blk ? `<span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}` : `<span class="bgrip" draggable="true" data-cgrip="${a.id}" title="Drag to move this chat" aria-hidden="true">⠿</span>`;
+  const move = blk ? `<button class="ghost" data-act="chback" data-id="${a.id}" aria-label="Back to Chats" title="Put this chat back in the Chats block">${I('up')}<span class="bl">Back to Chats</span></button><button class="ghost" data-act="bclose" data-id="c:${a.id}" aria-label="Close this chat" title="Close this chat">×</button>`
+    : `<button class="ghost" data-act="chblk" data-id="${a.id}" aria-label="Move to a block" title="Move this chat out of Chats into a block of its own, to place it anywhere in the layout">${I('square')}<span class="bl">Move to a block</span></button><button class="ghost" data-act="close" data-id="${a.id}" aria-label="Close this chat">×</button>`;
+  return `<header>${grip}${nb(a.id)}${f ? '<span class="fdot" aria-hidden="true"></span>' : ''}${I(b ? 'bot' : a.kind === 'fork' ? 'branch' : 'terminal')}<h2 class="ell" style="min-width:0"><button class="ctitle" data-act="rename" data-id="${a.id}" title="${esc(a.title)}
+Click to rename">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</button></h2>${kids}${fst(a)}${name}${boxActs(a, 'ghost')}${move}</header>`;
+}
+function colBody(a) {
+  const hint = !running(a) ? 'Not running: Enter resumes its saved session' : a.status === 'working' ? 'Busy: your message waits for the end of its turn · Esc stops the turn' : 'Enter to send · Shift+Enter for a new line';
+  const foot = a.kind === 'builtin' ? '' : `<div class="fcomp" data-comp="${a.id}">${tplComposerHTML(a.id)}${thumbsHTML(a.id)}${histHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}${atHTML(a.id)}<div class="row">${attachBtn(a.id)}${tplBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div></div>`;
+  return `${a.usage && UI.use[a.id] ? `<div class="cuse" title="${esc(a.cmd || '')}">${esc(usageText(a))}</div>` : ''}
+    <div class="fconv" data-conv="${a.id}">${convHTML(a)}</div>${foot}${subsHTML(a)}`;
+}
+// A chat moved out of Chats is a layout block of its own (id "c:" + the agent's id), saved with the view's layout. Its section stays
+// (moved by layoutPaint, its height kept by keepHeights); each paint redraws its header and body. One not on this view is emptied,
+// so the same chat never has two message boxes on the page.
+export function chatSection(k) {
+  $('#live').insertAdjacentHTML('beforeend', `<section class="panel chcol cblk" data-blk="${esc(k)}" data-col="${esc(k.slice(2))}" aria-label="Chat">${colHead(A(k.slice(2)), true)}<div class="pb"></div></section>`);
+}
+// Saved chat blocks of this view get their sections back; ones whose agent is gone leave its layout. Before the snapshot nothing is known yet.
+export function chatSections() {
+  if (!S.workflows.length) return;
+  const lay = UI.lay.filter((p) => !p.id.startsWith('c:') || A(p.id.slice(2)));
+  for (const p of lay) if (p.id.startsWith('c:') && !$(`#live [data-blk="${CSS.escape(p.id)}"]`)) chatSection(p.id);
+  if (lay.length !== UI.lay.length) setLayout(lay);
+}
+export function chatBlocksPaint() {
+  for (const s of document.querySelectorAll('#live .cblk')) {
+    const a = A(s.dataset.col), pb = s.querySelector(':scope > .pb');
+    if (!a || !inBlock(a.id)) { pb.replaceChildren(); continue; }
+    const f = famOf(a);
+    s.className = `panel chcol cblk${f ? ` fam fam${f}` : ''}${UI.coll[s.dataset.blk] ? ' coll' : ''}`; s.setAttribute('aria-label', `Chat: ${a.title}`);
+    s.querySelector(':scope > header').outerHTML = colHead(a, true);
+    pb.innerHTML = colBody(a);
+  }
+  collPaint();
 }
 // Its running sub-agents under the composer, as Claude Code's footer lists them: "● main" (this agent), then per sub-agent
 // "○ type  task" with the time since start and tokens so far on the right. A click opens its chat.
@@ -52,6 +90,7 @@ export function setChatH(h, save) {
 }
 // first: put a newly opened chat in the first column, where the new-agent chat it replaces sat.
 export function openChat(id, first) {
+  if (inBlock(id)) return blkShow(`c:${id}`); // a block of its own: show that block
   const l = curChats().filter((x) => inWf(A(x)));
   if (!l.includes(id)) { if (l.length >= 3) l.pop(); first ? l.unshift(id) : l.push(id); }
   setChats(l);
@@ -94,6 +133,13 @@ on('askans', (b, id, e) => {
 });
 on('open', (b, id, e) => { return openChat(id); });
 on('permit', (b, id, e) => { b.disabled = true; return post(`/api/agents/${id}/permit`, { rid: b.dataset.rid, allow: !!b.dataset.allow, always: !!b.dataset.always }).catch((er) => { b.disabled = false; alert(er.message); }); });
+on('chblk', (b, id, e) => {
+  setChats(curChats().filter((x) => x !== id));
+  chatSection(`c:${id}`); addBlock(`c:${id}`, 'chats');
+  render(true);
+  return openChat(id);
+});
+on('chback', (b, id, e) => { delete UI.fbh[`c:${id}`]; store.set('floss.fbh', UI.fbh); setLayout(UI.lay.filter((p) => p.id !== `c:${id}`)); return openChat(id); });
 on('close', (b, id, e) => { if (id === 'new') { UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; return render(true); } setChats(curChats().filter((x) => x !== id)); return render(true); });
 on('jump', (b, id, e) => { e.stopPropagation(); return jump(id); });
 on('new', (b, id, e) => { return openNew(); });

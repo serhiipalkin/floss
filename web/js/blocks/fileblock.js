@@ -5,9 +5,8 @@ import { flash } from './chats.js';
 import { fileLinks, fileOf, linkBtn, vfFit } from './floating.js';
 import { gst } from './graph.js';
 import { foldersOf } from './repos.js';
-import { setLayout } from '../layout.js';
+import { addBlock, setLayout } from '../layout.js';
 import { on } from '../router.js';
-import { collPaint } from '../side.js';
 import { S, UI } from '../state.js';
 import { $, I, esc, store } from '../util.js';
 
@@ -50,9 +49,7 @@ export function fileBlock(id) {
   if (!v) return;
   if (!UI.lay.some((p) => p.id === k)) {
     fileSection(k, id, v);
-    const at = UI.lay.findIndex((p) => p.id === 'chats'), lay = UI.lay.slice();
-    lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col });
-    setLayout(lay); collPaint();
+    addBlock(k, 'chats');
   }
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`);
   b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
