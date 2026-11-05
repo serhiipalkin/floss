@@ -2,6 +2,7 @@ import { A, byAge, owned } from './agents.js';
 import { flash, openChat } from './blocks/chats.js';
 import { tplsFor } from './blocks/composer.js';
 import { openVisual } from './blocks/floating.js';
+import { archUp } from './blocks/repos.js';
 import { taskDlgHTML, taskFromDlg, taskSave } from './blocks/tasks.js';
 import { arrangeHTML } from './layout.js';
 import { render, toEnd } from './render.js';
@@ -71,7 +72,7 @@ export function dlgHTML(d) {
     <label>Name<input data-f="title" value="${esc(a.title)}" maxlength="80" style="background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"></label>${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Rename</button></div>`; }
   if (d.kind === 'sub') { const p = A(d.id); return `<h2>New sub-agent of ${esc(p.id)}</h2><p>Forks ${esc(p.id)}'s session into a new process, so it starts with everything ${esc(p.id)} knows. Each of its turn results goes back to ${esc(p.id)} as a message.</p>
     <label>Task<textarea rows="4" data-f="task" placeholder="What should the sub-agent do?"></textarea></label>${models(p.model)}${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Start the sub-agent</button></div>`; }
-  const others = Object.values(S.agents).filter((o) => owned(o) && inWf(o) && o.id !== d.id).sort(byAge);
+  const others = Object.values(S.agents).filter((o) => owned(o) && inWf(o) && !archUp(o) && o.id !== d.id).sort(byAge);
   return `<h2>Connect ${esc(d.id)} to another agent</h2><p>${esc(d.id)} gets your message with the other agent's name and reaches it with the send_to tool.</p>
     ${others.length ? `<label>Agent<select data-f="to">${others.map((o) => `<option value="${o.id}">${esc(o.id)}: ${esc(o.title)}</option>`).join('')}</select></label><label>Message<textarea rows="3" data-f="text" placeholder="What should they work out together?"></textarea></label>` : '<p>No other agents to connect to.</p>'}
     ${err}<div class="acts"><button data-act="dlgx">Cancel</button>${others.length ? `<button class="pri" data-act="dlgok">Send to ${esc(d.id)}</button>` : ''}</div>`;
