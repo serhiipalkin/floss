@@ -5,7 +5,11 @@
 .arrg{max-height:65vh;overflow:auto}
 /* a row's title is its grip too: drag it onto another row to move the whole row there */
 .arrrh{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px}
-.arrrh > span{display:flex;align-items:center;gap:6px;font-weight:600;color:var(--muted);cursor:grab;user-select:none;margin-right:auto}
+.arrrh > span{display:flex;align-items:center;gap:6px;min-width:0;font-weight:600;color:var(--muted);cursor:grab;user-select:none;margin-right:auto}
+.arrrh > span{white-space:nowrap} .arrrh > button{flex:none}
+.arrrh > span small{font-weight:400;min-width:0;margin-left:4px}
+.arrf{padding:0 4px;line-height:18px;font-size:14px}
+.arrrow.fold{padding:8px;background:var(--surface-2);border:1px dashed var(--line-2)} .arrrow.fold .arrrh{margin-bottom:0}
 .arrrow{border-radius:10px} .arrrow.ph{opacity:.4} .arrrow.over{outline:2px dashed var(--accent);outline-offset:4px}
 .arrcol{display:flex;flex-direction:column;gap:8px;padding:8px;min-height:140px;background:var(--surface-2);border:1px dashed var(--line-2);border-radius:10px}
 .arrc{position:relative} .arrc .arrx{position:absolute;top:4px;right:4px;padding:0 6px;line-height:18px}
