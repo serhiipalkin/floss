@@ -2,13 +2,14 @@
 // Folders first, then files, by name; .git and .DS_Store left out, as VS Code's default files.exclude does. Read-only.
 import fs from 'node:fs';
 import path from 'node:path';
+import { chgTop } from '../changes/changes.js';
 import { OUT_RUN, OUT_RUN_HASH, fxOutline } from './outline.js';
 import { git } from '../git/git.js';
 import { HLJS, HLJS_SRI, HL_RUN, HL_RUN_HASH } from '../render/csp.js';
 import { escH } from '../render/markdown.js';
 import { docPage } from '../render/pages.js';
 import { FX_CSS } from '../render/styles.js';
-import { wfFolders, workflows } from '../store/state.js';
+import { scan, wfFolders, workflows } from '../store/state.js';
 
 export const FX_HIDE = new Set(['.git', '.DS_Store']);
 export function listDir(wf, root, rel) {
@@ -56,6 +57,17 @@ export const FX_LANGS = { javascript: 'js mjs cjs jsx', typescript: 'ts mts cts 
 export const FX_LANG = Object.fromEntries(Object.entries(FX_LANGS).flatMap(([l, es]) => es.split(' ').map((e) => [e, l])));
 export const fxLang = (name, ext) => FX_LANG[ext] || (/^\.(zshrc|bashrc|zprofile|profile)$/.test(name) ? 'bash' : /^\.(npmrc|editorconfig|env.*)$/.test(name) ? 'ini' : name === 'Makefile' ? 'makefile' : '');
 export const FX_IMG = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', svg: 'image/svg+xml', ico: 'image/x-icon', bmp: 'image/bmp' };
+// The version of a file on show, by root and path as /files/view or by repo and path as /files/diff (whose view also changes with
+// a new commit): it differs once the file or HEAD does, so the page knows to reload it; '' when the file is gone.
+export function fileStat(root, repo, rel) {
+  const r = repo && scan.repos.find((x) => x.id === repo), top = repo ? chgTop(repo) : root;
+  if (!top || !path.isAbsolute(top)) throw Object.assign(new Error('Not a folder'), { code: 404 });
+  const f = path.resolve(top, rel || '');
+  if (!f.startsWith(top + path.sep)) throw new Error('Outside the folder');
+  let v = '';
+  try { const st = fs.statSync(f); v = `${st.mtimeMs}:${st.size}`; } catch {}
+  return { v: r ? `${v}@${r.sha}` : v };
+}
 // Any local folder can be the root: a page's links to files outside the workflows' folders show here too (the owner's call); read-only.
 export function fileView(res, root, rel) {
   if (!root || !path.isAbsolute(root)) throw Object.assign(new Error('Not a folder'), { code: 404 });

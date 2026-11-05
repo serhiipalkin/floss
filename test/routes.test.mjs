@@ -78,3 +78,19 @@ test('routes match the golden', async () => {
   }
   assert.deepEqual(out, golden('routes', out));
 });
+
+test('a file on show reports a new version once it changes on disk', async () => {
+  const dir = fs.mkdtempSync(path.join(fs.realpathSync(srv.work), '..', 'stat-')), f = path.join(dir, 'a.txt');
+  fs.writeFileSync(f, 'one');
+  const stat = (q) => fetch(`${srv.url}/api/fs/stat?${new URLSearchParams(q)}`).then(async (r) => [r.status, await r.json()]);
+  const [st, a] = await stat({ root: dir, path: 'a.txt' });
+  assert.equal(st, 200);
+  fs.writeFileSync(f, 'two'); fs.utimesSync(f, new Date(), new Date(Date.now() + 5000));
+  const [, b] = await stat({ root: dir, path: 'a.txt' });
+  assert.notDeepEqual(a, b);
+  assert.deepEqual((await stat({ root: dir, path: 'gone.txt' }))[1], { v: '' });
+  assert.equal((await stat({ root: dir, path: '../x' }))[0], 400);
+  const [ds, d] = await stat({ repo: snap.repos[0].id, path: 'notes.md' });
+  assert.equal(ds, 200); assert.match(d.v, /\S/);
+  fs.rmSync(dir, { recursive: true });
+});

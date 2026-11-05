@@ -104,6 +104,19 @@ export function filesSeen(prev, next, kind) {
   }
   show(shown);
 }
+// A file from a folder or a diff has no snapshot entry to say it changed (a git pull, an editor): every 2 s while the page is in view
+// each one on show asks for its version (GET /api/fs/stat, same query as its page) and reloads, in the panel and in its block, when it differs.
+setInterval(async () => {
+  if (document.hidden) return;
+  for (const f of document.querySelectorAll('#vf iframe, #live [data-blk^="f:"] iframe')) {
+    const u = new URL(f.src || 'about:blank', location.href);
+    if (!/^\/files\/(view|diff)$/.test(u.pathname)) continue;
+    const r = await fetch(`/api/fs/stat${u.search}`).then((x) => (x.ok ? x.json() : null), () => null);
+    if (!r) continue;
+    if (f.dataset.ver !== undefined && f.dataset.ver !== r.v) f.contentWindow.location.reload();
+    f.dataset.ver = r.v;
+  }
+}, 2000);
 // A page's links to files (vscode://file/<path>[:line[:col]], as the companion writes them) show the file in the floating panel
 // instead of opening VS Code: under its workflow folder when it is in one, else under its own folder; modified clicks still go to VS Code.
 export function fileLinks(f) {
