@@ -11,11 +11,13 @@ export const workflows = {}; // id -> { id, name, dirs, created, phase, openChat
 // A workflow's folders: its dirs, else (none given) the Floss repo. Its agents start in the first and get the rest as --add-dir,
 // and its Files, Tasks and @ menu show only these, so one workflow never sees another's (or the Floss repo's) folders.
 export const wfFolders = (w) => (w.dirs && w.dirs.length ? w.dirs : [REPO]);
+// A project holds folders and a saved layout; every workflow belongs to one (workflow.project).
+export const projects = {}; // id -> { id, name, dirs, layout, created }
 export const waiting = {};   // id -> [{ text, item, i }] messages for an agent that is not running, written when it resumes
 export const prefs = { commands: [], editor: 'neovide {file}' };
 // Plan usage from the CLI's rate_limit_event: window ('five_hour', 'seven_day') -> { used: 0..1, resetsAt: epoch seconds }.
 export const limits = {};
-export const seqs = { wf: 0, agent: 0 }; // id counters: wf-N, agent-N
+export const seqs = { wf: 0, agent: 0, proj: 0 }; // id counters: wf-N, agent-N, proj-N
 // replaying: rebuilding chats from the logs: no patches, no saves, nothing written to a process.
 // clock: while replaying, the time of the log line being read; live items use the wall clock. closing: shutting down, nothing new is spawned.
 export const flags = { replaying: false, clock: null, closing: false };
@@ -33,7 +35,7 @@ export function loadPrefs() {
 // Where files are looked for and shown relative to: every workflow's folders.
 export const roots = () => [...new Set(Object.values(workflows).flatMap(wfFolders))];
 // The only ways other modules change shared state.
-export const nextSeq = (k) => ++seqs[k]; // 'wf' or 'agent': the next id number
+export const nextSeq = (k) => ++seqs[k]; // 'wf', 'agent' or 'proj': the next id number
 export const setScan = (k, v) => (scan[k] = v);
 export const setPref = (k, v) => (prefs[k] = v);
 export const setFlag = (k, v) => (flags[k] = v);

@@ -17,7 +17,7 @@ import { routes as taskRoutes } from './tasks/routes.js';
 import { routes as noteRoutes } from './notes/routes.js';
 import { routes as settingsRoutes } from './settings.js';
 import fs from 'node:fs';
-import { PORT, REPO, HOME, WF_DIR, LOG_DIR, IMG_DIR } from './config.js';
+import { PORT, REPO, HOME, WF_DIR, PROJ_DIR, LOG_DIR, IMG_DIR } from './config.js';
 import { procs, workflows, flags, loadPrefs, setFlag } from './store/state.js';
 import { clients } from './http/sse.js';
 import { flush } from './store/persist.js';
@@ -29,6 +29,7 @@ import { onLine } from './agents/reducer.js';
 import { initOutline } from './files/outline.js';
 import { pollFiles } from './poll.js';
 import { stopTasks } from './tasks/tasks.js';
+import { migrateProjects } from './projects/migrate.js';
 import { newWorkflow, pickHue } from './workflows/workflows.js';
 
 
@@ -73,11 +74,13 @@ const server = http.createServer(router([
 
 
 fs.mkdirSync(WF_DIR, { recursive: true });
+fs.mkdirSync(PROJ_DIR, { recursive: true });
 fs.mkdirSync(LOG_DIR, { recursive: true });
 fs.mkdirSync(IMG_DIR, { recursive: true });
 loadPrefs();
 initOutline();
 restore({ onLine, asksEnd, pickHue, fx: replayFx });
+migrateProjects();
 if (!Object.keys(workflows).length) newWorkflow('First workflow');
 pollFiles();
 fetchCommands();

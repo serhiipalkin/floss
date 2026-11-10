@@ -10,6 +10,7 @@ export const WEB = path.join(REPO, 'web');
 // images/<sha256>.<ext> (images you attached; chat items refer to them by file name), trash/.
 export const HOME = path.join(process.env.FLOSS_HOME || path.join(os.homedir(), '.floss'), REPO.replace(/[^a-zA-Z0-9]/g, '-'));
 export const WF_DIR = path.join(HOME, 'workflows');
+export const PROJ_DIR = path.join(HOME, 'projects');
 export const LOG_DIR = path.join(HOME, 'logs');
 export const TRASH = path.join(HOME, 'trash');
 export const IMG_DIR = path.join(HOME, 'images');
