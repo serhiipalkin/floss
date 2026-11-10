@@ -42,14 +42,17 @@ export function newProject(name, dirs) {
   saveProject(p.id);
   return p;
 }
-// Edit: any of name, dirs, layout. ifEmpty keeps a layout the project already has (the page's one-time upload of an old workflow's).
+// Edit: any of name, dirs, layout. ifEmpty is the page's one-time upload of an old workflow's layout: taken only while the project
+// is marked upload (migrated) and has no layout. Any layout saved ends that.
 export function editProject(p, b) {
   if ('name' in b && !String(b.name || '').trim()) throw new Error('Write a name first');
   const dirs = 'dirs' in b ? cleanDirs(b.dirs) : p.dirs;
-  const layout = 'layout' in b && !(b.ifEmpty && p.layout) ? cleanLayout(b.layout) : p.layout;
+  const set = 'layout' in b && (!b.ifEmpty || (p.upload && !p.layout));
+  const layout = set ? cleanLayout(b.layout) : p.layout;
   if ('name' in b) p.name = cleanName(b.name);
   p.dirs = dirs;
   p.layout = layout;
+  if (set) delete p.upload;
   send();
   saveProject(p.id);
   return p;

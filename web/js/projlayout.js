@@ -29,10 +29,11 @@ export function applyIfNew(wf) {
   const p = projOf(wf);
   return !!(p && p.layout && localStorage.getItem(`floss.lay@${wf}`) == null && applyLayout(wf, p.layout));
 }
-// Migration: a project with no layout gets the one of its first workflow that has one; the server keeps the first writer's.
+// Migration: a project the migration made (upload) with no layout gets the one of its first workflow that has one; the server keeps
+// the first writer's. Projects made later never get one this way.
 export function uploadMissing() {
   for (const p of S.projects) {
-    if (p.layout != null) continue;
+    if (!p.upload || p.layout != null) continue;
     for (const w of S.workflows.filter((x) => x.project === p.id)) {
       const layout = captureLayout(w.id);
       if (layout) { post(`/api/projects/${p.id}`, { layout, ifEmpty: true }).catch(() => {}); break; }

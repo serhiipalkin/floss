@@ -20,9 +20,9 @@ export function pickHue() {
 export const okHue = (h) => Number.isInteger(h) && h >= 0 && h < 360;
 // project: an id; without one the workflow joins the default project. Omitted dirs copy the project's folders that still exist.
 export function newWorkflow(name, dirs, hue, project) {
-  if (project != null && !projects[project]) throw new Error('No such project');
+  if (project != null && !Object.hasOwn(projects, project)) throw new Error('No such project');
   const wfName = clip(String(name || '').trim() || `Workflow ${seqs.wf + 1}`, 60), own = dirs === undefined ? undefined : cleanDirs(dirs);
-  const p = projects[project] || defaultProject(wfName, own || []);
+  const p = project != null ? projects[project] : defaultProject(wfName, own || []);
   const w = { id: `wf-${nextSeq('wf')}`, name: wfName, dirs: own || existingDirs(p), project: p.id, created: Date.now(), phase: 0, openChats: [], hue: okHue(hue) ? hue : pickHue() };
   workflows[w.id] = w;
   emit({ t: 'workflows', workflows: Object.values(workflows) });

@@ -32,10 +32,10 @@ export function apply(p) {
   else if (p.t === 'editor') S.editor = p.editor;
   else if (p.t === 'run') S.runs[p.run.id] = p.run;
   else if (p.t === 'runout') { const r = S.runs[p.id]; if (r) r.out = (r.out + p.s).slice(-200000); }
-  // Fall back to the first workflow when the remembered one is gone (deleted, or another store).
-  if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('floss.wf', UI.wf); wfLook(); }
-  // A workflow with no layout of its own starts from its project's, written before any viewLoad (phasesPaint's too) lets fileSections keep
-  // the shared fallback as its own.
+  // Fall back to the first workflow when the remembered one is gone (deleted, or another store). A workflow with no layout of its own
+  // starts from its project's, written before any viewLoad (phasesPaint's too) lets fileSections keep the shared fallback as its own; here
+  // on any patch, since the "First workflow" made when the last one is deleted arrives in a workflows patch before the snapshot.
+  if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('floss.wf', UI.wf); if (applyIfNew(UI.wf)) viewLoad(UI.view); wfLook(); }
   if (p.t === 'snapshot' && applyIfNew(UI.wf)) { viewLoad(UI.view); wfLook(); }
   // Projects made from workflows before projects existed take their layout from here; before any viewLoad, so the shared fallback it
   // saves as this workflow's own is never uploaded.

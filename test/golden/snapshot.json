@@ -352,7 +352,8 @@
     "@WORK@"
    ],
    "layout": null,
-   "created": "@NOW@"
+   "created": "@NOW@",
+   "upload": true
   },
   {
    "id": "proj-2",
@@ -361,7 +362,8 @@
     "@WORK@/sub"
    ],
    "layout": null,
-   "created": "@NOW@"
+   "created": "@NOW@",
+   "upload": true
   }
  ],
  "visuals": [

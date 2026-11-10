@@ -12,7 +12,7 @@ async function edit({ req, res, m }) {
   if (!w) return json(res, 404, { error: 'No such workflow' });
   if ('name' in b && !name) return json(res, 400, { error: 'Write a name first' });
   const dirs = 'dirs' in b ? cleanDirs(b.dirs) : w.dirs;
-  if ('project' in b && !projects[b.project]) return json(res, 400, { error: 'No such project' });
+  if ('project' in b && !Object.hasOwn(projects, b.project)) return json(res, 400, { error: 'No such project' });
   if (name) w.name = clip(name, 60);
   w.dirs = dirs;
   if ('project' in b) w.project = b.project;

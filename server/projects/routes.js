@@ -2,7 +2,7 @@ import { projects } from '../store/state.js';
 import { body, json } from '../http/util.js';
 import { deleteProject, editProject, newProject } from './projects.js';
 
-const find = (m) => projects[decodeURIComponent(m[1])];
+const find = (m) => { const id = decodeURIComponent(m[1]); return Object.hasOwn(projects, id) ? projects[id] : null; };
 const gone = (res) => json(res, 404, { error: 'No such project' });
 
 export const routes = [

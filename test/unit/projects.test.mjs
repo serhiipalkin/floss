@@ -53,6 +53,33 @@ test('migrate keeps an existing project reference', () => {
   assert.deepEqual(Object.keys(projects), ['proj-9']);
 });
 
+test('migrate marks the projects it creates for the one-time layout upload', () => {
+  reset();
+  workflows['wf-1'] = { id: 'wf-1', name: 'Alpha', dirs: [] };
+  migrateProjects();
+  assert.equal(projects[workflows['wf-1'].project].upload, true);
+});
+
+test('migrate numbers projects by workflow age, not restore order', () => {
+  reset();
+  workflows['wf-10'] = { id: 'wf-10', name: 'Newest', dirs: [], created: 3 };
+  workflows['wf-2'] = { id: 'wf-2', name: 'Oldest', dirs: [], created: 1 };
+  workflows['wf-9'] = { id: 'wf-9', name: 'Tied later id', dirs: [], created: 2 };
+  workflows['wf-3'] = { id: 'wf-3', name: 'Tied earlier id', dirs: [], created: 2 };
+  migrateProjects();
+  const num = (id) => +workflows[id].project.slice(5);
+  const order = Object.keys(workflows).sort((a, b) => num(a) - num(b));
+  assert.deepEqual(order, ['wf-2', 'wf-3', 'wf-9', 'wf-10']);
+});
+
+test('migrate re-assigns a workflow whose project is a prototype key', () => {
+  reset();
+  workflows['wf-1'] = { id: 'wf-1', name: 'Alpha', dirs: [], project: 'constructor' };
+  migrateProjects();
+  assert.match(workflows['wf-1'].project, /^proj-\d+$/);
+  assert.ok(Object.hasOwn(projects, workflows['wf-1'].project));
+});
+
 // HTTP: the real server on a copy of the fixture store (two workflows, each migrated to a project of its own).
 let srv;
 before(async () => { srv = await startServer(); });
@@ -106,11 +133,28 @@ test('deleting the last workflow makes First workflow in a project', async () =>
   assert.ok(s.projects.some((p) => p.id === s.workflows[0].project));
 });
 
-test('layout posted with ifEmpty is ignored when the project already has one', async () => {
+test('a project made by POST /api/projects has no upload flag and ignores ifEmpty', async () => {
   const p = (await call('POST', '/api/projects', { name: 'Lay' })).body;
-  const a = { 'floss.lay@wf-1': '1' }, b = { 'floss.lay@wf-2': '2' };
-  assert.deepEqual((await call('POST', `/api/projects/${p.id}`, { layout: a, ifEmpty: true })).body.layout, a);
-  assert.deepEqual((await call('POST', `/api/projects/${p.id}`, { layout: b, ifEmpty: true })).body.layout, a);
+  assert.ok(!('upload' in p));
+  const r = await call('POST', `/api/projects/${p.id}`, { layout: { 'floss.lay@wf-1': '1' }, ifEmpty: true });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.layout, null);
+});
+
+test('a migrated project takes one ifEmpty layout, then the flag is cleared', async () => {
+  const a = { 'floss.lay': '1' }, b = { 'floss.lay': '2' };
+  assert.equal((await state()).projects.find((p) => p.id === 'proj-1').upload, true);
+  const r = (await call('POST', '/api/projects/proj-1', { layout: a, ifEmpty: true })).body;
+  assert.deepEqual(r.layout, a);
+  assert.ok(!('upload' in r));
+  assert.deepEqual((await call('POST', '/api/projects/proj-1', { layout: b, ifEmpty: true })).body.layout, a);
+  assert.ok(!('upload' in (await state()).projects.find((p) => p.id === 'proj-1')));
+});
+
+test('a plain layout save clears a migrated project\'s upload flag', async () => {
+  assert.equal((await state()).projects.find((p) => p.id === 'proj-2').upload, true);
+  const r = (await call('POST', '/api/projects/proj-2', { layout: { 'floss.lay': '1' } })).body;
+  assert.ok(!('upload' in r));
 });
 
 test('layout without ifEmpty overwrites', async () => {
@@ -167,4 +211,12 @@ test('unknown project id is 400 on create and on move', async () => {
   const w = (await call('POST', '/api/workflows', { name: 'Y' })).body;
   assert.equal((await call('POST', `/api/workflows/${w.id}`, { project: 'proj-999' })).status, 400);
   assert.equal((await state()).workflows.find((x) => x.id === w.id).project, w.project);
+});
+
+test('a prototype key is not a project', async () => {
+  assert.equal((await call('POST', '/api/workflows', { name: 'X', project: 'constructor' })).status, 400);
+  const w = (await call('POST', '/api/workflows', { name: 'Y' })).body;
+  assert.equal((await call('POST', `/api/workflows/${w.id}`, { project: 'constructor' })).status, 400);
+  assert.equal((await call('POST', '/api/projects/constructor', { name: 'x' })).status, 404);
+  assert.equal((await call('DELETE', '/api/projects/constructor')).status, 404);
 });
