@@ -1,0 +1,31 @@
+{
+  "confidence": "ambiguous",
+  "digest": "sha256:32c0da987b66565e860f1c9eda864a3c5c8606bc1dfdfdc99274345d863892a1",
+  "fan_out": 23,
+  "flags": [],
+  "resolved_paths": [
+    "docs/app.md",
+    "docs/superpowers/archaeology/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/archaeology/2026-11-10-2026-11-10-projects-design.md",
+    "docs/superpowers/expert/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/plans/2026-10-30-floss-refactor.md",
+    "docs/superpowers/specs/2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/specs/2026-11-10-projects-design.md",
+    "mcp/relay.js",
+    "prototype/docs/overview.md",
+    "prototype/index.html",
+    "server/agents/actions.js",
+    "server/agents/routes.js",
+    "server/config.js",
+    "server/store/state.js",
+    "test/agents/labels.test.mjs",
+    "test/config.test.mjs",
+    "test/golden/routes.json",
+    "test/golden/snapshot.json",
+    "test/golden/state.json",
+    "test/migrate.test.mjs",
+    "web/js/blocks/docs.js",
+    "web/js/blocks/flow.js",
+    "web/js/dialogs.js"
+  ]
+}
