@@ -2,9 +2,9 @@
 // lanes drawn on the left. A click on a commit shows its message and changed files; a click on a file shows its diff.
 // Painted on its own (graphPaint), only when its data or selection changes, so the rest of the page re-rendering keeps its scroll.
 // The block can be duplicated ("graph~<id>"), each copy showing its own repo; GS holds each one's state by block id.
-import { flash } from './chats.js';
+import { flash, openChat } from './chats.js';
 import { base, mergeRepos, repoRows } from './repos.js';
-import { addBlock } from '../layout.js';
+import { addBlock, ccToggle, rowOf } from '../layout.js';
 import { on } from '../router.js';
 import { collPaint } from '../side.js';
 import { S, UI } from '../state.js';
@@ -141,11 +141,22 @@ export function graphOpen(id) {
   if (id !== gst(k).repo || !gst(k).data) graphRepo(k, id);
   blkShow(k, 'repos');
 }
-// Brings block k into this view (after block `after` when it isn't there), opens it if collapsed, scrolls to it and flashes it.
+// Brings block k into this view (after block `after` when it isn't there), opens it if collapsed, unfolds its column and row, scrolls to it and flashes it.
 export function blkShow(k, after) {
   if (!UI.lay.some((p) => p.id === k)) addBlock(k, after);
   if (UI.coll[k]) { delete UI.coll[k]; store.set('floss.coll', UI.coll); collPaint(); }
+  const c = Math.min(UI.lay.find((p) => p.id === k).col, UI.lc - 1), r = rowOf(c);
+  if (UI.cc.c.includes(c)) ccToggle('c', c);
+  if (UI.lr.length > 1 && UI.cc.r.includes(r)) ccToggle('r', r);
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
+}
+// Goes to block k, and first to chat chatId in it when given (its message box focused). The caller closes any dialog.
+export function goTo(k, chatId) {
+  if (chatId) {
+    openChat(chatId);
+    requestAnimationFrame(() => { const t = $(`[data-draft="${CSS.escape(chatId)}"]`); if (t) t.focus({ preventScroll: true }); });
+  }
+  blkShow(k);
 }
 // A graph block's section; copies have a × that takes them out of the view.
 export function graphSection(k) {

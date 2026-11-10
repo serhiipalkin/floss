@@ -1,9 +1,9 @@
 import { A, nameOf } from './agents.js';
-import { chatSections, flash, openChat } from './blocks/chats.js';
+import { chatSections } from './blocks/chats.js';
 import { fileSections, keepHeights } from './blocks/fileblock.js';
 import { toggleMark } from './blocks/floating.js';
 import { findSections } from './blocks/find.js';
-import { graphSections } from './blocks/graph.js';
+import { goTo, graphSections } from './blocks/graph.js';
 import { closeDlg, openDlg } from './dialogs.js';
 import { render, restoreScroll, saveScroll } from './render.js';
 import { on } from './router.js';
@@ -185,9 +185,7 @@ on('pin', (b, id, e) => { toggleMark(UI.pins, id); store.set('floss.pins', UI.pi
 on('arrgo', (b, id, e) => {
   { // a card in Arrange: close it and go to that chat (its message box focused) or block
     const chat = !!b.closest('.arrg'); closeDlg();
-    if (chat) { openChat(id); return requestAnimationFrame(() => { const t = $(`[data-draft="${CSS.escape(id)}"]`); if (t) t.focus({ preventScroll: true }); }); }
-    const k = $(`#live [data-blk="${CSS.escape(id)}"]`); if (k) { k.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(k); }
-    return;
+    return chat ? goTo('chats', id) : goTo(id);
   }
 });
 on('lc', (b, id, e) => { return setLayout(UI.lay, [+b.dataset.n]); });
