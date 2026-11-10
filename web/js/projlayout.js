@@ -39,14 +39,24 @@ export function uploadMissing() {
     }
   }
 }
+// Overwrites the project's layout with this workflow's; resolves to the project, or throws saying why nothing was saved.
 export async function saveToProject() {
   const p = projOf(UI.wf), layout = captureLayout(UI.wf);
-  if (p && layout) await post(`/api/projects/${p.id}`, { layout });
+  if (!p) throw new Error('This workflow has no project.');
+  if (!layout) throw new Error('This workflow has no layout of its own yet: arrange its blocks first.');
+  await post(`/api/projects/${p.id}`, { layout });
+  return p;
 }
+// This workflow's layout becomes its project's. False when there is none or storage refuses it; then the old layout is put back.
 export function resetToProject() {
   const p = projOf(UI.wf);
-  if (!p || !p.layout) return;
-  for (const k of wfKeys(UI.wf)) localStorage.removeItem(k);
-  applyLayout(UI.wf, p.layout);
+  if (!p || !p.layout) return false;
+  const old = wfKeys(UI.wf).map((k) => [k, localStorage.getItem(k)]);
+  for (const [k] of old) localStorage.removeItem(k);
+  if (!applyLayout(UI.wf, p.layout)) {
+    for (const [k, v] of old) try { localStorage.setItem(k, v); } catch {}
+    return false;
+  }
   viewLoad(UI.view); wfLook(); render(true);
+  return true;
 }

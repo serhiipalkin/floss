@@ -7,9 +7,9 @@ import { taskDlgHTML, taskFromDlg, taskSave } from './blocks/tasks.js';
 import { arrangeHTML } from './layout.js';
 import { render, toEnd } from './render.js';
 import { on } from './router.js';
-import { S, UI, curWf, inWf } from './state.js';
+import { S, UI, curWf, inWf, projOf } from './state.js';
 import { $, I, esc } from './util.js';
-import { switchWf } from './workflows.js';
+import { byNum, switchWf } from './workflows.js';
 
 /* ---------- dialogs ---------- */
 // Top bar color for a workflow: 24 hues 15° apart, shown in this theme's shade. Hues other workflows use are dimmed but still pickable.
@@ -61,13 +61,27 @@ export function dlgHTML(d) {
   if (d.kind === 'wfname' && d.confirm) { const w = curWf(), n = Object.values(S.agents).filter((a) => a.wf === UI.wf && a.pid).length;
     return `<h2>Delete ${esc(w ? w.name : 'this workflow')}?</h2><p>${n ? `Stops its ${n} running agent${n === 1 ? '' : 's'} and moves` : 'Moves'} the workflow's file and its agents' logs to <span class="mono">${esc(S.store)}/trash</span>. Claude Code's own session files stay where they are.</p>
     ${err}<div class="acts"><button data-act="wfdelno">Keep it</button><button class="pri danger" data-act="wfdelok">Delete workflow</button></div>`; }
-  if (d.kind === 'wf' || d.kind === 'wfname') { const w = curWf(); const ed = d.kind === 'wfname' && w;
+  if (d.kind === 'proj' || d.kind === 'projedit') { const p = d.kind === 'projedit' && S.projects.find((x) => x.id === d.id), n = p ? S.workflows.filter((w) => w.project === p.id).length : 0;
+    if (d.kind === 'projedit' && !p) return `<h2>Gone</h2><p>That project no longer exists.</p><div class="acts"><button data-act="dlgx">Close</button></div>`;
+    if (p && d.confirm) return `<h2>Delete ${esc(p.name)}?</h2><p>Moves the project's file, with its folders and layout, to <span class="mono">${esc(S.store)}/trash</span>.</p>
+    ${err}<div class="acts"><button data-act="projdelno">Keep it</button><button class="pri danger" data-act="projdelok" data-id="${p.id}">Delete project</button></div>`;
+    return `<h2>${p ? 'Edit project' : 'New project'}</h2><p>A project groups workflows that share folders and a layout.${p ? '' : ' Its first workflow gets the same name.'}</p>
+    <label>Name<input data-f="name" value="${p ? esc(p.name) : ''}" placeholder="For example: Billing" maxlength="60" style="${inp}"></label>
+    ${foldersHTML(d, 'Folders')}
+    <p>New workflows in this project start with these folders${p ? '; workflows already in it keep their own' : ''}.</p>
+    ${p ? `<div class="flds"><span class="muted" style="font-size:12px">Workflows</span><div class="row" style="flex-wrap:wrap"><span class="faint" style="flex:1;font-size:12px">${n ? `${n} workflow${n === 1 ? '' : 's'}. Move or delete them to delete the project.` : 'None yet.'}</span><button data-act="projwfnew" data-id="${p.id}">New workflow</button></div></div>` : ''}
+    ${err}<div class="acts">${p && !n ? '<button class="danger" data-act="projdel" style="margin-right:auto">Delete project</button>' : ''}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${p ? 'Save' : 'Create project'}</button></div>`; }
+  if (d.kind === 'wf' || d.kind === 'wfname') { const w = curWf(); const ed = d.kind === 'wfname' && w, p = ed ? projOf(UI.wf) : S.projects.find((x) => x.id === d.project);
     return `<h2>${ed ? 'Edit workflow' : 'New workflow'}</h2><p>A workflow holds its own agents, chats and phases. Agents only see and message agents in the same workflow.</p>
-    <label>Name<input data-f="name" value="${ed ? esc(w.name) : ''}" placeholder="For example: Add OAuth login" style="background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"></label>
+    <label>Name<input data-f="name" value="${ed ? esc(w.name) : ''}" placeholder="For example: Add OAuth login" style="${inp}"></label>
     ${huesHTML(ed ? w : null)}
-    <div class="flds"><span class="muted" style="font-size:12px">Extra folders</span><div id="dirlist">${dirsHTML(d)}</div>
-      <div class="row"><button data-act="dirpick">${I('folder')}Choose folders…</button><input data-dirin class="mono" placeholder="or type a path, e.g. ~/projects/shared-lib" style="flex:1;min-width:0;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"><button data-act="diradd">Add</button></div></div>
-    <p>Agents work in this repo and can also read these folders, like <span class="mono">/add-dir</span> (passed as <span class="mono">--add-dir</span>). ${ed ? 'Agents already running keep the folders they started with.' : ''}</p>${err}<div class="acts">${ed ? '<button class="danger" data-act="wfdel" style="margin-right:auto">Delete workflow</button>' : ''}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${ed ? 'Save' : 'Create workflow'}</button></div>`; }
+    ${S.projects.length ? `<label>${ed ? 'Move to project' : 'Project'}<select data-f="project" data-wfproj>${[...S.projects].sort(byNum).map((x) => `<option value="${x.id}"${p === x ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      <span class="faint">${ed ? 'Moving it keeps its own folders and layout.' : "It starts with the project's folders and layout."}</span></label>` : ''}
+    ${foldersHTML(d, 'Extra folders')}
+    <p>Agents work in this repo and can also read these folders, like <span class="mono">/add-dir</span> (passed as <span class="mono">--add-dir</span>). ${ed ? 'Agents already running keep the folders they started with.' : ''}</p>
+    ${ed && p ? `<div class="flds"><span class="muted" style="font-size:12px">Project layout</span><span class="faint" style="font-size:12px">The arrangement of blocks new workflows in ${esc(p.name)} start with.</span>
+      <div class="row" style="flex-wrap:wrap"><button data-act="projlaysave">Save layout to project</button><button data-act="projlayreset"${p.layout ? '' : ` disabled title="${esc(p.name)} has no layout yet"`}>Reset to project layout</button></div></div>` : ''}
+    ${err}<div class="acts">${ed ? '<button class="danger" data-act="wfdel" style="margin-right:auto">Delete workflow</button>' : ''}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${ed ? 'Save' : 'Create workflow'}</button></div>`; }
   if (d.kind === 'rename') { const a = A(d.id); return `<h2>Rename ${esc(a.id)}</h2><p>Changes the name shown on its chat and its box. The agent itself isn't told.</p>
     <label>Name<input data-f="title" value="${esc(a.title)}" maxlength="80" style="background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"></label>${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Rename</button></div>`; }
   if (d.kind === 'sub') { const p = A(d.id); return `<h2>New sub-agent of ${esc(p.id)}</h2><p>Forks ${esc(p.id)}'s session into a new process, so it starts with everything ${esc(p.id)} knows. Each of its turn results goes back to ${esc(p.id)} as a message.</p>
@@ -77,15 +91,26 @@ export function dlgHTML(d) {
     ${others.length ? `<label>Agent<select data-f="to">${others.map((o) => `<option value="${o.id}">${esc(o.id)}: ${esc(o.title)}</option>`).join('')}</select></label><label>Message<textarea rows="3" data-f="text" placeholder="What should they work out together?"></textarea></label>` : '<p>No other agents to connect to.</p>'}
     ${err}<div class="acts"><button data-act="dlgx">Cancel</button>${others.length ? `<button class="pri" data-act="dlgok">Send to ${esc(d.id)}</button>` : ''}</div>`;
 }
-// The workflow dialog's folder list lives in UI.dlg.dirs until Save; only the list re-renders so typed text stays.
+// The folder editor of the workflow and project dialogs.
+const foldersHTML = (d, label) => `<div class="flds"><span class="muted" style="font-size:12px">${label}</span><div id="dirlist">${dirsHTML(d)}</div>
+      <div class="row"><button data-act="dirpick">${I('folder')}Choose folders…</button><input data-dirin class="mono" placeholder="or type a path, e.g. ~/projects/shared-lib" style="flex:1;min-width:0;${inp}"><button data-act="diradd">Add</button></div></div>`;
+// A dialog's folder list lives in UI.dlg.dirs until Save; only the list re-renders so typed text stays.
 export const dirsHTML = (d) => d.dirs.length ? `<ul class="dlist">${d.dirs.map((x, i) => `<li><span class="mono ell" title="${esc(x)}">${esc(x)}</span><button class="ghost" data-act="dirdel" data-i="${i}" aria-label="Remove ${esc(x)}">×</button></li>`).join('')}</ul>` : '<p class="faint" style="margin:4px 0">None yet: agents only see this repo.</p>';
 export function addDirs(list) { const d = UI.dlg; for (const x of list) if (x && !d.dirs.includes(x)) d.dirs.push(x); $('#dirlist').innerHTML = dirsHTML(d); }
 export async function pickDirs(btn) {
   btn.disabled = true; btn.lastChild.textContent = 'Waiting for the folder dialog…';
   try { const r = await post('/api/pick-folders', {}); addDirs(r.dirs || []); }
-  catch (e) { const el = $('#dlg .err') || $('#dlg .acts').insertAdjacentElement('beforebegin', document.createElement('div')); el.className = 'err'; el.textContent = e.message; }
+  catch (e) { dlgSay(e.message); }
   finally { btn.disabled = false; btn.lastChild.textContent = 'Choose folders…'; }
 }
+// The dialog's message line above its buttons: an error, or with ok what just happened.
+export function dlgSay(text, ok) {
+  const el = $('#dlg .err, #dlg .said') || $('#dlg .acts').insertAdjacentElement('beforebegin', document.createElement('div'));
+  el.className = ok ? 'said' : 'err'; el.textContent = text;
+}
+// The page hears of a new project or workflow over SSE, maybe after the answer: add it now so switchWf finds its project's layout.
+const have = (list, x) => { if (!list.some((y) => y.id === x.id)) list.push(x); };
+export const sameDirs = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 export function openDlg(d) { UI.dlg = d; $('#dlg').innerHTML = `<div class="scrim" data-act="dlgx"><div class="dlg${d.kind === 'arrange' ? ' wide' : ''}" role="dialog" aria-modal="true">${dlgHTML(d)}</div></div>`; const t = $('#dlg input, #dlg textarea'); if (t) t.focus(); }
 export function closeDlg() { UI.dlg = null; $('#dlg').innerHTML = ''; }
 // Back to the template list the edit dialog came from, refreshed; else closed.
@@ -106,13 +131,18 @@ export async function dlgOk() {
   try {
     if (d.kind === 'task') { await taskSave(d.root, { op: 'put', i: d.i, label: d.label, task: taskFromDlg(d) }); closeDlg(); }
     else if (d.kind === 'editor') { await post('/api/editor', { editor: f.editor }); closeDlg(); }
-    else if (d.kind === 'wf') { if (!f.name) throw new Error('Write a name first.'); const w = await post('/api/workflows', f); closeDlg(); switchWf(w.id); }
+    else if (d.kind === 'proj') { if (!f.name) throw new Error('Write a name first.'); const p = await post('/api/projects', f), w = await post('/api/workflows', { name: p.name, project: p.id }); have(S.projects, p); have(S.workflows, w); closeDlg(); switchWf(w.id); }
+    else if (d.kind === 'projedit') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/projects/${d.id}`, f); closeDlg(); }
+    else if (d.kind === 'wf') { if (!f.name) throw new Error('Write a name first.');
+      // Folders left as the project's go unsent: the server copies those that still exist.
+      const p = S.projects.find((x) => x.id === f.project); if (p && sameDirs(f.dirs, p.dirs)) delete f.dirs;
+      const w = await post('/api/workflows', f); have(S.workflows, w); closeDlg(); switchWf(w.id); }
     else if (d.kind === 'wfname') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/workflows/${UI.wf}`, f); closeDlg(); }
     else if (d.kind === 'tpl') { if (!f.name) throw new Error('Write a name first.'); await post(d.id ? `/api/templates/${d.id}` : '/api/templates', d.id ? f : { ...f, visual: d.src }); tplBack(); }
     else if (d.kind === 'rename') { if (!f.title) throw new Error('Write a name first.'); await post(`/api/agents/${d.id}/rename`, f); closeDlg(); }
     else if (d.kind === 'sub') { if (!f.task) throw new Error('Write a task first.'); const r = await post(`/api/agents/${d.id}/sub`, f); closeDlg(); openChat(r.id); }
     else { if (!f.text) throw new Error('Write a message first.'); await post(`/api/agents/${d.id}/connect`, f); closeDlg(); openChat(d.id); }
-  } catch (e) { const el = $('#dlg .err') || $('#dlg .acts').insertAdjacentElement('beforebegin', document.createElement('div')); el.className = 'err'; el.textContent = e.message; }
+  } catch (e) { dlgSay(e.message); }
 }
 export function openNew() {
   // Preselect the model of the agent started most recently, in any workflow.

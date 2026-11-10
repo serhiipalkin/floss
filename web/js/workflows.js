@@ -6,9 +6,9 @@ import { FX } from './blocks/files.js';
 import { closeVisual } from './blocks/floating.js';
 import { GS, gKey, graphLoad } from './blocks/graph.js';
 import { TK } from './blocks/tasks.js';
-import { addDirs, closeDlg, dirsHTML, openDlg, pickDirs, post } from './dialogs.js';
+import { addDirs, closeDlg, dirsHTML, dlgSay, openDlg, pickDirs, post, sameDirs } from './dialogs.js';
 import { PH, phasesPaint } from './phases.js';
-import { applyIfNew } from './projlayout.js';
+import { applyIfNew, resetToProject, saveToProject } from './projlayout.js';
 import { render } from './render.js';
 import { on } from './router.js';
 import { S, UI, curWf, projOf } from './state.js';
@@ -43,7 +43,7 @@ function remember(id) {
 }
 
 /* ---------- projects: each one groups workflows that share folders and a layout ---------- */
-const byNum = (x, y) => x.id.slice(x.id.lastIndexOf('-') + 1) - y.id.slice(y.id.lastIndexOf('-') + 1);
+export const byNum = (x, y) => x.id.slice(x.id.lastIndexOf('-') + 1) - y.id.slice(y.id.lastIndexOf('-') + 1);
 function projsHTML() {
   const cur = projOf(UI.wf);
   return [...S.projects].sort(byNum).map((p) => {
@@ -69,7 +69,26 @@ on('proj', (b, id, e) => {
 });
 
 on('wf', (b, id, e) => { return switchWf(id); });
-on('wfnew', (b, id, e) => { return openDlg({ kind: 'wf', dirs: [] }); });
+// A new workflow starts in a project (the current one, or the one whose dialog asked) with that project's folders.
+const newWfDlg = (p) => openDlg({ kind: 'wf', project: p && p.id, dirs: [...((p && p.dirs) || [])] });
+on('wfnew', (b, id, e) => { return newWfDlg(projOf(UI.wf)); });
+on('projnew', (b, id, e) => { return openDlg({ kind: 'proj', dirs: [] }); });
+on('projedit', (b, id, e) => { { const p = S.projects.find((x) => x.id === id); return openDlg({ kind: 'projedit', id, dirs: [...((p && p.dirs) || [])] }); } });
+on('projwfnew', (b, id, e) => { return newWfDlg(S.projects.find((x) => x.id === id)); });
+on('projdel', (b, id, e) => { UI.dlg.confirm = true; return openDlg(UI.dlg); });
+on('projdelno', (b, id, e) => { UI.dlg.confirm = false; return openDlg(UI.dlg); });
+on('projdelok', (b, id, e) => { return post(`/api/projects/${id}`, {}, 'DELETE').then(closeDlg, (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); }); });
+on('projlaysave', (b, id, e) => { return saveToProject().then((p) => dlgSay(`Saved the layout to ${p.name}.`, true), (er) => dlgSay(er.message)); });
+on('projlayreset', (b, id, e) => { { const p = projOf(UI.wf);
+  return resetToProject() ? dlgSay(`This workflow now has the layout of ${p.name}.`, true) : dlgSay(p && p.layout ? "The browser's storage is full, so the layout stays as it was." : 'This project has no layout yet.'); } });
+// Another project in the New workflow dialog: its folders replace the list while the list is still the last project's.
+document.addEventListener('change', (e) => {
+  const d = UI.dlg, sel = e.target;
+  if (!d || d.kind !== 'wf' || !sel.matches('#dlg [data-wfproj]')) return;
+  const from = S.projects.find((x) => x.id === d.project), to = S.projects.find((x) => x.id === sel.value);
+  d.project = sel.value;
+  if (to && (!from || sameDirs(d.dirs, from.dirs))) { d.dirs = [...to.dirs]; $('#dirlist').innerHTML = dirsHTML(d); }
+});
 on('wfdel', (b, id, e) => { UI.dlg.confirm = true; return openDlg(UI.dlg); });
 on('wfdelno', (b, id, e) => { UI.dlg.confirm = false; return openDlg(UI.dlg); });
 on('wfdelok', (b, id, e) => { return post(`/api/workflows/${UI.wf}`, {}, 'DELETE').then(closeDlg, (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); }); });
