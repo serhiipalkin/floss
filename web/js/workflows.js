@@ -6,11 +6,12 @@ import { FX } from './blocks/files.js';
 import { closeVisual } from './blocks/floating.js';
 import { GS, gKey, graphLoad } from './blocks/graph.js';
 import { TK } from './blocks/tasks.js';
-import { addDirs, closeDlg, dirsHTML, openDlg, pickDirs, post } from './dialogs.js';
+import { addDirs, closeDlg, dirsHTML, dlgSay, openDlg, pickDirs, post, sameDirs } from './dialogs.js';
 import { PH, phasesPaint } from './phases.js';
+import { applyIfNew, resetToProject, saveToProject } from './projlayout.js';
 import { render } from './render.js';
 import { on } from './router.js';
-import { S, UI } from './state.js';
+import { S, UI, curWf, projOf } from './state.js';
 import { $, esc, store } from './util.js';
 
 export function switchWf(id) {
@@ -19,7 +20,9 @@ export function switchWf(id) {
   stash[UI.wf] = keep; delete stash[id];
   UI.newChat = back.newChat || null; UI.drafts.new = back.draft; UI.atts.new = back.atts; UI.tpl.new = back.tpl;
   (TK.openBy ||= {})[UI.wf] = TK.open;
-  UI.wf = id; store.set('floss.wf', id);
+  remember(UI.wf);
+  UI.wf = id; store.set('floss.wf', id); remember(id);
+  applyIfNew(id); // a workflow opened for the first time starts from its project's layout
   closeVisual(); wfLook(); render(true); phasesPaint(); graphLoad();
 }
 // The selected workflow's own look (PER_WF): folds, heights, widths, sorts, archived toggles, chat columns and height, opened folders,
@@ -33,17 +36,61 @@ export function wfLook() {
   setChatH(UI.chatH);
 }
 
+// The last workflow open in each project (floss.pwf, one map for the page): picking the project again opens it.
+function remember(id) {
+  const p = projOf(id);
+  if (p) store.set('floss.pwf', { ...store.get('floss.pwf', {}), [p.id]: id });
+}
+
+/* ---------- projects: each one groups workflows that share folders and a layout ---------- */
+export const byNum = (x, y) => x.id.slice(x.id.lastIndexOf('-') + 1) - y.id.slice(y.id.lastIndexOf('-') + 1);
+function projsHTML() {
+  const cur = projOf(UI.wf);
+  return [...S.projects].sort(byNum).map((p) => {
+    const n = S.workflows.filter((w) => w.project === p.id).length, on = p === cur;
+    // A project with no workflows has nothing to open: its chip opens the project's Edit dialog, where a workflow can be added.
+    return `<button class="proj${on ? ' on' : ''}" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? '' : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b><small>${n} workflow${n === 1 ? '' : 's'}</small></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>` : ''}`;
+  }).join('');
+}
+
 /* ---------- workflows: each one holds its own agents, chats and phase views ---------- */
 export function wfsHTML() {
-  const rows = [...S.workflows].sort(byAge).map((w) => {
+  const pid = (curWf() || {}).project;
+  const rows = S.workflows.filter((w) => w.project === pid).sort(byAge).map((w) => {
     const ag = Object.values(S.agents).filter((a) => a.wf === w.id), n = ag.filter(owned).length, work = ag.filter((a) => a.status === 'working').length;
     return `<button class="wf${w.id === UI.wf ? ' on' : ''}" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}" style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b><small>${n} agent${n === 1 ? '' : 's'}${work ? ` · ${work} working` : ''} · ${(PH[w.phase] || PH[0]).n}</small></button>${w.id === UI.wf ? '<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>' : ''}`;
   }).join('');
-  return `${rows}<button data-act="wfnew">New workflow</button>`;
+  return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button data-act="projnew">New project</button></div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button data-act="wfnew">New workflow</button></div>`;
 }
 
+on('proj', (b, id, e) => {
+  const ws = S.workflows.filter((w) => w.project === id).sort(byAge), last = store.get('floss.pwf', {})[id];
+  if (ws.length) return switchWf(ws.some((w) => w.id === last) ? last : ws[0].id);
+});
+
 on('wf', (b, id, e) => { return switchWf(id); });
-on('wfnew', (b, id, e) => { return openDlg({ kind: 'wf', dirs: [] }); });
+// A new workflow starts in a project (the current one, or the one whose dialog asked) with that project's folders.
+const newWfDlg = (p = [...S.projects].sort(byNum)[0]) => openDlg({ kind: 'wf', project: p && p.id, dirs: [...((p && p.dirs) || [])] });
+on('wfnew', (b, id, e) => { return newWfDlg(projOf(UI.wf) || undefined); });
+on('projnew', (b, id, e) => { return openDlg({ kind: 'proj', dirs: [] }); });
+on('projedit', (b, id, e) => { { const p = S.projects.find((x) => x.id === id); return openDlg({ kind: 'projedit', id, dirs: [...((p && p.dirs) || [])] }); } });
+on('projwfnew', (b, id, e) => { return newWfDlg(S.projects.find((x) => x.id === id)); });
+on('projdel', (b, id, e) => { UI.dlg.confirm = true; return openDlg(UI.dlg); });
+on('projdelno', (b, id, e) => { UI.dlg.confirm = false; return openDlg(UI.dlg); });
+on('projdelok', (b, id, e) => { if (b.disabled) return; b.disabled = true; return post(`/api/projects/${id}`, {}, 'DELETE').then(closeDlg, (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); }); });
+on('projlaysave', (b, id, e) => {
+  return saveToProject().then((p) => { const r = $('#dlg [data-act="projlayreset"]'); if (r) { r.disabled = false; r.removeAttribute('title'); } dlgSay(`Saved the layout to ${p.name}.`, true); }, (er) => dlgSay(er.message));
+});
+on('projlayreset', (b, id, e) => { { const p = projOf(UI.wf);
+  return resetToProject() ? dlgSay(`This workflow now has the layout of ${p.name}.`, true) : dlgSay(p && p.layout ? "The browser's storage is full, so the layout stays as it was." : 'This project has no layout yet.'); } });
+// Another project in the New workflow dialog: its folders replace the list while the list is still the last project's.
+document.addEventListener('change', (e) => {
+  const d = UI.dlg, sel = e.target;
+  if (!d || d.kind !== 'wf' || !sel.matches('#dlg [data-wfproj]')) return;
+  const from = S.projects.find((x) => x.id === d.project), to = S.projects.find((x) => x.id === sel.value);
+  d.project = sel.value;
+  if (to && (!from || sameDirs(d.dirs, from.dirs))) { d.dirs = [...to.dirs]; $('#dirlist').innerHTML = dirsHTML(d); }
+});
 on('wfdel', (b, id, e) => { UI.dlg.confirm = true; return openDlg(UI.dlg); });
 on('wfdelno', (b, id, e) => { UI.dlg.confirm = false; return openDlg(UI.dlg); });
 on('wfdelok', (b, id, e) => { return post(`/api/workflows/${UI.wf}`, {}, 'DELETE').then(closeDlg, (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); }); });

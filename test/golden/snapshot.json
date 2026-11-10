@@ -328,7 +328,8 @@
     "@WORK@"
    ],
    "created": 978307200000,
-   "hue": 200
+   "hue": 200,
+   "project": "proj-1"
   },
   {
    "phase": 1,
@@ -339,7 +340,30 @@
     "@WORK@/sub"
    ],
    "created": 978307200001,
-   "hue": 15
+   "hue": 15,
+   "project": "proj-2"
+  }
+ ],
+ "projects": [
+  {
+   "id": "proj-1",
+   "name": "Fixture workflow",
+   "dirs": [
+    "@WORK@"
+   ],
+   "layout": null,
+   "created": "@NOW@",
+   "upload": true
+  },
+  {
+   "id": "proj-2",
+   "name": "Second workflow",
+   "dirs": [
+    "@WORK@/sub"
+   ],
+   "layout": null,
+   "created": "@NOW@",
+   "upload": true
   }
  ],
  "visuals": [

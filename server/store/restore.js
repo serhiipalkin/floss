@@ -2,8 +2,8 @@
 // through the same handlers with replaying on. Built-in sub-agents are rebuilt from their parent's log.
 import fs from 'node:fs';
 import path from 'node:path';
-import { HOME, WF_DIR, logPath } from '../config.js';
-import { agents, links, workflows, waiting, flags, seqs, owned } from './state.js';
+import { HOME, WF_DIR, PROJ_DIR, logPath } from '../config.js';
+import { agents, links, workflows, projects, waiting, flags, seqs, owned } from './state.js';
 import { save, readJSON } from './persist.js';
 import { addItem } from './items.js';
 
@@ -13,7 +13,12 @@ import { addItem } from './items.js';
 export function restore({ onLine, asksEnd, pickHue, fx }) {
   const dropped = new Set();
   const idx = readJSON(path.join(HOME, 'index.json')) || {};
-  seqs.wf = idx.wfSeq || 0; seqs.agent = idx.agentSeq || 0;
+  seqs.wf = idx.wfSeq || 0; seqs.agent = idx.agentSeq || 0; seqs.proj = idx.projSeq || 0;
+  for (const f of fs.existsSync(PROJ_DIR) ? fs.readdirSync(PROJ_DIR).filter((x) => x.endsWith('.json')) : []) {
+    const p = readJSON(path.join(PROJ_DIR, f));
+    if (!p || !p.id) { console.error(`Skipping unreadable ${f}`); continue; }
+    projects[p.id] = p;
+  }
   for (const f of fs.readdirSync(WF_DIR).filter((x) => x.endsWith('.json'))) {
     const w = readJSON(path.join(WF_DIR, f));
     if (!w || !w.id) { console.error(`Skipping unreadable ${f}`); continue; }
@@ -25,6 +30,7 @@ export function restore({ onLine, asksEnd, pickHue, fx }) {
   }
   // Keep the counters ahead of every id on disk, in case index.json is older than a workflow file.
   for (const id of Object.keys(workflows)) seqs.wf = Math.max(seqs.wf, +(id.match(/^wf-(\d+)$/) || [0, 0])[1]);
+  for (const id of Object.keys(projects)) seqs.proj = Math.max(seqs.proj, +(id.match(/^proj-(\d+)$/) || [0, 0])[1]);
   for (const id of Object.keys(agents)) seqs.agent = Math.max(seqs.agent, +(id.match(/^agent-(\d+)$/) || [0, 0])[1]);
   // Workflows saved before colors existed get one now, oldest first.
   for (const w of Object.values(workflows).sort((a, b) => a.created - b.created)) if (!Number.isFinite(w.hue)) { w.hue = pickHue(); save(w.id); }

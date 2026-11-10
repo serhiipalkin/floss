@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { WEB } from '../config.js';
-import { agents, links, workflows } from '../store/state.js';
+import { agents, links, projects, workflows } from '../store/state.js';
 import { clients } from './sse.js';
 import { snapshot } from './snapshot.js';
 import { json, serveStatic } from './util.js';
@@ -19,5 +19,5 @@ export const routes = [
     clients.add(res);
     req.on('close', () => clients.delete(res));
   }],
-  ['GET', '/api/state', ({ res }) => json(res, 200, { agents: Object.values(agents), links, workflows: Object.values(workflows) })],
+  ['GET', '/api/state', ({ res }) => json(res, 200, { agents: Object.values(agents), links, workflows: Object.values(workflows), projects: Object.values(projects) })],
 ];

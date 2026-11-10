@@ -33,4 +33,5 @@
 .dlg label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
 .dlg .acts{display:flex;gap:8px;justify-content:flex-end}
 .err{color:var(--bad);font-size:12px}
+.said{color:var(--ok);font-size:12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

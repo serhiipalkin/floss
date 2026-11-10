@@ -45,6 +45,36 @@ try {
     }
     await page.close();
   }
+  // A browser with no layout saved opens a workflow whose project has one: it gets the project layout, not the shared fallback.
+  const lay = [{ id: 'chats', col: 0 }, { id: 'flow', col: 1 }];
+  await fetch(srv.url + '/api/projects/proj-1', { method: 'POST', body: JSON.stringify({ layout: { 'floss.lay': lay, 'floss.lc': 2, 'floss.lr': [2] } }) });
+  const page = await browser.newPage();
+  await page.goto(srv.url + '/');
+  await page.waitForFunction(() => window.__flossBooted === true && localStorage.getItem('floss.wf') === '"wf-1"', null, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  const got = await page.evaluate(() => localStorage.getItem('floss.lay@wf-1'));
+  if (got !== JSON.stringify(lay)) errors.push(`fresh browser: workflow wf-1 got layout ${got} instead of its project's`);
+  // A project made by New project never gets a layout uploaded: not on reload, not on a projects patch.
+  const api = async (method, p, b) => (await fetch(srv.url + p, { method, body: b && JSON.stringify(b) })).json().catch(() => null);
+  const fresh = await api('POST', '/api/projects', { name: 'Fresh' }), fw = await api('POST', '/api/workflows', { name: 'Fresh', project: fresh.id });
+  await page.waitForTimeout(300);
+  await page.click(`[data-act="proj"][data-id="${fresh.id}"]`).catch(() => errors.push('new project: no chip to open it'));
+  await page.waitForTimeout(500);
+  if (await page.evaluate((id) => localStorage.getItem(`floss.lay@${id}`) == null, fw.id)) errors.push('new project: its workflow kept no layout of its own, so the upload check proves nothing');
+  await page.reload();
+  await page.waitForTimeout(800);
+  await api('POST', `/api/projects/${fresh.id}`, { name: 'Fresh renamed' });
+  await page.waitForTimeout(500);
+  const freshLay = (await api('GET', '/api/state')).projects.find((x) => x.id === fresh.id).layout;
+  if (freshLay != null) errors.push('new project: its workflow\'s layout was uploaded as the project layout without "Save layout to project"');
+  // Deleting the last workflow makes "First workflow" in the lowest project (proj-1, which has a layout): the open page gives it that layout.
+  const ids = (await api('GET', '/api/state')).workflows.map((w) => w.id), sel = JSON.parse(await page.evaluate(() => localStorage.getItem('floss.wf')));
+  for (const id of [...ids.filter((x) => x !== sel), sel]) { await api('DELETE', `/api/workflows/${id}`); await page.waitForTimeout(300); }
+  await page.waitForTimeout(500);
+  const first = (await api('GET', '/api/state')).workflows[0];
+  const firstLay = await page.evaluate((id) => localStorage.getItem(`floss.lay@${id}`), first.id);
+  if (first.project !== 'proj-1' || firstLay !== JSON.stringify(lay)) errors.push(`last workflow deleted: "First workflow" (${first.project}) got layout ${firstLay} instead of its project's`);
+  await page.close();
 } finally {
   await browser.close();
   await srv.stop();

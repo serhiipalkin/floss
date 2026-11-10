@@ -6,10 +6,11 @@ export const PORT = +process.env.FLOSS_PORT || 3100;
 export const CLAUDE = process.env.CLAUDE_BIN || 'claude';
 export const REPO = path.resolve(import.meta.dirname, '..');
 export const WEB = path.join(REPO, 'web');
-// One folder per repo: index.json (id counters), workflows/<wf>.json (metadata, no chat text), logs/<agent>.jsonl,
+// One folder per repo: index.json (id counters), projects/<proj>.json (name, folders, project layout), workflows/<wf>.json (metadata, no chat text), logs/<agent>.jsonl,
 // images/<sha256>.<ext> (images you attached; chat items refer to them by file name), trash/.
 export const HOME = path.join(process.env.FLOSS_HOME || path.join(os.homedir(), '.floss'), REPO.replace(/[^a-zA-Z0-9]/g, '-'));
 export const WF_DIR = path.join(HOME, 'workflows');
+export const PROJ_DIR = path.join(HOME, 'projects');
 export const LOG_DIR = path.join(HOME, 'logs');
 export const TRASH = path.join(HOME, 'trash');
 export const IMG_DIR = path.join(HOME, 'images');
