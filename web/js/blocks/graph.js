@@ -150,13 +150,11 @@ export function blkShow(k, after) {
   if (UI.lr.length > 1 && UI.cc.r.includes(r)) ccToggle('r', r);
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
-// Goes to block k, and first to chat chatId in it when given (its message box focused). The caller closes any dialog.
+// Goes to block k, or to chat chatId when given (openChat does all the navigating, wherever the chat lives; its message box is focused). The caller closes any dialog.
 export function goTo(k, chatId) {
-  if (chatId) {
-    openChat(chatId);
-    requestAnimationFrame(() => { const t = $(`[data-draft="${CSS.escape(chatId)}"]`); if (t) t.focus({ preventScroll: true }); });
-  }
-  blkShow(k);
+  if (!chatId) return blkShow(k);
+  openChat(chatId);
+  requestAnimationFrame(() => { const t = $(`[data-draft="${CSS.escape(chatId)}"]`); if (t) t.focus({ preventScroll: true }); });
 }
 // A graph block's section; copies have a × that takes them out of the view.
 export function graphSection(k) {
