@@ -60,5 +60,7 @@ export function visBy(v) {
 on('varch', (b, id, e) => { toggleMark(UI.varch, id); store.set('floss.varch', UI.varch); return render(true); });
 on('showvarch', (b, id, e) => { UI.showVArch = !UI.showVArch; store.set('floss.showVArch', UI.showVArch); return render(true); });
 on('showdarch', (b, id, e) => { UI.showDArch = !UI.showDArch; store.set('floss.showDArch', UI.showDArch); return render(true); });
-on('plink', (b, id, e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); return openVisual(id); });
+// A path to a doc or visual an agent wrote opens as that doc or visual (its versions, pin and archive); any other file opens as a file.
+const wrote = (full) => [...S.docs, ...S.visuals].find((v) => `${v.root}/${v.path}` === full)?.id;
+on('plink', (b, id, e) => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); return openVisual(wrote(b.dataset.ref) || id); });
 on('pcopy', (b, id, e) => { return copyText(b, b.dataset.path); });
