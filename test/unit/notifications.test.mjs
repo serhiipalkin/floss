@@ -38,8 +38,8 @@ test('openAsks keeps open questions and permission prompts, skips closed, archiv
     c: { id: 'c', parent: 'b', items: [q('r6')] },
   };
   assert.deepEqual(openAsks(agents, { b: true }), [
-    { block: 'chats', kind: 'ask', label: 'asks a question', key: 'r1' },
-    { block: 'chats', kind: 'ask', label: 'needs permission', key: 'r3' },
+    { block: 'chats', kind: 'ask', label: 'asks a question', key: 'r1', chat: 'a' },
+    { block: 'chats', kind: 'ask', label: 'needs permission', key: 'r3', chat: 'a' },
   ]);
   assert.deepEqual(openAsks(agents).map((i) => i.key), ['r1', 'r3', 'r5', 'r6']);
 });

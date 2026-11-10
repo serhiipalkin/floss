@@ -1,5 +1,6 @@
 // What is waiting on you, as plain data: block id -> items. No imports, no DOM, no storage, so it runs in node tests.
 // Item = { block, kind: 'ask' | 'doc' | 'visual', label, key }; key is the ask request id or the file id, unique per event.
+// An ask also carries chat (the asking agent's id); a doc or visual its name.
 export const emptyPending = () => new Map();
 export function addItem(p, item) {
   const l = p.get(item.block) || [];
@@ -36,7 +37,7 @@ export function openAsks(agents, arch = {}) {
     if (archUp(a)) continue;
     for (const it of a.items || []) {
       if (it.k !== 'ask' || CLOSED.includes(it.state)) continue;
-      out.push({ block: 'chats', kind: 'ask', label: it.qs ? 'asks a question' : 'needs permission', key: it.rid });
+      out.push({ block: 'chats', kind: 'ask', label: it.qs ? 'asks a question' : 'needs permission', key: it.rid, chat: a.id });
     }
   }
   return out;

@@ -5,6 +5,7 @@ import { favList, favsHTML } from './blocks/favs.js';
 import { myNotes, notesAddHTML, notesHTML } from './blocks/notes.js';
 import { filesPaint } from './blocks/files.js';
 import { archToggleHTML, flowHTML, flowSortHTML, isArch } from './blocks/flow.js';
+import { notifyPaint } from './notifications.js';
 import { repoRows, reposHTML, wdirsHTML, wfDirs } from './blocks/repos.js';
 import { TK, tasksHTML, tasksLoad } from './blocks/tasks.js';
 import { S, UI, curWf, drag, inWf, live } from './state.js';
@@ -59,6 +60,7 @@ export function paint() {
   document.documentElement.style.setProperty('--wf-h', w && Number.isFinite(w.hue) ? w.hue : 195);
   $('#wfname').textContent = w ? w.name : '';
   $('#sum').innerHTML = live ? limitsHTML() : 'Disconnected from the server, reconnecting…';
+  notifyPaint(); // the view may have changed: workflow, phase, layout, archive
 }
 // Plan usage as the CLI last reported it (rate_limit_event): the 5-hour session and the week, each with when it resets.
 function limitsHTML() {

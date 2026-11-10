@@ -5,6 +5,7 @@ import { filesSeen } from './blocks/floating.js';
 import { graphLoad } from './blocks/graph.js';
 import { openDlg } from './dialogs.js';
 import { layoutPaint, viewLoad } from './layout.js';
+import { notifyAsks, notifyReset, notifySeen } from './notifications.js';
 import { phasesPaint } from './phases.js';
 import { applyIfNew, uploadMissing } from './projlayout.js';
 import { collPaint } from './side.js';
@@ -14,6 +15,7 @@ import { wfLook } from './workflows.js';
 
 /* ---------- server state over SSE ---------- */
 export function apply(p) {
+  const was = { docs: S.docs, visuals: S.visuals }; // before the lists are replaced: what is new is found against these
   if (p.t === 'snapshot') { setS({ agents: {}, links: p.links, workflows: p.workflows, projects: p.projects || [], visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], notes: p.notes || [], limits: p.limits || {}, repos: p.repos || [], changes: p.changes || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', editor: p.editor || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }); for (const a of p.agents) S.agents[a.id] = a; }
   else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
   else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
@@ -44,4 +46,8 @@ export function apply(p) {
   if ((p.t === 'snapshot' || p.t === 'templates') && UI.dlg && UI.dlg.kind === 'tpls') openDlg(UI.dlg); // the list follows saves, edits and deletes
   if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
   if (p.t === 'snapshot') { fileSections(); chatSections(); layoutPaint(); collPaint(); }
+  // Last, once state and layout are settled: a snapshot only sets the baseline; patches may raise notifications.
+  if (p.t === 'snapshot') notifyReset();
+  else if (p.t === 'agent' || p.t === 'item' || p.t === 'items') notifyAsks();
+  else if (p.t === 'docs' || p.t === 'visuals') notifySeen(was, { docs: S.docs, visuals: S.visuals });
 }
