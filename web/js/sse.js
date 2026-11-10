@@ -34,11 +34,14 @@ export function apply(p) {
   else if (p.t === 'runout') { const r = S.runs[p.id]; if (r) r.out = (r.out + p.s).slice(-200000); }
   // Fall back to the first workflow when the remembered one is gone (deleted, or another store).
   if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('floss.wf', UI.wf); wfLook(); }
+  // A workflow with no layout of its own starts from its project's, written before any viewLoad (phasesPaint's too) lets fileSections keep
+  // the shared fallback as its own.
+  if (p.t === 'snapshot' && applyIfNew(UI.wf)) { viewLoad(UI.view); wfLook(); }
+  // Projects made from workflows before projects existed take their layout from here; before any viewLoad, so the shared fallback it
+  // saves as this workflow's own is never uploaded.
+  if (p.t === 'snapshot' || p.t === 'projects') uploadMissing();
   if (p.t === 'snapshot' || p.t === 'repos') graphLoad(); // an agent worked in a repo: it may have committed; after the workflow is known, its repos are
   if ((p.t === 'snapshot' || p.t === 'templates') && UI.dlg && UI.dlg.kind === 'tpls') openDlg(UI.dlg); // the list follows saves, edits and deletes
   if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
-  // A workflow with no layout of its own starts from its project's, written before fileSections keeps the shared fallback as its own.
-  if (p.t === 'snapshot' && applyIfNew(UI.wf)) { viewLoad(UI.view); wfLook(); }
-  if (p.t === 'snapshot' || p.t === 'projects') uploadMissing(); // projects made from workflows before projects existed take their layout from here
   if (p.t === 'snapshot') { fileSections(); chatSections(); layoutPaint(); collPaint(); }
 }

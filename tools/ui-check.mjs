@@ -45,6 +45,16 @@ try {
     }
     await page.close();
   }
+  // A browser with no layout saved opens a workflow whose project has one: it gets the project layout, not the shared fallback.
+  const lay = [{ id: 'chats', col: 0 }, { id: 'flow', col: 1 }];
+  await fetch(srv.url + '/api/projects/proj-1', { method: 'POST', body: JSON.stringify({ layout: { 'floss.lay': lay, 'floss.lc': 2, 'floss.lr': [2] } }) });
+  const page = await browser.newPage();
+  await page.goto(srv.url + '/');
+  await page.waitForFunction(() => window.__flossBooted === true && localStorage.getItem('floss.wf') === '"wf-1"', null, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  const got = await page.evaluate(() => localStorage.getItem('floss.lay@wf-1'));
+  if (got !== JSON.stringify(lay)) errors.push(`fresh browser: workflow wf-1 got layout ${got} instead of its project's`);
+  await page.close();
 } finally {
   await browser.close();
   await srv.stop();
