@@ -4,8 +4,9 @@ import { fileSections } from './blocks/fileblock.js';
 import { filesSeen } from './blocks/floating.js';
 import { graphLoad } from './blocks/graph.js';
 import { openDlg } from './dialogs.js';
-import { layoutPaint } from './layout.js';
+import { layoutPaint, viewLoad } from './layout.js';
 import { phasesPaint } from './phases.js';
+import { applyIfNew, uploadMissing } from './projlayout.js';
 import { collPaint } from './side.js';
 import { S, UI, setS } from './state.js';
 import { store } from './util.js';
@@ -13,12 +14,13 @@ import { wfLook } from './workflows.js';
 
 /* ---------- server state over SSE ---------- */
 export function apply(p) {
-  if (p.t === 'snapshot') { setS({ agents: {}, links: p.links, workflows: p.workflows, visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], notes: p.notes || [], limits: p.limits || {}, repos: p.repos || [], changes: p.changes || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', editor: p.editor || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }); for (const a of p.agents) S.agents[a.id] = a; }
+  if (p.t === 'snapshot') { setS({ agents: {}, links: p.links, workflows: p.workflows, projects: p.projects || [], visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], notes: p.notes || [], limits: p.limits || {}, repos: p.repos || [], changes: p.changes || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', editor: p.editor || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }); for (const a of p.agents) S.agents[a.id] = a; }
   else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
   else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
   else if (p.t === 'items') { const a = S.agents[p.id]; if (a) a.items = p.items; }
   else if (p.t === 'links') S.links = p.links;
   else if (p.t === 'workflows') S.workflows = p.workflows;
+  else if (p.t === 'projects') S.projects = p.projects;
   else if (p.t === 'visuals') { const prev = S.visuals; S.visuals = p.visuals; filesSeen(prev, S.visuals, 'visuals'); }
   else if (p.t === 'commands') S.commands = p.commands;
   else if (p.t === 'docs') { const prev = S.docs; S.docs = p.docs; filesSeen(prev, S.docs, 'docs'); }
@@ -35,5 +37,8 @@ export function apply(p) {
   if (p.t === 'snapshot' || p.t === 'repos') graphLoad(); // an agent worked in a repo: it may have committed; after the workflow is known, its repos are
   if ((p.t === 'snapshot' || p.t === 'templates') && UI.dlg && UI.dlg.kind === 'tpls') openDlg(UI.dlg); // the list follows saves, edits and deletes
   if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
+  // A workflow with no layout of its own starts from its project's, written before fileSections keeps the shared fallback as its own.
+  if (p.t === 'snapshot' && applyIfNew(UI.wf)) { viewLoad(UI.view); wfLook(); }
+  if (p.t === 'snapshot' || p.t === 'projects') uploadMissing(); // projects made from workflows before projects existed take their layout from here
   if (p.t === 'snapshot') { fileSections(); chatSections(); layoutPaint(); collPaint(); }
 }

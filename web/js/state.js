@@ -2,7 +2,7 @@
 import { post } from './dialogs.js';
 import { store } from './util.js';
 
-export let S = { agents: {}, links: [], workflows: [], visuals: [], docs: [], templates: [], notes: [], repos: [], changes: [], runs: {}, repo: '', editor: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
+export let S = { agents: {}, links: [], workflows: [], projects: [], visuals: [], docs: [], templates: [], notes: [], repos: [], changes: [], runs: {}, repo: '', editor: '', commands: [], models: ['haiku'], defaultModel: 'haiku', store: '' }, live = false;
 // Open chats and the viewed phase are kept per workflow, in the workflow's file on the server; only the selected workflow is local.
 // cols: chat columns, 0 = one per open chat; lc: layout columns; lay: blocks in display order, each with its layout column.
 export const UI = { wf: store.get('floss.wf', null), cols: store.get('floss.cols', 0), chatH: store.get('floss.chatH', 480), lc: store.get('floss.lc', 1), lw: store.get('floss.lw', {}), lay: store.get('floss.lay', [{ id: 'chats', col: 0 }, { id: 'flow', col: 0 }, { id: 'favs', col: 5 }, { id: 'docs', col: 5 }, { id: 'notes', col: 5 }, { id: 'vis', col: 5 }, { id: 'wdirs', col: 5 }, { id: 'files', col: 5 }, { id: 'repos', col: 5 }, { id: 'chg', col: 5 }, { id: 'tasks', col: 5 }, { id: 'graph', col: 5 }, { id: 'dec', col: 5 }, { id: 'out', col: 5 }]), coll: store.get('floss.coll', {}), drafts: {}, atts: {}, tpl: {}, use: {}, slash: { id: null, sel: 0, off: null }, at: {}, hist: {}, dlg: null, newChat: null, q: '', arch: store.get('floss.arch', {}), showArch: store.get('floss.showArch', false), varch: store.get('floss.varch', {}), showVArch: store.get('floss.showVArch', false), showDArch: store.get('floss.showDArch', false), fbh: store.get('floss.fbh', {}), pins: store.get('floss.pins', {}), npins: store.get('floss.npins', {}), favs: store.get('floss.favs', {}), view: 0, dSort: store.get('floss.dSort', 0), vSort: store.get('floss.vSort', 0), rSort: store.get('floss.rSort', 0), cSort: store.get('floss.cSort', 0), cColl: store.get('floss.cColl', {}) };
@@ -17,6 +17,8 @@ UI.lr = rowsOf(store.get('floss.lr'), UI.lc);
 export const CC0 = () => ({ c: [], r: [] });
 UI.cc = store.get('floss.cc', CC0());
 export const curWf = () => S.workflows.find((x) => x.id === UI.wf);
+// The project a workflow belongs to; the selected project is always the one of the selected workflow.
+export const projOf = (wfId) => { const w = S.workflows.find((x) => x.id === wfId); return w && S.projects.find((p) => p.id === w.project); };
 export const setWf = (fields) => { const w = curWf(); if (!w) return; Object.assign(w, fields); post(`/api/workflows/${w.id}`, fields).catch(() => {}); };
 export const curChats = () => (curWf() && curWf().openChats) || [];
 export const setChats = (l) => setWf({ openChats: l });

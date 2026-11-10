@@ -2,11 +2,10 @@ import { post } from './dialogs.js';
 import { LAYOUT_KEY, fromProjLayout, toProjLayout } from './layoutmap.js';
 import { viewLoad } from './layout.js';
 import { render } from './render.js';
-import { S, UI } from './state.js';
+import { S, UI, projOf } from './state.js';
 import { wfLook } from './workflows.js';
 
 /* ---------- project layout: a project keeps one layout; a workflow without its own starts from it ---------- */
-const projectOf = (wf) => { const w = S.workflows.find((x) => x.id === wf); return w && (S.projects || []).find((p) => p.id === w.project); };
 const wfKeys = (wf) => { const out = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.endsWith(`@${wf}`) && LAYOUT_KEY.test(k)) out.push(k); } return out; };
 // The workflow's layout as a project layout; null while it has none of its own (view 0 lay is the marker).
 export function captureLayout(wf) {
@@ -27,12 +26,12 @@ export function applyLayout(wf, layout) {
   }
 }
 export function applyIfNew(wf) {
-  const p = projectOf(wf);
+  const p = projOf(wf);
   return !!(p && p.layout && localStorage.getItem(`floss.lay@${wf}`) == null && applyLayout(wf, p.layout));
 }
 // Migration: a project with no layout gets the one of its first workflow that has one; the server keeps the first writer's.
 export function uploadMissing() {
-  for (const p of S.projects || []) {
+  for (const p of S.projects) {
     if (p.layout != null) continue;
     for (const w of S.workflows.filter((x) => x.project === p.id)) {
       const layout = captureLayout(w.id);
@@ -41,11 +40,11 @@ export function uploadMissing() {
   }
 }
 export async function saveToProject() {
-  const p = projectOf(UI.wf), layout = captureLayout(UI.wf);
+  const p = projOf(UI.wf), layout = captureLayout(UI.wf);
   if (p && layout) await post(`/api/projects/${p.id}`, { layout });
 }
 export function resetToProject() {
-  const p = projectOf(UI.wf);
+  const p = projOf(UI.wf);
   if (!p || !p.layout) return;
   for (const k of wfKeys(UI.wf)) localStorage.removeItem(k);
   applyLayout(UI.wf, p.layout);

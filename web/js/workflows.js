@@ -8,9 +8,10 @@ import { GS, gKey, graphLoad } from './blocks/graph.js';
 import { TK } from './blocks/tasks.js';
 import { addDirs, closeDlg, dirsHTML, openDlg, pickDirs, post } from './dialogs.js';
 import { PH, phasesPaint } from './phases.js';
+import { applyIfNew } from './projlayout.js';
 import { render } from './render.js';
 import { on } from './router.js';
-import { S, UI } from './state.js';
+import { S, UI, curWf, projOf } from './state.js';
 import { $, esc, store } from './util.js';
 
 export function switchWf(id) {
@@ -19,7 +20,9 @@ export function switchWf(id) {
   stash[UI.wf] = keep; delete stash[id];
   UI.newChat = back.newChat || null; UI.drafts.new = back.draft; UI.atts.new = back.atts; UI.tpl.new = back.tpl;
   (TK.openBy ||= {})[UI.wf] = TK.open;
-  UI.wf = id; store.set('floss.wf', id);
+  remember(UI.wf);
+  UI.wf = id; store.set('floss.wf', id); remember(id);
+  applyIfNew(id); // a workflow opened for the first time starts from its project's layout
   closeVisual(); wfLook(); render(true); phasesPaint(); graphLoad();
 }
 // The selected workflow's own look (PER_WF): folds, heights, widths, sorts, archived toggles, chat columns and height, opened folders,
@@ -33,14 +36,37 @@ export function wfLook() {
   setChatH(UI.chatH);
 }
 
+// The last workflow open in each project (floss.pwf, one map for the page): picking the project again opens it.
+function remember(id) {
+  const p = projOf(id);
+  if (p) store.set('floss.pwf', { ...store.get('floss.pwf', {}), [p.id]: id });
+}
+
+/* ---------- projects: each one groups workflows that share folders and a layout ---------- */
+const byNum = (x, y) => x.id.slice(x.id.lastIndexOf('-') + 1) - y.id.slice(y.id.lastIndexOf('-') + 1);
+function projsHTML() {
+  const cur = projOf(UI.wf);
+  return [...S.projects].sort(byNum).map((p) => {
+    const n = S.workflows.filter((w) => w.project === p.id).length, on = p === cur;
+    // A project with no workflows has nothing to open: its chip opens the project's Edit dialog, where a workflow can be added.
+    return `<button class="proj${on ? ' on' : ''}" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? '' : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b><small>${n} workflow${n === 1 ? '' : 's'}</small></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>` : ''}`;
+  }).join('');
+}
+
 /* ---------- workflows: each one holds its own agents, chats and phase views ---------- */
 export function wfsHTML() {
-  const rows = [...S.workflows].sort(byAge).map((w) => {
+  const pid = (curWf() || {}).project;
+  const rows = S.workflows.filter((w) => w.project === pid).sort(byAge).map((w) => {
     const ag = Object.values(S.agents).filter((a) => a.wf === w.id), n = ag.filter(owned).length, work = ag.filter((a) => a.status === 'working').length;
     return `<button class="wf${w.id === UI.wf ? ' on' : ''}" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}" style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b><small>${n} agent${n === 1 ? '' : 's'}${work ? ` · ${work} working` : ''} · ${(PH[w.phase] || PH[0]).n}</small></button>${w.id === UI.wf ? '<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>' : ''}`;
   }).join('');
-  return `${rows}<button data-act="wfnew">New workflow</button>`;
+  return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button data-act="projnew">New project</button></div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button data-act="wfnew">New workflow</button></div>`;
 }
+
+on('proj', (b, id, e) => {
+  const ws = S.workflows.filter((w) => w.project === id).sort(byAge), last = store.get('floss.pwf', {})[id];
+  if (ws.length) return switchWf(ws.some((w) => w.id === last) ? last : ws[0].id);
+});
 
 on('wf', (b, id, e) => { return switchWf(id); });
 on('wfnew', (b, id, e) => { return openDlg({ kind: 'wf', dirs: [] }); });
