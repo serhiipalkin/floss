@@ -7,7 +7,7 @@ import { base, mergeRepos, repoRows } from './repos.js';
 import { addBlock, ccToggle, rowOf } from '../layout.js';
 import { on } from '../router.js';
 import { collPaint } from '../side.js';
-import { S, UI } from '../state.js';
+import { S, UI, inBlock } from '../state.js';
 import { $, I, esc, store } from '../util.js';
 
 export const GS = {}, isGraph = (k) => k === 'graph' || k.startsWith('graph~');
@@ -141,18 +141,23 @@ export function graphOpen(id) {
   if (id !== gst(k).repo || !gst(k).data) graphRepo(k, id);
   blkShow(k, 'repos');
 }
-// Brings block k into this view (after block `after` when it isn't there), opens it if collapsed, unfolds its column and row, scrolls to it and flashes it.
-export function blkShow(k, after) {
+// Makes block k visible: in this view (after block `after` when it isn't there), opened if collapsed, its column and row unfolded.
+function blkReveal(k, after) {
   if (!UI.lay.some((p) => p.id === k)) addBlock(k, after);
   if (UI.coll[k]) { delete UI.coll[k]; store.set('floss.coll', UI.coll); collPaint(); }
   const c = Math.min(UI.lay.find((p) => p.id === k).col, UI.lc - 1), r = rowOf(c);
   if (UI.cc.c.includes(c)) ccToggle('c', c);
   if (UI.lr.length > 1 && UI.cc.r.includes(r)) ccToggle('r', r);
+}
+// Brings block k into this view, opens it if collapsed, unfolds its column and row, scrolls to it and flashes it.
+export function blkShow(k, after) {
+  blkReveal(k, after);
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
 }
-// Goes to block k, or to chat chatId when given (openChat does all the navigating, wherever the chat lives; its message box is focused). The caller closes any dialog.
+// Goes to block k, or to chat chatId (in block k, or in a block of its own) when given: its message box is focused. The caller closes any dialog.
 export function goTo(k, chatId) {
   if (!chatId) return blkShow(k);
+  if (!inBlock(chatId)) blkReveal(k); // openChat scrolls to the chat itself, so no second scroll here
   openChat(chatId);
   requestAnimationFrame(() => { const t = $(`[data-draft="${CSS.escape(chatId)}"]`); if (t) t.focus({ preventScroll: true }); });
 }
