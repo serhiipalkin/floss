@@ -9,10 +9,10 @@ import { $ } from './util.js';
 /* ---------- what needs you: an agent's open ask, a new doc or visual; a bell in the top bar and, in the background, a browser notification ---------- */
 // Events are found only from sse.js apply: a hidden tab runs no frames and slow timers, and a notification is for exactly then.
 // A snapshot (load, reconnect) sets the baseline and notifies nothing. Pending is rebuilt from S and the view each time, so a switch of
-// workflow, phase, layout or archive moves or drops items; an item clears when its ask closes, or for good once its block is seen or jumped to.
+// workflow, phase, layout or archive moves or drops items. An ask stays until it closes or is jumped to; a doc or visual until its block is seen or jumped to.
 export const pending = emptyPending();
 const known = new Set(); // asks met since load (open in a snapshot or seen opening): each notifies at most once
-const gone = new Set(); // keys seen on screen or jumped to; ask and file ids are unique per event, so they never come back
+const gone = new Set(); // keys jumped to, or (docs and visuals) seen on screen; ask and file ids are unique per event, so they never come back
 let files = []; // docs and visuals created since load and not yet seen, as items; pending while their block lists them
 const shown = new Map(); // tag -> the Notification showing it
 const onScreen = new Set(); // block ids any part of which is in the viewport
@@ -29,8 +29,8 @@ function rebuild() {
   const live = new Set([...pending.values()].flat().map(tagOf));
   for (const [tag, n] of shown) if (!live.has(tag)) { n.close(); shown.delete(tag); }
 }
-// Seen: the page is in front and the item's block shows on screen, open; an ask in Chats needs its chat open there.
-const seen = (it) => onScreen.has(it.block) && !UI.coll[it.block] && (it.block !== 'chats' || !!$(`#chats [data-col="${CSS.escape(it.chat)}"]`));
+// Seen: the page is in front and the item's block shows on screen, open. An ask is never cleared by being seen: it waits for an answer.
+const seen = (it) => it.kind !== 'ask' && onScreen.has(it.block) && !UI.coll[it.block];
 function sweep() {
   if (!attentive()) return;
   const l = [...pending.values()].flat().filter(seen);
