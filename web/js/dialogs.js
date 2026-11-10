@@ -128,10 +128,14 @@ export async function dlgOk() {
   const hue = $('#dlg input[name=wfhue]:checked'); if (hue) f.hue = +hue.value;
   const scope = $('#dlg input[name=tplscope]:checked'); if (scope) f.wf = scope.value || null;
   if (d.dirs) { const typed = $('#dlg [data-dirin]'); if (typed && typed.value.trim()) addDirs([typed.value.trim()]); f.dirs = d.dirs; }
+  // Creating sends more than one request: a second submit while they are under way is ignored, and a retry reuses the project made.
+  const once = ['proj', 'projedit', 'wf'].includes(d.kind);
+  if (once && d.busy) return;
+  if (once) d.busy = true;
   try {
     if (d.kind === 'task') { await taskSave(d.root, { op: 'put', i: d.i, label: d.label, task: taskFromDlg(d) }); closeDlg(); }
     else if (d.kind === 'editor') { await post('/api/editor', { editor: f.editor }); closeDlg(); }
-    else if (d.kind === 'proj') { if (!f.name) throw new Error('Write a name first.'); const p = await post('/api/projects', f), w = await post('/api/workflows', { name: p.name, project: p.id }); have(S.projects, p); have(S.workflows, w); closeDlg(); switchWf(w.id); }
+    else if (d.kind === 'proj') { if (!f.name) throw new Error('Write a name first.'); const p = d.made ||= await post('/api/projects', f), w = await post('/api/workflows', { name: p.name, project: p.id }); have(S.projects, p); have(S.workflows, w); closeDlg(); switchWf(w.id); }
     else if (d.kind === 'projedit') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/projects/${d.id}`, f); closeDlg(); }
     else if (d.kind === 'wf') { if (!f.name) throw new Error('Write a name first.');
       // Folders left as the project's go unsent: the server copies those that still exist.
@@ -143,6 +147,7 @@ export async function dlgOk() {
     else if (d.kind === 'sub') { if (!f.task) throw new Error('Write a task first.'); const r = await post(`/api/agents/${d.id}/sub`, f); closeDlg(); openChat(r.id); }
     else { if (!f.text) throw new Error('Write a message first.'); await post(`/api/agents/${d.id}/connect`, f); closeDlg(); openChat(d.id); }
   } catch (e) { dlgSay(e.message); }
+  finally { d.busy = false; }
 }
 export function openNew() {
   // Preselect the model of the agent started most recently, in any workflow.

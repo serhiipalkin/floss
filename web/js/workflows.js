@@ -70,15 +70,17 @@ on('proj', (b, id, e) => {
 
 on('wf', (b, id, e) => { return switchWf(id); });
 // A new workflow starts in a project (the current one, or the one whose dialog asked) with that project's folders.
-const newWfDlg = (p) => openDlg({ kind: 'wf', project: p && p.id, dirs: [...((p && p.dirs) || [])] });
-on('wfnew', (b, id, e) => { return newWfDlg(projOf(UI.wf)); });
+const newWfDlg = (p = [...S.projects].sort(byNum)[0]) => openDlg({ kind: 'wf', project: p && p.id, dirs: [...((p && p.dirs) || [])] });
+on('wfnew', (b, id, e) => { return newWfDlg(projOf(UI.wf) || undefined); });
 on('projnew', (b, id, e) => { return openDlg({ kind: 'proj', dirs: [] }); });
 on('projedit', (b, id, e) => { { const p = S.projects.find((x) => x.id === id); return openDlg({ kind: 'projedit', id, dirs: [...((p && p.dirs) || [])] }); } });
 on('projwfnew', (b, id, e) => { return newWfDlg(S.projects.find((x) => x.id === id)); });
 on('projdel', (b, id, e) => { UI.dlg.confirm = true; return openDlg(UI.dlg); });
 on('projdelno', (b, id, e) => { UI.dlg.confirm = false; return openDlg(UI.dlg); });
-on('projdelok', (b, id, e) => { return post(`/api/projects/${id}`, {}, 'DELETE').then(closeDlg, (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); }); });
-on('projlaysave', (b, id, e) => { return saveToProject().then((p) => dlgSay(`Saved the layout to ${p.name}.`, true), (er) => dlgSay(er.message)); });
+on('projdelok', (b, id, e) => { if (b.disabled) return; b.disabled = true; return post(`/api/projects/${id}`, {}, 'DELETE').then(closeDlg, (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); }); });
+on('projlaysave', (b, id, e) => {
+  return saveToProject().then((p) => { const r = $('#dlg [data-act="projlayreset"]'); if (r) { r.disabled = false; r.removeAttribute('title'); } dlgSay(`Saved the layout to ${p.name}.`, true); }, (er) => dlgSay(er.message));
+});
 on('projlayreset', (b, id, e) => { { const p = projOf(UI.wf);
   return resetToProject() ? dlgSay(`This workflow now has the layout of ${p.name}.`, true) : dlgSay(p && p.layout ? "The browser's storage is full, so the layout stays as it was." : 'This project has no layout yet.'); } });
 // Another project in the New workflow dialog: its folders replace the list while the list is still the last project's.
