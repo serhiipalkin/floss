@@ -9,8 +9,9 @@
   --ft-yellow:#E8B90F; --ft-on-yellow:#2A2200; --ft-blue:#2F6FC4; --ft-orange:#D4682A;
   --fam1:#0B6A88; --fam1-bg:#DDEEF4; --fam2:#9A6212; --fam2-bg:#FBEFD8; --fam3:#2C7A4B; --fam3-bg:#E1F1E7; --fam4:#B0407A; --fam4-bg:#F8E2EE;
   --scrim:rgba(10,16,20,.45);
-  /* each workflow's color: --wf-h is its hue, set on :root for the open one and on its button in the bar */
-  --wf-h:195; --wf-bg:hsl(var(--wf-h) 70% 91%); --wf-line:hsl(var(--wf-h) 40% 76%); --wf-dot-l:42%;
+  /* each workflow's color: --wf-h is its hue, set on :root for the open one and on its button in the bar;
+     the colors are built where they are used, hsl(var(--wf-h) var(--wf-bg-sl)), so each button gets its own hue */
+  --wf-h:195; --wf-bg-sl:70% 91%; --wf-line-sl:40% 76%; --wf-dot-l:42%;
   --sans:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   /* chats match Ghostty's defaults: JetBrains Mono 13pt, one cell = 17px */
@@ -26,7 +27,7 @@
   --ft-yellow:#E8C547; --ft-on-yellow:#2A2200; --ft-blue:#5E9EEA; --ft-orange:#EE8A50;
   --fam1:#4DB2D3; --fam1-bg:#11313C; --fam2:#E3AB4E; --fam2-bg:#3A2A10; --fam3:#5CC085; --fam3-bg:#14301F; --fam4:#E77FB3; --fam4-bg:#3A1A2C;
   --scrim:rgba(0,0,0,.6);
-  --wf-bg:hsl(var(--wf-h) 45% 17%); --wf-line:hsl(var(--wf-h) 35% 30%); --wf-dot-l:62%;
+  --wf-bg-sl:45% 17%; --wf-line-sl:35% 30%; --wf-dot-l:62%;
   --shadow:0 4px 14px rgba(0,0,0,.55);
   color-scheme:dark}}
 :root[data-theme="dark"]{
@@ -38,6 +39,6 @@
   --ft-yellow:#E8C547; --ft-on-yellow:#2A2200; --ft-blue:#5E9EEA; --ft-orange:#EE8A50;
   --fam1:#4DB2D3; --fam1-bg:#11313C; --fam2:#E3AB4E; --fam2-bg:#3A2A10; --fam3:#5CC085; --fam3-bg:#14301F; --fam4:#E77FB3; --fam4-bg:#3A1A2C;
   --scrim:rgba(0,0,0,.6);
-  --wf-bg:hsl(var(--wf-h) 45% 17%); --wf-line:hsl(var(--wf-h) 35% 30%); --wf-dot-l:62%;
+  --wf-bg-sl:45% 17%; --wf-line-sl:35% 30%; --wf-dot-l:62%;
   --shadow:0 4px 14px rgba(0,0,0,.55);
   color-scheme:dark}
