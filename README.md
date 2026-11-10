@@ -37,6 +37,7 @@ npm run check             # the prototype's smoke test
 | `web/js/main.js` | The page's entry: imports every module in order, then boots |
 | `web/js/{layoutmap,projlayout}.js` | The project layout: which layout keys it holds (pure), and capturing, applying, saving and resetting it |
 | `web/js/blocks/` | One module per block: renders it and registers its own `data-act` actions |
+| `web/js/notifications.js`, `web/js/notify-pending.js` | What needs you: the bell, its "Needs you" map and Chrome notifications; the pending state as pure functions |
 | `mcp/relay.js` | MCP server that lets agents list and message each other |
 | `test/` | Fixture store, goldens, unit tests |
 | `tools/` | Restart script, UI check |

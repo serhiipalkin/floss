@@ -2,7 +2,10 @@ import { A, nameOf } from './agents.js';
 import { wfFiles } from './blocks/docs.js';
 import { latest, marked, versions } from './blocks/floating.js';
 import { goTo } from './blocks/graph.js';
+import { closeDlg, openDlg } from './dialogs.js';
+import { mapHTML } from './layout.js';
 import { addItem, emptyPending, newFiles, openAsks } from './notify-pending.js';
+import { on } from './router.js';
 import { S, UI, inBlock, inWf } from './state.js';
 import { $ } from './util.js';
 
@@ -37,11 +40,15 @@ function sweep() {
   l.forEach((it) => gone.add(it.key));
   if (l.length) rebuild();
 }
+let painted = ''; // the pending keys the open "Needs you" dialog shows
 function bellPaint() {
   const n = pending.size, b = $('#bell');
   b.hidden = !n;
   b.setAttribute('aria-label', `${n} block${n === 1 ? ' needs' : 's need'} you`);
   $('#belln').textContent = n;
+  const sig = [...pending.values()].flat().map((it) => it.key).join(' ');
+  if (sig !== painted && UI.dlg && UI.dlg.kind === 'notify') openDlg(UI.dlg); // a dialog does not follow live updates by itself
+  painted = sig;
 }
 const io = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? onScreen.add(e.target.dataset.blk) : onScreen.delete(e.target.dataset.blk); sweep(); bellPaint(); });
 // After every paint: blocks come and go (a chat moved to its own block), and the view may have changed.
@@ -105,3 +112,27 @@ export function notifyReset() {
 // Coming back to the page: what is on screen now counts as seen.
 document.addEventListener('visibilitychange', () => { sweep(); bellPaint(); });
 addEventListener('focus', () => { sweep(); bellPaint(); });
+
+/* ---------- the bell's dialog: the view's blocks as a map, those that need you marked; the permission to notify at its top ---------- */
+// Permission is read each time it paints: it can change in Chrome's site settings while the page is open.
+function permHTML() {
+  if (!('Notification' in window) || !window.Notification) return '<p>Notifications aren\'t available in this browser; the bell still shows what needs you.</p>';
+  if (Notification.permission === 'default') return '<div class="row" style="flex-wrap:wrap"><button class="pri" data-act="bellperm">Enable notifications</button><span class="muted" style="font-size:12px">Get a notification when Floss is in the background.</span></div>';
+  if (Notification.permission === 'denied') return '<p>Chrome is blocking notifications for this page. Allow them in the site settings (the icon left of the address). macOS System Settings &gt; Notifications must also allow Chrome.</p>';
+  return '';
+}
+export function notifyHTML() {
+  const its = [...pending.values()].flat(), asks = new Set(its.filter((it) => it.kind === 'ask' && it.block === 'chats').map((it) => it.chat));
+  return `<h2>Needs you</h2>${permHTML()}<p>${its.length ? 'Click a marked block to go to it.' : 'Nothing needs you right now.'}</p>
+    <div class="arrs nmap">${mapHTML({ act: 'bellgo', hot: new Set(pending.keys()), asks })}</div><div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
+}
+export const openNotify = () => openDlg({ kind: 'notify' });
+
+on('bell', (b, id, e) => { return openNotify(); });
+on('bellperm', (b, id, e) => { return Notification.requestPermission().then(() => { if (UI.dlg && UI.dlg.kind === 'notify') openDlg(UI.dlg); }); });
+// A card: go to its block, through its first item if it has one (clearing it); a marked chat in Chats: to that chat.
+on('bellgo', (b, id, e) => {
+  const l = pending.get(id) || [], it = b.dataset.chat ? l.find((x) => x.chat === b.dataset.chat) : l[0];
+  closeDlg();
+  return it ? notifyGo(it) : goTo(id);
+});

@@ -15,7 +15,7 @@ if (!pw || !shell) { console.error('ui-check needs Playwright in the npx cache a
 const { chromium } = createRequire(import.meta.url)(pw);
 
 // Actions that only change what the page shows: never send, delete, run or start anything.
-const SAFE = ['open', 'phase', 'wf', 'bcoll', 'ccoll', 'rcoll', 'showarch', 'showvarch', 'showdarch', 'fx', 'graph', 'seg', 'chblk', 'chback', 'lc', 'cgrp', 'tout', 'vopen', 'vclose', 'arrange', 'arrrowfold', 'dlgx', 'theme'];
+const SAFE = ['open', 'phase', 'wf', 'bcoll', 'ccoll', 'rcoll', 'showarch', 'showvarch', 'showdarch', 'fx', 'graph', 'seg', 'chblk', 'chback', 'lc', 'cgrp', 'tout', 'vopen', 'vclose', 'arrange', 'arrrowfold', 'dlgx', 'bell', 'theme'];
 
 const srv = await startServer();
 const browser = await chromium.launch({ executablePath: shell });
@@ -38,6 +38,14 @@ try {
       if (!st) errors.push(`${scheme} ${width}px: a re-render scrolled the long draft back to its top`);
       await tx.fill('');
     }
+    // An open question, as the server sends it: the bell shows, and its "Needs you" dialog has a marked card to go to (which clears it).
+    // A second one keeps the bell up for the safe actions.
+    const ask = (rid) => page.evaluate(async (rid) => { const { apply } = await import('/js/sse.js'); const { S } = await import('/js/state.js'); const id = Object.keys(S.agents)[0];
+      apply({ t: 'item', id, i: S.agents[id].items.length, item: { k: 'ask', rid, tool: 'AskUserQuestion', state: 'open', qs: [{ question: 'Which?', options: [{ label: 'A' }] }] } }); }, rid);
+    await ask('ui-check-1');
+    if (await page.isHidden('#bell')) errors.push(`${scheme} ${width}px: an open question did not show the bell`);
+    else { await page.click('#bell'); await page.click('#dlg .arrc.hot', { timeout: 2000 }).catch(() => errors.push(`${scheme} ${width}px: "Needs you" has no marked block`)); await page.waitForTimeout(80); }
+    await ask('ui-check-2');
     for (const act of SAFE) {
       const el = (await page.$$(`[data-act="${act}"]`))[0];
       if (el && (await el.isVisible())) { await el.click({ timeout: 2000 }).catch(() => {}); await page.waitForTimeout(80); }

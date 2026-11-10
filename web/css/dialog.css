@@ -23,6 +23,14 @@
 .arrc.ph{opacity:.4;border-style:dashed;border-color:var(--accent)}
 .arrc i{display:block;height:6px;border-radius:3px;background:var(--surface-2)}
 .arrg{grid-auto-rows:minmax(110px,auto)}
+/* the bell's "Needs you": the same map, read-only and small enough for a narrow window; blocks that need you are filled, their outline pulsing; the rest dimmed */
+.nmap .arr{grid-template-columns:repeat(var(--lc),minmax(0,1fr));gap:6px}
+.nmap .arrcol{min-height:0;padding:6px;gap:6px} .nmap .arrcol::after{content:none}
+.nmap .arrc{min-height:52px;padding:8px 10px;cursor:pointer} .nmap .arrc.coll{min-height:0}
+.nmap .arrc.dim{opacity:.5} .nmap .arrc:hover{border-color:var(--muted)}
+.nmap .arrc.hot{background:var(--warn-bg);border-color:var(--warn)}
+.nmap .arrc.hot::before{content:"";position:absolute;inset:-3px;border:2px solid var(--warn);border-radius:10px;pointer-events:none;animation:pulse 1.2s infinite}
+.nmap .arrc .ask{color:var(--fg);font-weight:600} .nmap .arrc .ask::before{content:"● ";color:var(--warn)}
 
 /* dialog */
 .scrim{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-start;justify-content:center;padding:64px 16px;z-index:20}

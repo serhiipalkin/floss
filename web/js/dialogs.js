@@ -5,6 +5,7 @@ import { openVisual } from './blocks/floating.js';
 import { archUp } from './blocks/repos.js';
 import { taskDlgHTML, taskFromDlg, taskSave } from './blocks/tasks.js';
 import { arrangeHTML } from './layout.js';
+import { notifyHTML } from './notifications.js';
 import { render, toEnd } from './render.js';
 import { on } from './router.js';
 import { S, UI, curWf, inWf, projOf } from './state.js';
@@ -50,6 +51,7 @@ export function tplsDlgHTML(d) {
 }
 export function dlgHTML(d) {
   if (d.kind === 'arrange') return arrangeHTML(d.what);
+  if (d.kind === 'notify') return notifyHTML();
   if (d.kind === 'tpl') return tplDlgHTML(d);
   if (d.kind === 'tpls') return tplsDlgHTML(d);
   if (d.kind === 'task') return taskDlgHTML(d);
@@ -111,7 +113,7 @@ export function dlgSay(text, ok) {
 // The page hears of a new project or workflow over SSE, maybe after the answer: add it now so switchWf finds its project's layout.
 const have = (list, x) => { if (!list.some((y) => y.id === x.id)) list.push(x); };
 export const sameDirs = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-export function openDlg(d) { UI.dlg = d; $('#dlg').innerHTML = `<div class="scrim" data-act="dlgx"><div class="dlg${d.kind === 'arrange' ? ' wide' : ''}" role="dialog" aria-modal="true">${dlgHTML(d)}</div></div>`; const t = $('#dlg input, #dlg textarea'); if (t) t.focus(); }
+export function openDlg(d) { UI.dlg = d; $('#dlg').innerHTML = `<div class="scrim" data-act="dlgx"><div class="dlg${d.kind === 'arrange' || d.kind === 'notify' ? ' wide' : ''}" role="dialog" aria-modal="true">${dlgHTML(d)}</div></div>`; const t = $('#dlg input, #dlg textarea'); if (t) t.focus(); }
 export function closeDlg() { UI.dlg = null; $('#dlg').innerHTML = ''; }
 // Back to the template list the edit dialog came from, refreshed; else closed.
 export function tplBack() { const b = UI.dlg && UI.dlg.back; if (b) { delete b.del; delete b.err; openDlg(b); } else closeDlg(); }
@@ -123,7 +125,7 @@ export async function post(url, data, method = 'POST') {
 }
 export async function dlgOk() {
   const d = UI.dlg, f = {};
-  if (d.confirm || d.del || d.kind === 'arrange' || d.kind === 'tpls') return; // deleting needs the button, not Ctrl+Enter; arranging has nothing to submit
+  if (d.confirm || d.del || d.kind === 'arrange' || d.kind === 'tpls' || d.kind === 'notify') return; // deleting needs the button, not Ctrl+Enter; arranging and "Needs you" have nothing to submit
   document.querySelectorAll('#dlg [data-f]').forEach((x) => (f[x.dataset.f] = x.value.trim()));
   const hue = $('#dlg input[name=wfhue]:checked'); if (hue) f.hue = +hue.value;
   const scope = $('#dlg input[name=tplscope]:checked'); if (scope) f.wf = scope.value || null;
