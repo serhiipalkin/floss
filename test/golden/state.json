@@ -342,5 +342,25 @@
    "hue": 15,
    "project": "proj-2"
   }
+ ],
+ "projects": [
+  {
+   "id": "proj-1",
+   "name": "Fixture workflow",
+   "dirs": [
+    "@WORK@"
+   ],
+   "layout": null,
+   "created": "@NOW@"
+  },
+  {
+   "id": "proj-2",
+   "name": "Second workflow",
+   "dirs": [
+    "@WORK@/sub"
+   ],
+   "layout": null,
+   "created": "@NOW@"
+  }
  ]
 }

@@ -1,0 +1,65 @@
+// Projects: a name, folders and an optional project layout (the page's saved block arrangement); each holds workflows.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { clip } from '../agents/labels.js';
+import { REPO, TRASH, PROJ_DIR } from '../config.js';
+import { emit } from '../http/sse.js';
+import { flush, saveProject } from '../store/persist.js';
+import { projects, workflows, nextSeq } from '../store/state.js';
+
+// Folders typed by the user: one per line or as an array; ~ expands; each must be an existing directory.
+export function cleanDirs(v) {
+  const list = (Array.isArray(v) ? v : String(v || '').split('\n')).map((d) => String(d).trim()).filter(Boolean)
+    .map((d) => path.resolve(REPO, d.replace(/^~(?=$|\/)/, os.homedir())));
+  const bad = list.filter((d) => { try { return !fs.statSync(d).isDirectory(); } catch { return true; } });
+  if (bad.length) throw new Error(`Not a folder: ${bad.join(', ')}`);
+  return [...new Set(list)];
+}
+const isDir = (d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } };
+export const existingDirs = (p) => p.dirs.filter(isDir);
+const idNum = (p) => +p.id.slice(5);
+// The project a workflow joins when none is named: the lowest id, or a new one named like the workflow.
+export function defaultProject(name, dirs) {
+  const lowest = Object.values(projects).sort((a, b) => idNum(a) - idNum(b))[0];
+  return lowest || newProject(name, dirs);
+}
+
+const send = () => emit({ t: 'projects', projects: Object.values(projects) });
+const cleanName = (name, fallback) => clip(String(name || '').trim() || fallback, 60);
+const LAYOUT_KEYS = 200;
+function cleanLayout(v) {
+  const keys = v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v) : null;
+  if (!keys || keys.length > LAYOUT_KEYS || keys.some((k) => !k.startsWith('floss.'))) throw new Error(`A layout is an object of at most ${LAYOUT_KEYS} floss.* keys`);
+  return v;
+}
+
+export function newProject(name, dirs) {
+  const p = { id: `proj-${nextSeq('proj')}`, name: '', dirs: cleanDirs(dirs), layout: null, created: Date.now() };
+  p.name = cleanName(name, `Project ${idNum(p)}`);
+  projects[p.id] = p;
+  send();
+  saveProject(p.id);
+  return p;
+}
+// Edit: any of name, dirs, layout. ifEmpty keeps a layout the project already has (the page's one-time upload of an old workflow's).
+export function editProject(p, b) {
+  if ('name' in b && !String(b.name || '').trim()) throw new Error('Write a name first');
+  const dirs = 'dirs' in b ? cleanDirs(b.dirs) : p.dirs;
+  const layout = 'layout' in b && !(b.ifEmpty && p.layout) ? cleanLayout(b.layout) : p.layout;
+  if ('name' in b) p.name = cleanName(b.name);
+  p.dirs = dirs;
+  p.layout = layout;
+  send();
+  saveProject(p.id);
+  return p;
+}
+// The file goes to trash/ like a deleted workflow's.
+export function deleteProject(p) {
+  if (Object.values(workflows).some((w) => w.project === p.id)) throw new Error('Project still has workflows');
+  flush();
+  fs.mkdirSync(TRASH, { recursive: true });
+  fs.renameSync(path.join(PROJ_DIR, `${p.id}.json`), path.join(TRASH, `${p.id}-${Date.now()}.json`));
+  delete projects[p.id];
+  send();
+}

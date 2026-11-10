@@ -9,6 +9,7 @@ import { router } from './http/router.js';
 import { routes as httpRoutes } from './http/routes.js';
 import { routes as agentRoutes } from './agents/routes.js';
 import { routes as workflowRoutes } from './workflows/routes.js';
+import { routes as projectRoutes } from './projects/routes.js';
 import { routes as templateRoutes } from './templates/routes.js';
 import { routes as visualRoutes } from './visuals/routes.js';
 import { routes as gitRoutes } from './git/routes.js';
@@ -69,7 +70,7 @@ import { newWorkflow, pickHue } from './workflows/workflows.js';
 
 
 const server = http.createServer(router([
-  ...httpRoutes, ...agentRoutes, ...workflowRoutes, ...templateRoutes, ...visualRoutes, ...gitRoutes, ...fileRoutes, ...taskRoutes, ...noteRoutes, ...settingsRoutes,
+  ...httpRoutes, ...agentRoutes, ...workflowRoutes, ...projectRoutes, ...templateRoutes, ...visualRoutes, ...gitRoutes, ...fileRoutes, ...taskRoutes, ...noteRoutes, ...settingsRoutes,
 ]));
 
 

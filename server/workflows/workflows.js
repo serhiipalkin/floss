@@ -1,23 +1,15 @@
 // Workflows: a name, folders and a color; each holds its agents, chats and views.
-// Folders typed by the user: one per line or as an array; ~ expands; each must be an existing directory.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { clip } from '../agents/labels.js';
-import { REPO, TPL_WF, TRASH, WF_DIR, logPath } from '../config.js';
+import { TPL_WF, TRASH, WF_DIR, logPath } from '../config.js';
 import { snapshot } from '../http/snapshot.js';
 import { emit } from '../http/sse.js';
 import { flush, save } from '../store/persist.js';
-import { agents, links, procs, seqs, waiting, workflows, nextSeq } from '../store/state.js';
+import { cleanDirs, defaultProject, existingDirs } from '../projects/projects.js';
+import { agents, links, procs, projects, seqs, waiting, workflows, nextSeq } from '../store/state.js';
 
-export function cleanDirs(v) {
-  const list = (Array.isArray(v) ? v : String(v || '').split('\n')).map((d) => String(d).trim()).filter(Boolean)
-    .map((d) => path.resolve(REPO, d.replace(/^~(?=$|\/)/, os.homedir())));
-  const bad = list.filter((d) => { try { return !fs.statSync(d).isDirectory(); } catch { return true; } });
-  if (bad.length) throw new Error(`Not a folder: ${bad.join(', ')}`);
-  return [...new Set(list)];
-}
 // The hue (of 24, 15° apart) farthest from every other workflow's, so each top bar stands apart from the rest.
 export function pickHue() {
   const used = Object.values(workflows).map((w) => w.hue).filter(Number.isFinite), gap = (a, b) => Math.min(Math.abs(a - b), 360 - Math.abs(a - b));
@@ -26,8 +18,12 @@ export function pickHue() {
   return best;
 }
 export const okHue = (h) => Number.isInteger(h) && h >= 0 && h < 360;
-export function newWorkflow(name, dirs, hue) {
-  const w = { id: `wf-${nextSeq('wf')}`, name: clip(String(name || '').trim() || `Workflow ${seqs.wf}`, 60), dirs: cleanDirs(dirs), created: Date.now(), phase: 0, openChats: [], hue: okHue(hue) ? hue : pickHue() };
+// project: an id; without one the workflow joins the default project. Omitted dirs copy the project's folders that still exist.
+export function newWorkflow(name, dirs, hue, project) {
+  if (project != null && !projects[project]) throw new Error('No such project');
+  const wfName = clip(String(name || '').trim() || `Workflow ${seqs.wf + 1}`, 60), own = dirs === undefined ? undefined : cleanDirs(dirs);
+  const p = projects[project] || defaultProject(wfName, own || []);
+  const w = { id: `wf-${nextSeq('wf')}`, name: wfName, dirs: own || existingDirs(p), project: p.id, created: Date.now(), phase: 0, openChats: [], hue: okHue(hue) ? hue : pickHue() };
   workflows[w.id] = w;
   emit({ t: 'workflows', workflows: Object.values(workflows) });
   save(w.id);
