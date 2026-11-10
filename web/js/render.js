@@ -4,7 +4,7 @@ import { FILES, filesArchN, filesHTML, sortHTML, wfFiles } from './blocks/docs.j
 import { favList, favsHTML } from './blocks/favs.js';
 import { myNotes, notesAddHTML, notesHTML } from './blocks/notes.js';
 import { filesPaint } from './blocks/files.js';
-import { archToggleHTML, flowHTML, isArch } from './blocks/flow.js';
+import { archToggleHTML, flowHTML, flowSortHTML, isArch } from './blocks/flow.js';
 import { repoRows, reposHTML, wdirsHTML, wfDirs } from './blocks/repos.js';
 import { TK, tasksHTML, tasksLoad } from './blocks/tasks.js';
 import { S, UI, curWf, drag, inWf, live } from './state.js';
@@ -35,7 +35,7 @@ export function paint() {
   chatBlocksPaint();
   try { // a block that fails to render must not leave the chats scrolled to the top and the message box unfocused
     $('#cols').innerHTML = segHTML('cols', 'Chat columns', [[0, 'Auto', 'One column per open chat'], [1, '1', '1 column'], [2, '2', '2 columns'], [3, '3', '3 columns']]);
-    $('#flow').innerHTML = flowHTML(); $('#farch').innerHTML = archToggleHTML(Object.values(S.agents).filter((a) => inWf(a) && isArch(a)).length, UI.showArch, 'showarch');
+    $('#flow').innerHTML = flowHTML(); $('#fsort').innerHTML = flowSortHTML(); $('#farch').innerHTML = archToggleHTML(Object.values(S.agents).filter((a) => inWf(a) && isArch(a)).length, UI.showArch, 'showarch');
     for (const [k, [, show, act, , , sort]] of Object.entries(FILES)) { $(`#b-${k}`).innerHTML = filesHTML(k); $(`#sort-${k}`).innerHTML = (k === 'vis' ? `<button class="ghost tplb" data-act="tpls" aria-label="Templates" title="Rename, move or delete visual templates">${I('tpl')}<span class="bl">Templates</span></button>` : '') + sortHTML(sort); $(`#cnt-${k}`).textContent = wfFiles(k).length || ''; $(`#arch-${k}`).innerHTML = archToggleHTML(filesArchN(k), UI[show], act); }
     $('#b-wdirs').innerHTML = wdirsHTML(); $('#sort-wdirs').innerHTML = `<button class="ghost" data-act="wfrename" title="Add or remove this workflow's folders">Edit folders</button>`; $('#cnt-wdirs').textContent = wfDirs().length;
     filesPaint();

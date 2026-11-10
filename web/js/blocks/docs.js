@@ -1,4 +1,4 @@
-import { A, nameOf, rootOf } from '../agents.js';
+import { A, famAt, nameOf, rootOf } from '../agents.js';
 import { favBtn } from './favs.js';
 import { latest, marked, openVisual, toggleMark, versions } from './floating.js';
 import { archBtnHTML } from './flow.js';
@@ -25,12 +25,6 @@ export const wfFiles = (blk) => FILES[blk][0]().filter((v) => inWf(A(v.agent)) &
 // "By agent" groups files under the main agent of whoever wrote them (sub-agents and forks count as theirs). A group's time is the latest
 // of its files and of any message or tool call (not notes like "Stopped with the server") by that agent, its sub-agents, or agents connected
 // to them by send_to; groups go most recent first, so new activity anywhere in the family moves its whole group to the top.
-export const lastAt = (a) => { for (let i = (a.items || []).length - 1; i >= 0; i--) { const it = a.items[i]; if (it && it.at && it.k !== 'note') return it.at; } return a.created || 0; };
-export function famAt(root) {
-  const fam = new Set(Object.values(S.agents).filter((a) => rootOf(a) === root).map((a) => a.id));
-  for (const l of S.links) { if (fam.has(l.from)) fam.add(l.to); else if (fam.has(l.to)) fam.add(l.from); }
-  return Math.max(...[...fam].map((id) => A(id) ? lastAt(A(id)) : 0));
-}
 export function fileGroups(vs) {
   const g = new Map();
   for (const v of vs) { const r = rootOf(A(v.agent)); if (!g.has(r)) g.set(r, { r, vs: [], t: 0 }); const x = g.get(r); x.vs.push(v); x.t = Math.max(x.t, v.t); }

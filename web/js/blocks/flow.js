@@ -1,4 +1,4 @@
-import { fst, kidsOf, kindLabel, nameOf, owned, roots } from '../agents.js';
+import { famAt, fst, kidsOf, kindLabel, nameOf, owned, roots } from '../agents.js';
 import { favBtn } from './favs.js';
 import { render } from '../render.js';
 import { on } from '../router.js';
@@ -63,9 +63,10 @@ export function hitHTML(a) {
   return `<div class="fhit"><b>${mine ? 'You' : other ? 'In chat' : 'Task'}:</b> ${mark(snip, t)}</div>`;
 }
 export const subTree = (id) => kidsOf(id).filter(shownInFlow).map((k) => { const t = subTree(k.id); return `<div class="fnode">${miniBox(k)}${t ? `<div class="frows">${t}</div>` : ''}</div>`; }).join('');
+export const flowSortHTML = () => `<span class="seg" role="group" aria-label="Sort">${[[0, 'Recent', 'Lanes with the latest activity first'], [1, 'Name', 'Lanes by agent name, A to Z']].map(([n, t, tip]) => `<button data-act="seg" data-k="fSort" data-n="${n}" aria-pressed="${UI.fSort === n}" title="${tip}">${t}</button>`).join('')}</span>`;
 export function flowHTML() {
   if (!roots().length) return `<div class="empty">No agents yet. <button class="pri" data-act="new">New agent</button></div>`;
-  const R = roots().filter(shownInFlow);
+  const R = roots().filter(shownInFlow).sort(UI.fSort ? (a, b) => a.title.localeCompare(b.title) : (a, b) => famAt(b) - famAt(a));
   if (!R.length && !roots().some(inFlow)) return `<div class="empty">Every agent here is archived. <button data-act="showarch">Show archived</button></div>`;
   if (!R.length) return `<div class="empty">No chats match “${esc(UI.q.trim())}”.</div>`;
   return `<div class="flanes" style="--n:${Math.min(R.length, 3)}">${R.map((r) => { const t = subTree(r.id); return `<div class="flane">${topBox(r)}<div class="frows">${t || UI.q.trim() ? t : '<div class="empty">Sub-agents show up here: forks you start, and ones the agent starts itself.</div>'}</div></div>`; }).join('')}</div>`;

@@ -18,3 +18,11 @@ export const nameOf = (a) => a.kind === 'builtin' ? (a.subtype || 'Sub-agent') :
 export const usageText = (a) => { const u = a.usage; if (!u) return '';
   if (a.kind === 'builtin') return `${u.total_tokens} tokens · ${u.tool_uses} tool use${u.tool_uses === 1 ? '' : 's'} · ${(u.duration_ms / 1000).toFixed(1)}s`;
   return `$${(u.cost ?? 0).toFixed(4)} list price · turns ${u.turns} · in ${u.in} / out ${u.out} / cache read ${u.cacheRead} / write ${u.cacheWrite}`; };
+// A main agent's family: its sub-agents and forks, plus agents connected to them by send_to. Its time is the latest message or tool call
+// (not notes like "Stopped with the server") in any of them.
+export const lastAt = (a) => { for (let i = (a.items || []).length - 1; i >= 0; i--) { const it = a.items[i]; if (it && it.at && it.k !== 'note') return it.at; } return a.created || 0; };
+export function famAt(root) {
+  const fam = new Set(Object.values(S.agents).filter((a) => rootOf(a) === root).map((a) => a.id));
+  for (const l of S.links) { if (fam.has(l.from)) fam.add(l.to); else if (fam.has(l.to)) fam.add(l.from); }
+  return Math.max(...[...fam].map((id) => A(id) ? lastAt(A(id)) : 0));
+}
