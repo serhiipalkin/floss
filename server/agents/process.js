@@ -38,6 +38,8 @@ export function fetchCommands() {
   });
   child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request: { subtype: 'initialize' } }) + '\n');
 }
+// Every agent is told this: Floss shows the pages it makes, so a browser would be a second, unlisted copy of the same page.
+const PAGES_PROMPT = 'Pages for the user (the brainstorming visual companion) belong in Floss. Do not open them in a browser: no `open`, and no `--open` for start-server.sh. Write each page with the Write tool into the session\'s content folder (screen_dir in its server-info), so Floss lists it in the Visual block and shows it in its panel.';
 // fork: a parent session id to branch from. resume: continue this agent's own session after it stopped.
 export function spawnAgent(a, { fork, resume } = {}) {
   const env = childEnv();
@@ -50,7 +52,7 @@ export function spawnAgent(a, { fork, resume } = {}) {
     a.dirs = fs0.filter((d) => d !== a.cwd);
   }
   const cwd = a.cwd || REPO;
-  const args = [...BASE_ARGS, ...(a.dirs?.length ? ['--add-dir', ...a.dirs] : []), '--model', a.model, '--mcp-config', mcpConfig(a.id)];
+  const args = [...BASE_ARGS, ...(a.dirs?.length ? ['--add-dir', ...a.dirs] : []), '--model', a.model, '--mcp-config', mcpConfig(a.id), '--append-system-prompt', PAGES_PROMPT];
   if (fork) args.push('--resume', fork, '--fork-session');   // new session id, parent's history
   else if (resume) args.push('--resume', a.sessionId);      // same session, picks up where it stopped
   else { a.sessionId = crypto.randomUUID(); args.push('--session-id', a.sessionId); }

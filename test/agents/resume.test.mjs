@@ -14,5 +14,6 @@ test('a stopped agent saved without dirs resumes its session when messaged', asy
   await srv.stop();
   assert.equal(res.status, 200, JSON.stringify(body));
   assert.match(fs.readFileSync(mark, 'utf8'), /--resume s-4/);
+  assert.match(fs.readFileSync(mark, 'utf8'), /--append-system-prompt .*Visual block/);
   fs.rmSync(path.dirname(mark), { recursive: true });
 });
