@@ -1,0 +1,33 @@
+{
+  "base_commit": "2ebbebbc4ada5c614d26483f08369cc019e8d2c4",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:f02e72686f494f86c6281d0b329a44250233d6b29f63cd3825dbb13f1314114c",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-11T133438Z-add-archive-workflow-feature-7484",
+  "request_slug": "add-archive-workflow-feature",
+  "session_id": "98ec9ff9-c4f6-4682-8ba6-1392c83a1bd4",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-11T13:34:38Z"
+}
