@@ -7,7 +7,7 @@ import { TPL_WF, TRASH, WF_DIR, logPath } from '../config.js';
 import { snapshot } from '../http/snapshot.js';
 import { emit } from '../http/sse.js';
 import { flush, save } from '../store/persist.js';
-import { cleanDirs, defaultProject, existingDirs } from '../projects/projects.js';
+import { cleanDirs, defaultProject, existingDirs, lastOrder } from '../projects/projects.js';
 import { agents, links, procs, projects, seqs, waiting, workflows, nextSeq } from '../store/state.js';
 
 // The hue (of 24, 15° apart) farthest from every other workflow's, so each top bar stands apart from the rest.
@@ -23,7 +23,8 @@ export function newWorkflow(name, dirs, hue, project) {
   if (project != null && !Object.hasOwn(projects, project)) throw new Error('No such project');
   const wfName = clip(String(name || '').trim() || `Workflow ${seqs.wf + 1}`, 60), own = dirs === undefined ? undefined : cleanDirs(dirs);
   const p = project != null ? projects[project] : defaultProject(wfName, own || []);
-  const w = { id: `wf-${nextSeq('wf')}`, name: wfName, dirs: own || existingDirs(p), project: p.id, created: Date.now(), phase: 0, openChats: [], hue: okHue(hue) ? hue : pickHue() };
+  const order = lastOrder(Object.values(workflows).filter((x) => x.project === p.id));
+  const w = { id: `wf-${nextSeq('wf')}`, name: wfName, dirs: own || existingDirs(p), project: p.id, created: Date.now(), phase: 0, openChats: [], hue: okHue(hue) ? hue : pickHue(), order };
   workflows[w.id] = w;
   emit({ t: 'workflows', workflows: Object.values(workflows) });
   save(w.id);

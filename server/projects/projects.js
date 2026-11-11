@@ -19,9 +19,9 @@ export function cleanDirs(v) {
 const isDir = (d) => { try { return fs.statSync(d).isDirectory(); } catch { return false; } };
 export const existingDirs = (p) => p.dirs.filter(isDir);
 const idNum = (p) => +p.id.slice(5);
-// The project a workflow joins when none is named: the lowest id, or a new one named like the workflow.
+// The project a workflow joins when none is named: the lowest id not archived, or a new one named like the workflow.
 export function defaultProject(name, dirs) {
-  const lowest = Object.values(projects).sort((a, b) => idNum(a) - idNum(b))[0];
+  const lowest = Object.values(projects).filter((p) => !p.archived).sort((a, b) => idNum(a) - idNum(b))[0];
   return lowest || newProject(name, dirs);
 }
 
@@ -34,15 +34,27 @@ function cleanLayout(v) {
   return v;
 }
 
+// One past the highest order among items: a new or moved one goes last.
+export const lastOrder = (items) => 1 + Math.max(-1, ...items.map((x) => x.order).filter(Number.isFinite));
+// ids must name every item once; each then gets its place in ids as its order.
+export function reorder(items, ids) {
+  const all = new Set(items.map((x) => x.id));
+  if (!Array.isArray(ids) || ids.length !== all.size || new Set(ids).size !== ids.length || !ids.every((id) => all.has(id))) throw new Error('Send every id once');
+  const at = new Map(ids.map((id, i) => [id, i]));
+  for (const x of items) x.order = at.get(x.id);
+}
+// archived is kept only while true, so an unarchived item looks like one never archived.
+export function setArchived(x, on) { if (on) x.archived = true; else delete x.archived; }
+
 export function newProject(name, dirs) {
-  const p = { id: `proj-${nextSeq('proj')}`, name: '', dirs: cleanDirs(dirs), layout: null, created: Date.now() };
+  const p = { id: `proj-${nextSeq('proj')}`, name: '', dirs: cleanDirs(dirs), layout: null, created: Date.now(), order: lastOrder(Object.values(projects)) };
   p.name = cleanName(name, `Project ${idNum(p)}`);
   projects[p.id] = p;
   send();
   saveProject(p.id);
   return p;
 }
-// Edit: any of name, dirs, layout. ifEmpty is the page's one-time upload of an old workflow's layout: taken only while the project
+// Edit: any of name, dirs, layout, archived. ifEmpty is the page's one-time upload of an old workflow's layout: taken only while the project
 // is marked upload (migrated) and has no layout. Any layout saved ends that.
 export function editProject(p, b) {
   if ('name' in b && !String(b.name || '').trim()) throw new Error('Write a name first');
@@ -53,9 +65,16 @@ export function editProject(p, b) {
   p.dirs = dirs;
   p.layout = layout;
   if (set) delete p.upload;
+  if ('archived' in b) setArchived(p, b.archived);
   send();
   saveProject(p.id);
   return p;
+}
+// Every project, in the order of ids.
+export function orderProjects(ids) {
+  reorder(Object.values(projects), ids);
+  for (const id of ids) saveProject(id);
+  send();
 }
 // The file goes to trash/ like a deleted workflow's.
 export function deleteProject(p) {
