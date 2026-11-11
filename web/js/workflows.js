@@ -1,13 +1,13 @@
 // Showing another workflow: nothing of the one left stays on screen. The floating panel closes, an unsent "New agent" (its
 // task, images and templates) waits for that workflow, its own layout loads, and the graphs read this one's repos.
-import { byAge, owned } from './agents.js';
+import { byAge } from './agents.js';
 import { setChatH } from './blocks/chats.js';
 import { FX } from './blocks/files.js';
 import { closeVisual } from './blocks/floating.js';
 import { GS, gKey, graphLoad } from './blocks/graph.js';
 import { TK } from './blocks/tasks.js';
 import { addDirs, closeDlg, dirsHTML, dlgSay, openDlg, pickDirs, post, sameDirs } from './dialogs.js';
-import { PH, phasesPaint } from './phases.js';
+import { phasesPaint } from './phases.js';
 import { applyIfNew, resetToProject, saveToProject } from './projlayout.js';
 import { render } from './render.js';
 import { on } from './router.js';
@@ -65,7 +65,7 @@ function projsHTML() {
   return [...S.projects].sort(byNum).map((p) => {
     const n = S.workflows.filter((w) => w.project === p.id).length, on = p === cur;
     // A project with no workflows has nothing to open: its chip opens the project's Edit dialog, where a workflow can be added.
-    return `<button class="proj${on ? ' on' : ''}" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? '' : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b><small>${n} workflow${n === 1 ? '' : 's'}</small></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>` : ''}`;
+    return `<button class="proj${on ? ' on' : ''}" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? '' : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>` : ''}`;
   }).join('');
 }
 
@@ -73,8 +73,8 @@ function projsHTML() {
 export function wfsHTML() {
   const pid = (curWf() || {}).project;
   const rows = S.workflows.filter((w) => w.project === pid).sort(byAge).map((w) => {
-    const ag = Object.values(S.agents).filter((a) => a.wf === w.id), n = ag.filter(owned).length, work = ag.filter((a) => a.status === 'working').length;
-    return `<button class="wf${w.id === UI.wf ? ' on' : ''}" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}" style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b><small>${n} agent${n === 1 ? '' : 's'}${work ? ` · ${work} working` : ''} · ${(PH[w.phase] || PH[0]).n}</small></button>${w.id === UI.wf ? '<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>' : ''}`;
+    const work = Object.values(S.agents).some((a) => a.wf === w.id && a.status === 'working');
+    return `<button class="wf${w.id === UI.wf ? ' on' : ''}" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}" style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf ? '<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>' : ''}`;
   }).join('');
   return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button data-act="projnew">New project</button></div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button data-act="wfnew">New workflow</button></div>`;
 }
