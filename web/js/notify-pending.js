@@ -42,3 +42,6 @@ export function openAsks(agents, arch = {}) {
   }
   return out;
 }
+// The bell's count across every workflow: one per block that needs you. An ask counts per chat (it may sit in a block of its own);
+// a doc or visual per workflow, view and block. Items carry wf, and a doc or visual its view (phase).
+export const bellCount = (items) => new Set(items.map((it) => `${it.wf}|${it.kind === 'ask' ? `chat:${it.chat}` : `${it.phase}:${it.block}`}`)).size;

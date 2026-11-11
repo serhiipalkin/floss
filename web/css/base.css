@@ -28,7 +28,10 @@ button.bell{display:inline-flex;align-items:center;gap:6px;color:var(--warn);bac
 .lim.warn .lim-m i{background:var(--warn)}
 .lim.bad .lim-m i{background:var(--bad)}
 .wrap{padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.sub{background:var(--surface);border-bottom:1px solid var(--line);padding:6px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sub{background:var(--surface);border-bottom:1px solid var(--line);padding:6px 16px;display:grid;grid-template-columns:minmax(max-content,1fr) auto 1fr;align-items:center;gap:6px 12px}
+/* the bell in the middle of the screen; phases on the left. Narrow: the bell on its own line above them */
+.sub .bell{grid-column:2;grid-row:1} .sub .steps{grid-column:1;grid-row:1}
+@media (max-width:800px){.sub{grid-template-columns:1fr} .sub .bell{grid-column:1;justify-self:center} .sub .steps{grid-row:2}}
 .wfs{display:flex;flex-direction:column;gap:4px;min-width:0}
 .projs,.wfrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
 .wfrow{border-top:1px solid hsl(var(--wf-h) var(--wf-line-sl));padding-top:4px}

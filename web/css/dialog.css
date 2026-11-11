@@ -24,6 +24,8 @@
 .arrc i{display:block;height:6px;border-radius:3px;background:var(--surface-2)}
 .arrg{grid-auto-rows:minmax(110px,auto)}
 /* the bell's "Needs you": the same map, read-only and small enough for a narrow window; blocks that need you are filled, their outline pulsing; the rest dimmed */
+.ntabs{flex-wrap:wrap;margin-top:10px} .ntabs button{display:inline-flex;align-items:center;gap:6px}
+.nother{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:10px;font-size:12px} .nother button{color:var(--fg)}
 .nmap .arr{grid-template-columns:repeat(var(--lc),minmax(0,1fr));gap:6px}
 .nmap .arrcol{min-height:0;padding:6px;gap:6px} .nmap .arrcol::after{content:none}
 .nmap .arrc{min-height:52px;padding:8px 10px;cursor:pointer} .nmap .arrc.coll{min-height:0}
