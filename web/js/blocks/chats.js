@@ -6,7 +6,7 @@ import { blkShow } from './graph.js';
 import { openDlg, openNew, post } from '../dialogs.js';
 import { render } from '../render.js';
 import { on } from '../router.js';
-import { addBlock, setLayout } from '../layout.js';
+import { addBlock, pickPlace, setLayout } from '../layout.js';
 import { collPaint } from '../side.js';
 import { S, UI, curChats, inBlock, inWf, setChats } from '../state.js';
 import { $, I, esc, store } from '../util.js';
@@ -134,10 +134,12 @@ on('askans', (b, id, e) => {
 on('open', (b, id, e) => { return openChat(id); });
 on('permit', (b, id, e) => { b.disabled = true; return post(`/api/agents/${id}/permit`, { rid: b.dataset.rid, allow: !!b.dataset.allow, always: !!b.dataset.always }).catch((er) => { b.disabled = false; alert(er.message); }); });
 on('chblk', (b, id, e) => {
-  setChats(curChats().filter((x) => x !== id));
-  chatSection(`c:${id}`); addBlock(`c:${id}`, 'chats');
-  render(true);
-  return openChat(id);
+  return pickPlace(`“${A(id).title}”`, (col) => {
+    setChats(curChats().filter((x) => x !== id));
+    chatSection(`c:${id}`); addBlock(`c:${id}`, 'chats', col);
+    render(true);
+    return openChat(id);
+  });
 });
 on('chback', (b, id, e) => { delete UI.fbh[`c:${id}`]; store.set('floss.fbh', UI.fbh); setLayout(UI.lay.filter((p) => p.id !== `c:${id}`)); return openChat(id); });
 on('close', (b, id, e) => { if (id === 'new') { UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; return render(true); } setChats(curChats().filter((x) => x !== id)); return render(true); });

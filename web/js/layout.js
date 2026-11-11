@@ -91,10 +91,11 @@ export function setLayout(lay, lr = UI.lr) {
   store.set(layKey('lay', UI.view), lay); store.set(layKey('lc', UI.view), UI.lc); store.set(layKey('lr', UI.view), lr);
   layoutPaint();
 }
-// Add block k below block after, in its column (first in the first column when after isn't there).
-export function addBlock(k, after) {
+// Add block k below block after, in its column (first in the first column when after isn't there); with col, at the end of column col.
+export function addBlock(k, after, col) {
   const at = UI.lay.findIndex((p) => p.id === after), lay = UI.lay.slice();
-  lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col });
+  if (col != null) lay.push({ id: k, col });
+  else lay.splice(at + 1, 0, { id: k, col: at < 0 ? 0 : UI.lay[at].col });
   setLayout(lay); collPaint();
 }
 export function ccSet(cc) { UI.cc = cc; store.set(layKey('cc', UI.view), cc); }
@@ -181,6 +182,18 @@ export function mapHTML(ro) {
   const many = UI.lr.length > 1;
   return UI.lr.map((k, r) => `<div class="arrrow${fold(r) ? ' fold' : ''}" data-arow="${r}"><div class="arrrh">${many ? `<span draggable="true" data-arowgrip="${r}" title="Drag onto another row to move this row there"><button class="ghost arrf" data-act="arrrowfold" data-i="${r}" aria-expanded="${!fold(r)}" aria-label="${fold(r) ? 'Unfold' : 'Fold'} row ${r + 1}" title="${fold(r) ? 'Show this row\'s columns' : 'Show only this row\'s title'}">${fold(r) ? '▸' : '▾'}</button><span aria-hidden="true">⠿</span>Row ${r + 1}${fold(r) ? `<small class="ell">${names(r)}</small>` : ''}</span>` : '<span></span>'}<button data-act="arrcoladd" data-i="${r}" title="Split this row: one more column at its right end">Add column</button>${many ? `<button data-act="arrrowdel" data-i="${r}" title="Its blocks move to the row above">Remove row</button>` : ''}</div>${fold(r) ? '' : `<div class="arr" style="--lc:${k}">${cols(r, k)}</div>`}</div>`).join('');
 }
+// Where a new block goes: the view's rows of columns, each a button listing its blocks; picking one runs go(col) with that column,
+// "New row" with a new bottom row's.
+export const pickPlace = (title, go) => openDlg({ kind: 'place', title, go });
+export function placeHTML(d) {
+  const n = UI.lc, name = (id) => { const b = $(`#live [data-blk="${CSS.escape(id)}"]`); return b ? esc(b.getAttribute('aria-label')) : ''; };
+  const col = (r, j) => { const c = rowStart(r) + j, l = UI.lay.filter((p) => Math.min(p.col, n - 1) === c).map((p) => name(p.id)).filter(Boolean);
+    return `<button class="arrcol plc" data-act="place" data-i="${c}" title="Put it at the end of row ${r + 1}, column ${j + 1}">${l.map((x) => `<span class="ell">${x}</span>`).join('') || '<span class="faint">Empty</span>'}</button>`; };
+  return `<h2>Move to a block</h2><p>Pick the column for ${esc(d.title)}; it goes at the end of that column.</p>
+    <div class="arrs nmap">${UI.lr.map((k, r) => `<div class="arr" style="--lc:${k}">${[...Array(k)].map((_, j) => col(r, j)).join('')}</div>`).join('')}
+    <button class="arrcol plc plnew" data-act="place" data-i="new" title="Add a row at the bottom and put it there"><span>New row</span></button></div>
+    <div class="acts"><button data-act="dlgx">Cancel</button></div>`;
+}
 // The blocks this view doesn't have yet; adding one puts it at the end of the first column.
 export function addHTML() {
   const l = BLKS().filter((id) => !UI.lay.some((p) => p.id === id));
@@ -199,6 +212,12 @@ on('arrrowdel', (b, id, e) => { delRow(+b.dataset.i); if (UI.dlg.fold) UI.dlg.fo
 on('arrrowfold', (b, id, e) => { const f = UI.dlg.fold || (UI.dlg.fold = []), r = +b.dataset.i; f[r] = !f[r]; return openDlg(UI.dlg); });
 on('arrcoladd', (b, id, e) => { addCol(+b.dataset.i); return openDlg(UI.dlg); });
 on('arrcoldel', (b, id, e) => { delCol(+b.dataset.i); return openDlg(UI.dlg); });
+on('place', (b, id, e) => {
+  const go = UI.dlg.go; let c = b.dataset.i;
+  closeDlg();
+  if (c === 'new') { addRow(); c = UI.lc - 1; }
+  return go(+c);
+});
 on('pin', (b, id, e) => { toggleMark(UI.pins, id); store.set('floss.pins', UI.pins); return render(true); });
 on('arrgo', (b, id, e) => {
   { // a card in Arrange: close it and go to that chat (its message box focused) or block

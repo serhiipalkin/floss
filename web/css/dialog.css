@@ -30,6 +30,10 @@
 .nmap .arrc.dim{opacity:.5} .nmap .arrc:hover{border-color:var(--muted)}
 .nmap .arrc.hot{background:var(--warn-bg);border-color:var(--warn)}
 .nmap .arrc.hot::before{content:"";position:absolute;inset:-3px;border:2px solid var(--warn);border-radius:10px;pointer-events:none;animation:pulse 1.2s infinite}
+/* placing a block: each column is a button listing its blocks' names */
+.plc{min-height:56px;font:inherit;font-size:12px;color:var(--fg);text-align:left;cursor:pointer} .plc span{display:block}
+.plc:hover,.plc:focus-visible{border-color:var(--accent);border-style:solid;background:var(--accent-bg)}
+.plnew{min-height:0;align-items:center;color:var(--muted)}
 .nmap .arrc .ask{color:var(--fg);font-weight:600} .nmap .arrc .ask::before{content:"● ";color:var(--warn)}
 
 /* dialog */

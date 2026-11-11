@@ -44,12 +44,12 @@ export function fileWf(id) {
   const v = S.visuals.find((x) => x.id === id) || S.docs.find((x) => x.id === id), t = !v && (S.templates.find((x) => x.id === id) || S.notes.find((x) => x.id === id));
   return v ? ag(A(v.agent)) : (t && t.wf) || null;
 }
-export function fileBlock(id) {
+export function fileBlock(id, col) {
   const k = `f:${id}`, v = fileOf(id);
   if (!v) return;
   if (!UI.lay.some((p) => p.id === k)) {
     fileSection(k, id, v);
-    addBlock(k, 'chats');
+    addBlock(k, 'chats', col);
   }
   const b = $(`#live [data-blk="${CSS.escape(k)}"]`);
   b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);

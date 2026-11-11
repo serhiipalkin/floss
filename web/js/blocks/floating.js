@@ -1,5 +1,6 @@
 import { ago } from './docs.js';
 import { fileBlock } from './fileblock.js';
+import { pickPlace } from '../layout.js';
 import { base, foldersOf } from './repos.js';
 import { post } from '../dialogs.js';
 import { on } from '../router.js';
@@ -156,7 +157,11 @@ on('vwin', (b, id, e) => { return popVisual(id); });
 on('vvers', (b, id, e) => { openVisual(id); const s = $('#vf [data-vver]'); s.focus(); try { s.showPicker(); } catch {} });
 on('linkcopy', (b, id, e) => { const f = b.closest('#vf') ? vfFrame() : b.closest('.fdp, section').querySelector('iframe'), u = new URL(f.src); if (f.dataset.n) u.hash = `L${f.dataset.n}`; return copyText(b, u.href); });
 on('vclose', (b, id, e) => { return closeVisual(); });
-on('vblock', (b, id, e) => { if (b.dataset.move) closeTab(id); return fileBlock(id); });
+// A file that isn't a block yet asks which column to go to first.
+on('vblock', (b, id, e) => {
+  const v = fileOf(id), go = (col) => { if (b.dataset.move) closeTab(id); return fileBlock(id, col); };
+  return v && !UI.lay.some((p) => p.id === `f:${id}`) ? pickPlace(`“${v.title}”`, go) : go();
+});
 on('vtab', (b, id, e) => { return show(id); });
 on('vtabx', (b, id, e) => { return closeTab(id); });
 on('vedit', (b, id, e) => { return post('/api/edit', { file: b.dataset.file }).then(() => { $('#vft').textContent = `Opened in ${S.editor.split(/\s/)[0]}`; }, (e) => { $('#vft').textContent = e.message; }); });

@@ -4,7 +4,7 @@ import { tplsFor } from './blocks/composer.js';
 import { openVisual } from './blocks/floating.js';
 import { archUp } from './blocks/repos.js';
 import { taskDlgHTML, taskFromDlg, taskSave } from './blocks/tasks.js';
-import { arrangeHTML } from './layout.js';
+import { arrangeHTML, placeHTML } from './layout.js';
 import { modelHTML, modelOk, openModel } from './model.js';
 import { notifyHTML } from './notifications.js';
 import { render, toEnd } from './render.js';
@@ -54,6 +54,7 @@ export function tplsDlgHTML(d) {
 export function dlgHTML(d) {
   if (d.kind === 'arrange') return arrangeHTML(d.what);
   if (d.kind === 'notify') return notifyHTML();
+  if (d.kind === 'place') return placeHTML(d);
   if (d.kind === 'model') return modelHTML(d);
   if (d.kind === 'tpl') return tplDlgHTML(d);
   if (d.kind === 'tpls') return tplsDlgHTML(d);
@@ -133,7 +134,7 @@ export async function post(url, data, method = 'POST') {
 }
 export async function dlgOk() {
   const d = UI.dlg, f = {};
-  if (d.confirm || d.del || d.kind === 'arrange' || d.kind === 'tpls' || d.kind === 'notify') return; // deleting needs the button, not Ctrl+Enter; arranging and "Needs you" have nothing to submit
+  if (d.confirm || d.del || d.kind === 'arrange' || d.kind === 'tpls' || d.kind === 'notify' || d.kind === 'place') return; // deleting needs the button, not Ctrl+Enter; arranging, "Needs you" and placing a block have nothing to submit
   document.querySelectorAll('#dlg [data-f]').forEach((x) => (f[x.dataset.f] = x.value.trim()));
   const hue = $('#dlg input[name=wfhue]:checked'); if (hue) f.hue = +hue.value;
   const scope = $('#dlg input[name=tplscope]:checked'); if (scope) f.wf = scope.value || null;
