@@ -61,28 +61,42 @@ function remember(id) {
 
 /* ---------- projects: each one groups workflows that share folders and a layout ---------- */
 export const byNum = (x, y) => x.id.slice(x.id.lastIndexOf('-') + 1) - y.id.slice(y.id.lastIndexOf('-') + 1);
+// The tabs in their on-screen order; Alt+1–9 and Alt+Shift+1–9 count along these.
+const projList = () => [...S.projects].sort(byNum);
+const wfList = () => { const pid = (curWf() || {}).project; return S.workflows.filter((w) => w.project === pid).sort(byAge); };
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+const keyHint = (shift, i) => (i < 9 ? ` title="${isMac ? `⌥${shift ? '⇧' : ''}` : `Alt+${shift ? 'Shift+' : ''}`}${i + 1}"` : '');
 function projsHTML() {
   const cur = projOf(UI.wf);
-  return [...S.projects].sort(byNum).map((p) => {
+  return projList().map((p, i) => {
     const n = S.workflows.filter((w) => w.project === p.id).length, on = p === cur;
     // A project with no workflows has nothing to open: its chip opens the project's Edit dialog, where a workflow can be added.
-    return `<button class="proj${on ? ' on' : ''}" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? '' : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>` : ''}`;
+    return `<button class="proj${on ? ' on' : ''}" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? keyHint(true, i) : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>` : ''}`;
   }).join('');
 }
 
 /* ---------- workflows: each one holds its own agents, chats and phase views ---------- */
 export function wfsHTML() {
-  const pid = (curWf() || {}).project;
-  const rows = S.workflows.filter((w) => w.project === pid).sort(byAge).map((w) => {
+  const rows = wfList().map((w, i) => {
     const work = Object.values(S.agents).some((a) => a.wf === w.id && a.status === 'working');
-    return `<button class="wf${w.id === UI.wf ? ' on' : ''}" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}" style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf ? '<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>' : ''}`;
+    return `<button class="wf${w.id === UI.wf ? ' on' : ''}" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}"${keyHint(false, i)} style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf ? '<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>' : ''}`;
   }).join('');
   return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button data-act="projnew">New project</button></div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button data-act="wfnew">New workflow</button></div>`;
 }
 
-on('proj', (b, id, e) => {
+// A project opens at the workflow last open in it.
+function openProj(id) {
   const ws = S.workflows.filter((w) => w.project === id).sort(byAge), last = store.get('floss.pwf', {})[id];
-  if (ws.length) return switchWf(ws.some((w) => w.id === last) ? last : ws[0].id);
+  if (ws.length) switchWf(ws.some((w) => w.id === last) ? last : ws[0].id);
+}
+on('proj', (b, id, e) => { return openProj(id); });
+// Alt+1–9 shows the Nth workflow of this project, Alt+Shift+1–9 the Nth project (by e.code: on a Mac, Option changes the key typed).
+document.addEventListener('keydown', (e) => {
+  const n = /^Digit([1-9])$/.exec(e.code);
+  if (!n || !e.altKey || e.metaKey || e.ctrlKey || e.isComposing || UI.dlg) return;
+  const x = (e.shiftKey ? projList() : wfList())[n[1] - 1];
+  e.preventDefault();
+  if (x) e.shiftKey ? openProj(x.id) : switchWf(x.id);
 });
 
 on('wf', (b, id, e) => { return switchWf(id); });
