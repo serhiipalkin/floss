@@ -10,7 +10,8 @@ test('a stopped agent saved without dirs resumes its session when messaged', asy
   const srv = await startServer({ env: { CLAUDE_BIN: path.join(ROOT, 'test/fixtures/claude-marker.sh'), MARK: mark } });
   const res = await fetch(srv.url + '/api/agents/agent-4/send', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'hi' }) });
   const body = await res.json();
-  await new Promise((r) => setTimeout(r, 300));
+  // The stand-in claude writes the mark when spawned; under a loaded test run that can take more than a moment.
+  for (const t0 = Date.now(); !fs.existsSync(mark) && Date.now() - t0 < 5000; ) await new Promise((r) => setTimeout(r, 50));
   await srv.stop();
   assert.equal(res.status, 200, JSON.stringify(body));
   assert.match(fs.readFileSync(mark, 'utf8'), /--resume s-4/);
