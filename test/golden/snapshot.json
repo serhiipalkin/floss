@@ -478,6 +478,7 @@
   "sonnet",
   "opus"
  ],
+ "modelList": [],
  "defaultModel": "haiku",
  "store": "~/home/@SLUG@"
 }

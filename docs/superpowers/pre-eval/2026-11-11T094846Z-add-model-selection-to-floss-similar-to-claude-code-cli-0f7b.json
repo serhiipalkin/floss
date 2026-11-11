@@ -1,0 +1,33 @@
+{
+  "base_commit": "e23a346f04d1fe381235ee8ee71403b67cffc25a",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:4a2a6f106964eca15ac3530cace082af846f3f9e65e9525cc2fb1a2d08e6a0c9",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-11T094846Z-add-model-selection-to-floss-similar-to-claude-code-cli-0f7b",
+  "request_slug": "add-model-selection-to-floss-similar-to-claude-code-cli",
+  "session_id": "7842c9a6-2802-4da6-a977-b0405df3b371",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-11T09:48:46Z"
+}

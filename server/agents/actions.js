@@ -6,10 +6,10 @@ import { DEFAULT_MODEL, MODELS } from '../config.js';
 import { emit } from '../http/sse.js';
 import { newAgent } from '../store/items.js';
 import { save } from '../store/persist.js';
-import { agents, links, workflows, nextSeq } from '../store/state.js';
+import { agents, links, prefs, workflows, nextSeq } from '../store/state.js';
 import { useTemplates } from '../templates/templates.js';
 
-export const pickModel = (m, d = DEFAULT_MODEL) => (MODELS.includes(m) ? m : d);
+export const pickModel = (m, d = DEFAULT_MODEL) => (MODELS.includes(m) || prefs.models.some((x) => x.value === m) ? m : d);
 export function createTop({ task, model, wf, images, tpls: tids }) {
   if (!workflows[wf]) throw new Error('Pick a workflow first');
   const imgs = saveImages(images), t = useTemplates(tids, wf); // before spawning, so a bad image or template leaves no agent behind

@@ -6,10 +6,10 @@ import { save } from '../store/persist.js';
 import { touch } from '../store/items.js';
 import { useTemplates } from '../templates/templates.js';
 import { body, json } from '../http/util.js';
-import { connect, createFork, createTop, relay } from './actions.js';
+import { connect, createFork, createTop, pickModel, relay } from './actions.js';
 import { deliver, imgType, permit, saveImages } from './delivery.js';
 import { clip } from './labels.js';
-import { interruptAgent, stopAgent } from './process.js';
+import { interruptAgent, setModel, stopAgent } from './process.js';
 
 async function action({ res, m, req }) {
   const a = agents[decodeURIComponent(m[1])];
@@ -26,6 +26,13 @@ async function action({ res, m, req }) {
     const title = String(b.title || '').trim();
     if (!title) return json(res, 400, { error: 'Write a name first' });
     a.title = clip(title, 80); touch(a); save(a.wf);
+    return json(res, 200, { ok: true });
+  }
+  if (m[2] === 'model') {
+    const model = pickModel(b.model, null), effort = ['low', 'medium', 'high', 'xhigh', 'max'].includes(b.effort) ? b.effort : null;
+    if (!model) return json(res, 400, { error: 'No such model' });
+    if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; its model is its parent's choice` });
+    setModel(a, { model, effort });
     return json(res, 200, { ok: true });
   }
   if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; message it through its parent` });
@@ -57,5 +64,5 @@ export const routes = [
     return json(res, 200, { id: createTop({ task: String(b.task).trim(), model: b.model, wf: b.wf, images: b.images, tpls: b.templates }).id });
   }],
   ['POST', '/api/relay', async ({ req, res }) => json(res, 200, relay(await body(req)))],
-  ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit)$/, action],
+  ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit|model)$/, action],
 ];

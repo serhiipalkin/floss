@@ -14,7 +14,7 @@ export const wfFolders = (w) => (w.dirs && w.dirs.length ? w.dirs : [REPO]);
 // A project holds folders and a saved layout; every workflow belongs to one (workflow.project).
 export const projects = {}; // id -> { id, name, dirs, layout, created }
 export const waiting = {};   // id -> [{ text, item, i }] messages for an agent that is not running, written when it resumes
-export const prefs = { commands: [], editor: 'neovide {file}' };
+export const prefs = { commands: [], models: [], editor: 'neovide {file}' };
 // Plan usage from the CLI's rate_limit_event: window ('five_hour', 'seven_day') -> { used: 0..1, resetsAt: epoch seconds }.
 export const limits = {};
 export const seqs = { wf: 0, agent: 0, proj: 0 }; // id counters: wf-N, agent-N, proj-N

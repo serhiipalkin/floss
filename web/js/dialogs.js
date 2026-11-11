@@ -5,6 +5,7 @@ import { openVisual } from './blocks/floating.js';
 import { archUp } from './blocks/repos.js';
 import { taskDlgHTML, taskFromDlg, taskSave } from './blocks/tasks.js';
 import { arrangeHTML } from './layout.js';
+import { modelHTML, modelOk, openModel } from './model.js';
 import { notifyHTML } from './notifications.js';
 import { render, toEnd } from './render.js';
 import { on } from './router.js';
@@ -52,6 +53,7 @@ export function tplsDlgHTML(d) {
 export function dlgHTML(d) {
   if (d.kind === 'arrange') return arrangeHTML(d.what);
   if (d.kind === 'notify') return notifyHTML();
+  if (d.kind === 'model') return modelHTML(d);
   if (d.kind === 'tpl') return tplDlgHTML(d);
   if (d.kind === 'tpls') return tplsDlgHTML(d);
   if (d.kind === 'task') return taskDlgHTML(d);
@@ -135,7 +137,8 @@ export async function dlgOk() {
   if (once && d.busy) return;
   if (once) d.busy = true;
   try {
-    if (d.kind === 'task') { await taskSave(d.root, { op: 'put', i: d.i, label: d.label, task: taskFromDlg(d) }); closeDlg(); }
+    if (d.kind === 'model') await modelOk(d);
+    else if (d.kind === 'task') { await taskSave(d.root, { op: 'put', i: d.i, label: d.label, task: taskFromDlg(d) }); closeDlg(); }
     else if (d.kind === 'editor') { await post('/api/editor', { editor: f.editor }); closeDlg(); }
     else if (d.kind === 'proj') { if (!f.name) throw new Error('Write a name first.'); const p = d.made ||= await post('/api/projects', f), w = await post('/api/workflows', { name: p.name, project: p.id }); have(S.projects, p); have(S.workflows, w); closeDlg(); switchWf(w.id); }
     else if (d.kind === 'projedit') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/projects/${d.id}`, f); closeDlg(); }
@@ -165,6 +168,7 @@ export async function startNew() {
   catch (e) { UI.newChat.err = e.message; render(true); }
 }
 export async function send(id) {
+  if ((UI.drafts[id] || '').trim() === '/model') { delete UI.drafts[id]; render(true); return openModel(id); }
   if (id === 'new') return startNew();
   const text = (UI.drafts[id] || '').trim(), atts = UI.atts[id] || [];
   if (!text && !atts.length) return;

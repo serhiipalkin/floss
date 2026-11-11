@@ -27,6 +27,7 @@ import './workflows.js';
 import './dialogs.js';
 import './sse.js';
 import './notifications.js';
+import './model.js';
 import './drag.js';
 import './keys.js';
 import './pointer.js';

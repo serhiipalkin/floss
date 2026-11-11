@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { live } from './hooks.js';
 import { onLine, pocLine } from './reducer.js';
 import { BASE_ARGS, CLAUDE, DEFAULT_MODEL, PORT, RELAY, REPO, logPath, MCP_NAME } from '../config.js';
-import { setCommands } from '../settings.js';
+import { setCommands, setModels } from '../settings.js';
 import { touch } from '../store/items.js';
 import { save } from '../store/persist.js';
 import { agents, procs, waiting, wfFolders, workflows } from '../store/state.js';
@@ -34,6 +34,7 @@ export function fetchCommands() {
     const r = ev.type === 'control_response' && ev.response && ev.response.response;
     if (!r) return;
     if (r.commands) setCommands(r.commands);
+    if (r.models) setModels(r.models);
     child.kill();
   });
   child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request: { subtype: 'initialize' } }) + '\n');
@@ -52,7 +53,7 @@ export function spawnAgent(a, { fork, resume } = {}) {
     a.dirs = fs0.filter((d) => d !== a.cwd);
   }
   const cwd = a.cwd || REPO;
-  const args = [...BASE_ARGS, ...(a.dirs?.length ? ['--add-dir', ...a.dirs] : []), '--model', a.model, '--mcp-config', mcpConfig(a.id), '--append-system-prompt', PAGES_PROMPT];
+  const args = [...BASE_ARGS, ...(a.dirs?.length ? ['--add-dir', ...a.dirs] : []), '--model', a.model, ...(a.effort ? ['--effort', a.effort] : []), '--mcp-config', mcpConfig(a.id), '--append-system-prompt', PAGES_PROMPT];
   if (fork) args.push('--resume', fork, '--fork-session');   // new session id, parent's history
   else if (resume) args.push('--resume', a.sessionId);      // same session, picks up where it stopped
   else { a.sessionId = crypto.randomUUID(); args.push('--session-id', a.sessionId); }
@@ -89,6 +90,14 @@ export function spawnAgent(a, { fork, resume } = {}) {
     touch(a);
     save(a.wf);
   });
+}
+// /model: a running process switches without losing its session; a stopped one takes it from a.model and a.effort on resume.
+export function setModel(a, { model, effort }) {
+  const p = procs[a.id], ask = (request) => p.child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request }) + '\n');
+  a.model = model;
+  if (effort) a.effort = effort;
+  if (p) { ask({ subtype: 'set_model', model }); if (effort) ask({ subtype: 'apply_flag_settings', settings: { effortLevel: effort } }); }
+  touch(a); save(a.wf);
 }
 // Ends the current turn like Esc in Claude Code; the process and its session stay. The CLI answers with a
 // control_response and then a result with subtype error_during_execution.

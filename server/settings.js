@@ -13,6 +13,12 @@ export function setCommands(cmds) {
   if (JSON.stringify(next) !== JSON.stringify(prefs.commands)) { setPref('commands', next); writeAtomic(CMD_FILE, prefs.commands); emit({ t: 'commands', commands: prefs.commands }); }
 }
 
+// The models this login can use, as the CLI lists them for /model (aliases first, then full ids).
+export function setModels(list) {
+  const next = list.map(({ value, displayName, description, supportedEffortLevels }) => ({ value, name: displayName, description, efforts: supportedEffortLevels || [] }));
+  if (JSON.stringify(next) !== JSON.stringify(prefs.models)) { setPref('models', next); emit({ t: 'models', models: next }); }
+}
+
 export function setEditor(cmd) {
   setPref('editor', String(cmd || '').trim() || 'neovide {file}');
   let o = {}; try { o = JSON.parse(fs.readFileSync(SETTINGS, 'utf8')); } catch {}

@@ -16,7 +16,7 @@ import { wfLook } from './workflows.js';
 /* ---------- server state over SSE ---------- */
 export function apply(p) {
   const was = { docs: S.docs, visuals: S.visuals }; // before the lists are replaced: what is new is found against these
-  if (p.t === 'snapshot') { setS({ agents: {}, links: p.links, workflows: p.workflows, projects: p.projects || [], visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], notes: p.notes || [], limits: p.limits || {}, repos: p.repos || [], changes: p.changes || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', editor: p.editor || '', commands: p.commands || [], models: p.models, defaultModel: p.defaultModel, store: p.store }); for (const a of p.agents) S.agents[a.id] = a; }
+  if (p.t === 'snapshot') { setS({ agents: {}, links: p.links, workflows: p.workflows, projects: p.projects || [], visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], notes: p.notes || [], limits: p.limits || {}, repos: p.repos || [], changes: p.changes || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', editor: p.editor || '', commands: p.commands || [], models: p.models, modelList: p.modelList || [], defaultModel: p.defaultModel, store: p.store }); for (const a of p.agents) S.agents[a.id] = a; }
   else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
   else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
   else if (p.t === 'items') { const a = S.agents[p.id]; if (a) a.items = p.items; }
@@ -25,6 +25,7 @@ export function apply(p) {
   else if (p.t === 'projects') S.projects = p.projects;
   else if (p.t === 'visuals') { const prev = S.visuals; S.visuals = p.visuals; filesSeen(prev, S.visuals, 'visuals'); }
   else if (p.t === 'commands') S.commands = p.commands;
+  else if (p.t === 'models') S.modelList = p.models;
   else if (p.t === 'docs') { const prev = S.docs; S.docs = p.docs; filesSeen(prev, S.docs, 'docs'); }
   else if (p.t === 'templates') S.templates = p.templates;
   else if (p.t === 'notes') { const prev = S.notes; S.notes = p.notes; filesSeen(prev, S.notes, 'notes'); }

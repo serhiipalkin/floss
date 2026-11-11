@@ -43,3 +43,8 @@
 .err{color:var(--bad);font-size:12px}
 .said{color:var(--ok);font-size:12px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* /model: the model picker */
+.mdl{display:flex;flex-direction:column;margin:8px 0;max-height:50vh;overflow-y:auto}
+.mdr{display:grid;grid-template-columns:2ch max-content minmax(0,1fr);column-gap:2ch;cursor:pointer;padding:2px 0}
+.mdr .mdp{color:var(--accent)} .mdr.on .mdn,.mdr.on .mdd{color:var(--accent)} .mdr:hover .mdn{text-decoration:underline}
+.mde{display:flex;align-items:center;gap:8px;margin:6px 0}
