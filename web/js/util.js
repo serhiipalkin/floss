@@ -44,3 +44,6 @@ export const PER_WF = /^floss\.(coll|cColl|chatH|cols|cSort|dSort|fSort|rSort|vS
 export const raw = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 export const wfKey = (k) => (PER_WF.test(k) ? `${k}@${raw.get('floss.wf', '')}` : k);
 export const store = { get: (k, d) => raw.get(wfKey(k), raw.get(k, d)), set: (k, v) => raw.set(wfKey(k), v) };
+// A checkout belongs to folders when it is one of them or inside one (a worktree also by its main checkout), or holds one.
+export const under = (f, d) => f === d || f.startsWith(d + '/');
+export const inDirs = (r, dirs) => dirs.some((d) => under(r.top, d) || under(r.main, d) || under(d, r.top));

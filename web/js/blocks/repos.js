@@ -1,11 +1,11 @@
-// Repos: the git checkouts this workflow's agents work in (any view), linked worktrees included, from the folders their tool calls
+// Repos: the git checkouts in this workflow's folders that its agents work in (any view), linked worktrees included, from the folders their tool calls
 // and processes point at (the server sends one row per checkout and agent). Rows of the same checkout merge, listing every agent.
 import { A, nameOf } from '../agents.js';
 import { ago, fileGroups, grpHTML } from './docs.js';
 import { isArch } from './flow.js';
 import { gRepos } from './graph.js';
 import { S, UI, curWf, inWf } from '../state.js';
-import { I, esc } from '../util.js';
+import { I, esc, inDirs } from '../util.js';
 
 export function mergeRepos(rs) {
   const m = new Map();
@@ -13,9 +13,10 @@ export function mergeRepos(rs) {
   return [...m.values()].sort((a, b) => b.t - a.t);
 }
 export const base = (f) => f.split('/').pop();
-// Rows of this workflow's agents, minus archived ones: an agent archived itself or under an archived parent (archiving hides sub-agents too).
+// Rows of this workflow's agents in its folders, minus archived ones: an agent archived itself or under an archived parent (archiving
+// hides sub-agents too). A checkout outside the folders is one an agent only visited (a `cd` into another project), so it stays out.
 export const archUp = (a) => { for (; a; a = A(a.parent)) if (isArch(a)) return true; return false; };
-export const repoRows = () => S.repos.filter((r) => inWf(A(r.agent)) && !archUp(A(r.agent)));
+export const repoRows = () => { const ds = wfDirs(); return S.repos.filter((r) => inWf(A(r.agent)) && !archUp(A(r.agent)) && inDirs(r, ds)); };
 // A worktree against its main checkout's current commit: commits it has that the main checkout lacks mean the main one is out of date.
 export const s_ = (n) => n === 1 ? '' : 's';
 export function divHTML(r) {
@@ -38,7 +39,7 @@ export const wfDirs = () => foldersOf(curWf());
 export const wdirsHTML = () => `<div class="slist">${wfDirs().map((d) => `<div class="vrow"><div class="row">${I('folder')}<b class="ell" style="flex:1">${esc(base(d))}</b>${d === S.repo ? '<span class="faint" style="font-size:11px">This repo</span>' : ''}</div><div class="mono faint ell" style="font-size:11px" title="${esc(d)}">${esc(d.replace(/^\/Users\/[^/]+/, '~'))}</div></div>`).join('')}</div>`;
 export function reposHTML() {
   const rs = repoRows();
-  if (!rs.length) return `<div class="empty">The git repositories and worktrees this workflow's agents read, write or run commands in land here, newest first.</div>`;
+  if (!rs.length) return `<div class="empty">The git repositories and worktrees in this workflow's folders that its agents read, write or run commands in land here, newest first.</div>`;
   const row = (r) => `<div class="vrow"><div class="row">${I(r.wt ? 'branch' : 'folder')}<b class="ell" style="flex:1">${esc(base(r.top))}</b><span class="mono faint ell" style="font-size:11px;max-width:45%" title="Branch">${esc(r.branch)}</span><button data-act="graph" data-id="${r.id}" title="Show this repo's commits in the Git graph block">Graph</button></div>
     <div class="row faint" style="font-size:11px"><span class="mono ell" style="flex:1" title="${esc(r.top)}">${esc(r.top.replace(/^\/Users\/[^/]+/, '~'))}</span><span title="${esc(new Date(r.t).toLocaleString())}">${ago(r.t)}</span></div>
     ${r.wt ? `<div class="row faint" style="font-size:11px;flex-wrap:wrap"><span class="ell" title="${esc(r.main)}">Worktree of ${esc(base(r.main))}</span>${divHTML(r)}</div>` : ''}${staleHTML(r)}
