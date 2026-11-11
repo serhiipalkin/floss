@@ -139,6 +139,7 @@
      "at": 978307226000
     }
    ],
+   "bg": [],
    "cliModel": "claude-haiku-5-5",
    "auth": "none",
    "usage": {
@@ -226,6 +227,7 @@
      "at": "@NOW@"
     }
    ],
+   "bg": [],
    "cliModel": "claude-haiku-5-5",
    "auth": "none",
    "usage": {}
@@ -306,6 +308,7 @@
      "at": 978307246000
     }
    ],
+   "bg": [],
    "usage": {}
   }
  ],

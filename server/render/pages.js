@@ -4,7 +4,8 @@ import { chgTop } from '../changes/changes.js';
 import { git } from '../git/git.js';
 import { diffTables, parseDiff } from './diff.js';
 import { escH, mdHTML } from './markdown.js';
-import { DIFF_CSS, DOC_CSS } from './styles.js';
+import { DIFF_CSS, DOC_CSS, TASK_CSS } from './styles.js';
+import { TASK_RUN } from './csp.js';
 
 export async function fileDiff(res, id, rel, view, ctx) {
   const top = chgTop(id), f = path.resolve(top, rel || '');
@@ -46,4 +47,11 @@ export function docPage(d) {
   });
   const nav = toc.length > 1 ? `<nav aria-label="Contents"><b>Contents</b>${toc.join('')}</nav>` : '';
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(d.title)}</title><style>${DOC_CSS}</style></head><body><div${nav ? ' class="toc"' : ''}><main>${body}</main>${nav}</div></body></html>`;
+}
+
+// One background task of an agent (a shell, as in the CLI's /tasks detail view): its description and the end of its output,
+// read live by the page's script, with a button that stops it.
+export function taskPage(a, t) {
+  const api = `/api/agents/${encodeURIComponent(a.id)}/tasks/${encodeURIComponent(t.id)}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(t.desc)}</title><style>${TASK_CSS}</style></head><body data-api="${escH(api)}"><header><b>${escH(t.desc)}</b><span id="st">Loading</span><button id="stop" hidden>Stop task</button></header><pre></pre><script>${TASK_RUN}</script></body></html>`;
 }

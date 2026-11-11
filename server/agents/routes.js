@@ -9,7 +9,9 @@ import { body, json } from '../http/util.js';
 import { connect, createFork, createTop, openSession, pickModel, relay } from './actions.js';
 import { deliver, imgType, permit, saveImages } from './delivery.js';
 import { clip } from './labels.js';
-import { interruptAgent, setModel, stopAgent } from './process.js';
+import { askCli, interruptAgent, setModel, stopAgent, stopTask } from './process.js';
+import { TASK_RUN_HASH } from '../render/csp.js';
+import { taskPage } from '../render/pages.js';
 
 async function action({ res, m, req }) {
   const a = agents[decodeURIComponent(m[1])];
@@ -66,4 +68,22 @@ export const routes = [
   ['POST', '/api/agents/resume', async ({ req, res }) => { const b = await body(req); return json(res, 200, { id: openSession({ wf: b.wf, sessionId: String(b.sessionId || '').trim() }).id }); }],
   ['POST', '/api/relay', async ({ req, res }) => json(res, 200, relay(await body(req)))],
   ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit|model)$/, action],
+  // A background task: its page for the floating panel, the end of its output (the CLI's get_task_output), and stopping it.
+  ['GET', /^\/tasks\/([^/]+)\/([^/]+)$/, ({ res, m }) => {
+    const [a, t] = taskOf(m);
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', 'content-security-policy': `default-src 'none'; style-src 'unsafe-inline'; connect-src 'self'; script-src '${TASK_RUN_HASH}'` });
+    res.end(taskPage(a, t));
+  }],
+  ['GET', /^\/api\/agents\/([^/]+)\/tasks\/([^/]+)\/output$/, async ({ res, m }) => {
+    const [a, t] = taskOf(m), r = await askCli(a, { subtype: 'get_task_output', task_id: t.id });
+    return json(res, 200, { output: r.output || '', truncated: !!r.truncated, running: (a.bg || []).some((x) => x.id === t.id) });
+  }],
+  ['POST', /^\/api\/agents\/([^/]+)\/tasks\/([^/]+)\/stop$/, async ({ res, m }) => { const [a, t] = taskOf(m); await stopTask(a, t.id); return json(res, 200, { ok: true }); }],
 ];
+// The agent and task a /tasks/<agent>/<task> address names; a task that has ended keeps its id, so it can still be read.
+function taskOf(m) {
+  const a = agents[decodeURIComponent(m[1])], id = decodeURIComponent(m[2]);
+  if (!a) throw Object.assign(new Error('No such agent'), { code: 404 });
+  if (!/^[\w-]{1,64}$/.test(id)) throw Object.assign(new Error('No such task'), { code: 404 });
+  return [a, (a.bg || []).find((t) => t.id === id) || { id, desc: 'Background task' }];
+}

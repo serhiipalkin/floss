@@ -2,6 +2,7 @@ import { A, famOf, fst, kidsOf, nameOf, nb, running, shown, usageText } from '..
 import { atHTML, attachBtn, histHTML, slashHTML, thumbsHTML, tplBtn, tplComposerHTML } from './composer.js';
 import { ASK, convHTML } from './conversation.js';
 import { boxActs } from './flow.js';
+import { openVisual } from './floating.js';
 import { blkShow } from './graph.js';
 import { openDlg, openNew, post } from '../dialogs.js';
 import { render } from '../render.js';
@@ -56,14 +57,16 @@ export function chatBlocksPaint() {
   }
   collPaint();
 }
-// Its running sub-agents under the composer, as Claude Code's footer lists them: "● main" (this agent), then per sub-agent
-// "○ type  task" with the time since start and tokens so far on the right. A click opens its chat.
+// Its running sub-agents and background shells under the composer, as Claude Code's footer lists them: "● main" (this agent), then per
+// sub-agent "○ type  task" with the time since start and tokens so far on the right (a click opens its chat), then per background
+// shell "○ shell  description" with its time (a click shows its output in the floating panel). Background sub-agents are in the first list already, as agents of their own.
 export const since = (t) => { const s = Math.max(0, Math.floor((Date.now() - t) / 1000)); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`; };
 export const fmtTok = (n) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
 export function subsHTML(a) {
-  const l = kidsOf(a.id).filter((k) => k.status === 'working');
-  if (!l.length) return '';
-  return `<div class="fsubs" role="group" aria-label="${l.length} running sub-agent${l.length === 1 ? '' : 's'}"><div class="fmain">● main</div>${l.map((k) => `<button class="fsub" data-act="open" data-id="${esc(k.id)}" title="${esc(k.activity || k.title)} · open ${esc(nameOf(k))}'s chat"><span aria-hidden="true">○</span><span class="ft">${esc(k.kind === 'fork' ? 'fork' : k.subtype || 'sub-agent')}</span><span class="fd ell">${esc(k.title)}</span><span class="fr"><span data-since="${k.created}">${since(k.created)}</span>${k.usage && k.usage.total_tokens ? ` · ↓ ${fmtTok(k.usage.total_tokens)} tokens` : ''}</span></button>`).join('')}</div>`;
+  const l = kidsOf(a.id).filter((k) => k.status === 'working'), sh = (a.bg || []).filter((t) => t.type !== 'local_agent');
+  if (!l.length && !sh.length) return '';
+  const n = l.length + sh.length;
+  return `<div class="fsubs" role="group" aria-label="${n} running in the background or as sub-agents"><div class="fmain">● main</div>${l.map((k) => `<button class="fsub" data-act="open" data-id="${esc(k.id)}" title="${esc(k.activity || k.title)} · open ${esc(nameOf(k))}'s chat"><span aria-hidden="true">○</span><span class="ft">${esc(k.kind === 'fork' ? 'fork' : k.subtype || 'sub-agent')}</span><span class="fd ell">${esc(k.title)}</span><span class="fr"><span data-since="${k.created}">${since(k.created)}</span>${k.usage && k.usage.total_tokens ? ` · ↓ ${fmtTok(k.usage.total_tokens)} tokens` : ''}</span></button>`).join('')}${sh.map((t) => `<button class="fsub" data-act="bgtask" data-id="${esc(a.id)}" data-tid="${esc(t.id)}" title="${esc(t.desc)} · running in the background · show its output"><span aria-hidden="true">○</span><span class="ft">${t.type === 'local_bash' ? 'shell' : esc(String(t.type).replace(/^local_/, ''))}</span><span class="fd ell">${esc(t.desc)}</span><span class="fr"><span data-since="${t.at}">${since(t.at)}</span></span></button>`).join('')}</div>`;
 }
 // "New agent" opens this empty chat first; its first message is the task that starts the agent. It lives only in the page.
 export function newColHTML() {
@@ -132,6 +135,7 @@ on('askans', (b, id, e) => {
   return post(`/api/agents/${id}/permit`, { rid, allow: true, answers }).then(() => { delete ASK[rid]; }, (er) => { b.disabled = false; alert(er.message); });
 });
 on('open', (b, id, e) => { return openChat(id); });
+on('bgtask', (b, id, e) => { return openVisual(`task:${id}\n${b.dataset.tid}`); });
 on('permit', (b, id, e) => { b.disabled = true; return post(`/api/agents/${id}/permit`, { rid: b.dataset.rid, allow: !!b.dataset.allow, always: !!b.dataset.always }).catch((er) => { b.disabled = false; alert(er.message); }); });
 on('chblk', (b, id, e) => {
   return pickPlace(`“${A(id).title}”`, (col) => {

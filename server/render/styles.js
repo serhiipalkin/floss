@@ -73,3 +73,9 @@ td.s{padding:0 0 0 4px;color:var(--num);user-select:none}
 .e{background:var(--surface-2)}tr.h td{background:var(--surface-2);color:var(--muted);padding:3px 8px}
 p{margin:24px;color:var(--muted);font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
 .uni{display:none}@media (max-width:700px){.split{display:none}.uni{display:table}}`;
+export const TASK_CSS = `${DOC_VARS}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--surface-2);border-bottom:1px solid var(--line)}
+header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #st{color:var(--muted)}
+button{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:3px 10px;cursor:pointer} button:hover{border-color:var(--accent)}
+pre{margin:0;padding:12px 14px;font:13px/1.5 "IBM Plex Mono",ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}`;

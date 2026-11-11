@@ -35,7 +35,7 @@
 .cname{font-size:12px;min-width:0}
 .fsubs{flex:none;padding:0 8px calc(var(--tlh) / 2);font-family:var(--term);font-size:13px;line-height:var(--tlh);display:flex;flex-direction:column}
 .fsubs .fmain{font-weight:600}
-.fsub{display:flex;align-items:baseline;gap:1ch;min-width:0;border:0;border-radius:0;background:transparent;padding:0;text-align:left;font:inherit;color:var(--fg)} .fsub:hover .ft{text-decoration:underline}
+.fsub{display:flex;align-items:baseline;gap:1ch;min-width:0;border:0;border-radius:0;background:transparent;padding:0;text-align:left;font:inherit;color:var(--fg)} button.fsub:hover .ft{text-decoration:underline}
 .fsub .fd{flex:1;margin-left:1ch} .fsub .fr{color:var(--muted);white-space:nowrap}
 .cuse{padding:2px 8px;border-bottom:1px solid var(--line);font-size:12px;line-height:var(--tlh);color:var(--muted);font-family:var(--term);overflow-wrap:anywhere;flex:none}
 

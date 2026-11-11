@@ -70,6 +70,7 @@ export function spawnAgent(a, { fork, resume } = {}) {
   // The log is appended across restarts, never truncated: raw stdout lines plus Floss's own "poc" lines.
   readline.createInterface({ input: child.stdout }).on('line', (line) => {
     if (a.gone) return;
+    if (answered(p, line)) return; // the answer to a read Floss asked for (a task's output) is not part of the chat
     fs.appendFileSync(logPath(a.id), line + '\n');
     onLine(a, p, line);
   });
@@ -106,6 +107,33 @@ export function interruptAgent(a) {
   if (!p || !p.busy || p.interrupted) return;
   p.child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request: { subtype: 'interrupt' } }) + '\n');
   pocLine(a, p, { type: 'poc', subtype: 'interrupt', at: Date.now() });
+}
+// A control request whose answer the caller needs: resolves with the CLI's response, rejects with its error or after 5 s.
+// The answer is not logged (see answered), so polling a task's output does not grow the agent's log.
+export function askCli(a, request) {
+  const p = procs[a.id];
+  if (!p) return Promise.reject(Object.assign(new Error("The agent's process has ended"), { code: 409 }));
+  const id = crypto.randomUUID(), waits = p.waits ||= {};
+  return new Promise((ok, no) => {
+    const t = setTimeout(() => { delete waits[id]; no(new Error('claude did not answer')); }, 5000);
+    waits[id] = (r) => { clearTimeout(t); delete waits[id]; if (r.subtype === 'success') ok(r.response || {}); else no(new Error(r.error || 'claude refused')); };
+    p.child.stdin.write(JSON.stringify({ type: 'control_request', request_id: id, request }) + '\n');
+  });
+}
+function answered(p, line) {
+  if (!p.waits || !line.includes('"control_response"')) return false;
+  let ev; try { ev = JSON.parse(line); } catch { return false; }
+  const r = ev.type === 'control_response' && ev.response, w = r && p.waits[r.request_id];
+  if (w) w(r);
+  return !!w;
+}
+// Stops one background task (a shell, a background sub-agent). Logged first, so the chat says so on replay too: the CLI reports
+// the task gone before it answers the request.
+export async function stopTask(a, task) {
+  const p = procs[a.id];
+  if (p) pocLine(a, p, { type: 'poc', subtype: 'stoptask', task, at: Date.now() });
+  try { await askCli(a, { subtype: 'stop_task', task_id: task }); }
+  catch (e) { if (p && p.stopping) p.stopping.delete(task); throw e; }
 }
 export function stopAgent(a) {
   const p = procs[a.id];
