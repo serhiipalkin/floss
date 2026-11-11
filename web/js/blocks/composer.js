@@ -21,12 +21,14 @@ export const tplBtn = (id) => `<button class="ghost attb" data-act="tpls" data-i
 export const attachBtn = (id) => `<button class="ghost attb" data-act="attach" data-id="${id}" title="Attach images; you can also paste or drop them here">${I('image')}Attach image</button>`;
 // Slash command menu, as in Claude Code: shown while the message is a lone "/word". Commands come from the CLI
 // (S.commands); name prefix first, then name substring, then the description, then the name's letters in order.
+// The CLI has no /resume in its list; here it opens an earlier session by id in a new chat.
+const RESUME = { name: 'resume', description: 'Open a Claude Code session by its id in a new chat', argumentHint: '<session id>' };
 export function slashList(id) {
   const m = (UI.drafts[id] || '').match(/^\/(\S*)$/);
   if (!m || UI.slash.off === id) return [];
   const q = m[1].toLowerCase(), inOrder = (n) => { let i = 0; for (const ch of n) if (ch === q[i]) i++; return i === q.length; };
   const rank = (c) => { const n = c.name.toLowerCase(); return n.split(':').some((x) => x.startsWith(q)) ? 0 : n.includes(q) ? 1 : (c.description || '').toLowerCase().includes(q) ? 2 : inOrder(n) ? 3 : -1; };
-  return S.commands.map((c) => [rank(c), c]).filter(([r]) => r >= 0).sort((x, y) => x[0] - y[0]).map(([, c]) => c);
+  return [...S.commands, RESUME].map((c) => [rank(c), c]).filter(([r]) => r >= 0).sort((x, y) => x[0] - y[0]).map(([, c]) => c);
 }
 // The menu under a message box: rows of [name HTML, description HTML]; st is its state ({ id, sel }), act its click action.
 export function menuHTML(id, rows, st, act, label) {

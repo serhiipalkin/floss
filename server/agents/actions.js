@@ -1,4 +1,7 @@
 // What the page and other agents ask for: new agents, forked sub-agents, agent-to-agent messages.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { deliver, saveImages } from './delivery.js';
 import { clip } from './labels.js';
 import { spawnAgent } from './process.js';
@@ -25,6 +28,26 @@ export function createFork(parent, { task, model }) {
   const a = newAgent({ id: `agent-${nextSeq('agent')}`, kind: 'fork', wf: parent.wf, parent: parent.id, title: clip(task, 80), task, model: pickModel(model, parent.model), forkedFrom: parent.sessionId });
   spawnAgent(a, { fork: parent.sessionId });
   deliver(a, `You are ${a.id}, a sub-agent of ${parent.id}, forked from its conversation so you share its context so far. You are not ${parent.id}. Do this task and reply with a concise result; your final reply is sent to ${parent.id} automatically.\n\nTask: ${task}`, { k: 'user', from: 'you', shown: task });
+  return a;
+}
+// Opens a Claude Code session that was not started here (`claude --resume <id>`) as a chat: the CLI finds a session by the folder it
+// ran in, so that folder is read from the session file. The chat starts empty; the agent still has the whole conversation.
+export function openSession({ wf, sessionId }) {
+  if (!workflows[wf]) throw new Error('Pick a workflow first');
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(sessionId)) throw new Error('That is not a session id');
+  const used = Object.values(agents).find((x) => x.sessionId === sessionId);
+  if (used) throw new Error(`${used.id} already has that session`);
+  const root = path.join(os.homedir(), '.claude', 'projects'), dir = fs.existsSync(root) && fs.readdirSync(root).find((d) => fs.existsSync(path.join(root, d, `${sessionId}.jsonl`)));
+  if (!dir) throw new Error('No session with that id in ~/.claude/projects');
+  let cwd = null;
+  for (const line of fs.readFileSync(path.join(root, dir, `${sessionId}.jsonl`), 'utf8').split('\n')) {
+    try { cwd = JSON.parse(line).cwd; } catch {}
+    if (cwd) break;
+  }
+  if (!cwd || !fs.existsSync(cwd)) throw new Error(`The folder of that session is gone: ${cwd || 'unknown'}`);
+  const a = newAgent({ id: `agent-${nextSeq('agent')}`, kind: 'top', wf, parent: null, phase: workflows[wf].phase || 0, title: `Session ${sessionId.slice(0, 8)}`, task: '', model: DEFAULT_MODEL, sessionId, cwd, dirs: [] });
+  spawnAgent(a, { resume: true });
+  deliver(a, `[Floss: you are ${a.id}. Other agents may message you; reach them with the floss tools list_agents and send_to.]\n\nThis conversation was reopened in Floss. Reply "Resumed." only.`, { k: 'user', from: 'you', shown: `Resume session ${sessionId}` });
   return a;
 }
 export function relay({ from, to, text }) {

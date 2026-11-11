@@ -169,6 +169,8 @@ export async function startNew() {
 }
 export async function send(id) {
   if ((UI.drafts[id] || '').trim() === '/model') { delete UI.drafts[id]; render(true); return openModel(id); }
+  const ses = (UI.drafts[id] || '').trim().match(/^\/resume\s+(\S+)$/);
+  if (ses) { try { const r = await post('/api/agents/resume', { wf: UI.wf, sessionId: ses[1] }); delete UI.drafts[id]; if (id === 'new') UI.newChat = null; openChat(r.id, true); } catch (e) { alert(e.message); } return; }
   if (id === 'new') return startNew();
   const text = (UI.drafts[id] || '').trim(), atts = UI.atts[id] || [];
   if (!text && !atts.length) return;

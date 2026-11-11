@@ -6,7 +6,7 @@ import { save } from '../store/persist.js';
 import { touch } from '../store/items.js';
 import { useTemplates } from '../templates/templates.js';
 import { body, json } from '../http/util.js';
-import { connect, createFork, createTop, pickModel, relay } from './actions.js';
+import { connect, createFork, createTop, openSession, pickModel, relay } from './actions.js';
 import { deliver, imgType, permit, saveImages } from './delivery.js';
 import { clip } from './labels.js';
 import { interruptAgent, setModel, stopAgent } from './process.js';
@@ -63,6 +63,7 @@ export const routes = [
     if (!String(b.task || '').trim()) return json(res, 400, { error: 'Write a task first' });
     return json(res, 200, { id: createTop({ task: String(b.task).trim(), model: b.model, wf: b.wf, images: b.images, tpls: b.templates }).id });
   }],
+  ['POST', '/api/agents/resume', async ({ req, res }) => { const b = await body(req); return json(res, 200, { id: openSession({ wf: b.wf, sessionId: String(b.sessionId || '').trim() }).id }); }],
   ['POST', '/api/relay', async ({ req, res }) => json(res, 200, relay(await body(req)))],
   ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit|model)$/, action],
 ];
