@@ -11,7 +11,7 @@ import { render, toEnd } from './render.js';
 import { on } from './router.js';
 import { S, UI, curWf, inWf, projOf } from './state.js';
 import { $, I, esc } from './util.js';
-import { byProjOrder, running } from './tabs.js';
+import { byProjOrder, byWfOrder, running } from './tabs.js';
 import { switchWf } from './workflows.js';
 
 /* ---------- dialogs ---------- */
@@ -93,8 +93,10 @@ export function dlgHTML(d) {
     ${ed && p ? `<div class="flds"><span class="muted" style="font-size:12px">Project layout</span><span class="faint" style="font-size:12px">The arrangement of blocks new workflows in ${esc(p.name)} start with.</span>
       <div class="row" style="flex-wrap:wrap"><button data-act="projlaysave">Save layout to project</button><button data-act="projlayreset"${p.layout ? '' : ` disabled title="${esc(p.name)} has no layout yet"`}>Reset to project layout</button></div></div>` : ''}
     ${err}<div class="acts">${ed ? `<button class="danger" data-act="wfdel">Delete workflow</button><button data-act="${w.archived ? 'wfunarch' : 'wfarch'}" data-id="${w.id}" style="margin-right:auto">${w.archived ? 'Unarchive' : 'Archive'} workflow</button>` : ''}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${ed ? 'Save' : 'Create workflow'}</button></div>`; }
-  if (d.kind === 'rename') { const a = A(d.id); return `<h2>Rename ${esc(a.id)}</h2><p>Changes the name shown on its chat and its box. The agent itself isn't told.</p>
-    <label>Name<input data-f="title" value="${esc(a.title)}" maxlength="80" style="background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"></label>${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Rename</button></div>`; }
+  // A top agent can also move to another workflow, with its sub-agents; forks and built-in sub-agents go with theirs.
+  if (d.kind === 'rename') { const a = A(d.id), mv = a.kind === 'top' && S.workflows.length > 1; return `<h2>${mv ? 'Edit' : 'Rename'} ${esc(a.id)}</h2><p>Changes the name shown on its chat and its box. The agent itself isn't told.</p>
+    <label>Name<input data-f="title" value="${esc(a.title)}" maxlength="80" style="background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"></label>
+    ${mv ? `<label>Move to workflow<select data-f="wf">${wfOptions(a.wf)}</select><span class="faint">Its sub-agents go with it. It keeps its folders and session; agents in the old workflow can no longer message it.</span></label>` : ''}${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${mv ? 'Save' : 'Rename'}</button></div>`; }
   if (d.kind === 'sub') { const p = A(d.id); return `<h2>New sub-agent of ${esc(p.id)}</h2><p>Forks ${esc(p.id)}'s session into a new process, so it starts with everything ${esc(p.id)} knows. Each of its turn results goes back to ${esc(p.id)} as a message.</p>
     <label>Task<textarea rows="4" data-f="task" placeholder="What should the sub-agent do?"></textarea></label>${models(p.model)}${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Start the sub-agent</button></div>`; }
   const others = Object.values(S.agents).filter((o) => owned(o) && inWf(o) && !archUp(o) && o.id !== d.id).sort(byAge);
@@ -102,6 +104,11 @@ export function dlgHTML(d) {
     ${others.length ? `<label>Agent<select data-f="to">${others.map((o) => `<option value="${o.id}">${esc(o.id)}: ${esc(o.title)}</option>`).join('')}</select></label><label>Message<textarea rows="3" data-f="text" placeholder="What should they work out together?"></textarea></label>` : '<p>No other agents to connect to.</p>'}
     ${err}<div class="acts"><button data-act="dlgx">Cancel</button>${others.length ? `<button class="pri" data-act="dlgok">Send to ${esc(d.id)}</button>` : ''}</div>`;
 }
+// Every workflow, grouped by project in tab order, the current one (sel) selected.
+const wfOptions = (sel) => [...S.projects].sort(byProjOrder).map((p) => {
+  const ws = S.workflows.filter((w) => w.project === p.id).sort(byWfOrder);
+  return ws.length ? `<optgroup label="${esc(p.name)}${p.archived ? ' (archived)' : ''}">${ws.map((w) => `<option value="${w.id}"${w.id === sel ? ' selected' : ''}>${esc(w.name)}${w.archived ? ' (archived)' : ''}</option>`).join('')}</optgroup>` : '';
+}).join('');
 // The folder editor of the workflow and project dialogs.
 const foldersHTML = (d, label) => `<div class="flds"><span class="muted" style="font-size:12px">${label}</span><div id="dirlist">${dirsHTML(d)}</div>
       <div class="row"><button data-act="dirpick">${I('folder')}Choose folders…</button><input data-dirin class="mono" placeholder="or type a path, e.g. ~/projects/shared-lib" style="flex:1;min-width:0;${inp}"><button data-act="diradd">Add</button></div></div>`;
@@ -155,7 +162,7 @@ export async function dlgOk() {
       const w = await post('/api/workflows', f); have(S.workflows, w); closeDlg(); switchWf(w.id); }
     else if (d.kind === 'wfname') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/workflows/${UI.wf}`, f); closeDlg(); }
     else if (d.kind === 'tpl') { if (!f.name) throw new Error('Write a name first.'); await post(d.id ? `/api/templates/${d.id}` : '/api/templates', d.id ? f : { ...f, visual: d.src }); tplBack(); }
-    else if (d.kind === 'rename') { if (!f.title) throw new Error('Write a name first.'); await post(`/api/agents/${d.id}/rename`, f); closeDlg(); }
+    else if (d.kind === 'rename') { if (!f.title) throw new Error('Write a name first.'); await post(`/api/agents/${d.id}/rename`, { title: f.title }); if (f.wf && f.wf !== A(d.id).wf) await post(`/api/agents/${d.id}/move`, { wf: f.wf }); closeDlg(); }
     else if (d.kind === 'sub') { if (!f.task) throw new Error('Write a task first.'); const r = await post(`/api/agents/${d.id}/sub`, f); closeDlg(); openChat(r.id); }
     else { if (!f.text) throw new Error('Write a message first.'); await post(`/api/agents/${d.id}/connect`, f); closeDlg(); openChat(d.id); }
   } catch (e) { dlgSay(e.message); }

@@ -7,7 +7,7 @@ import { clip } from './labels.js';
 import { spawnAgent } from './process.js';
 import { DEFAULT_MODEL, MODELS } from '../config.js';
 import { emit } from '../http/sse.js';
-import { newAgent } from '../store/items.js';
+import { newAgent, touch } from '../store/items.js';
 import { save } from '../store/persist.js';
 import { agents, links, prefs, workflows, nextSeq } from '../store/state.js';
 import { useTemplates } from '../templates/templates.js';
@@ -67,4 +67,18 @@ export function connect(a, { to, text }) {
   if (!other || other.kind === 'builtin' || to === a.id) throw new Error('Pick another agent started here');
   if (other.wf !== a.wf) throw new Error(`${other.id} is in another workflow`);
   return deliver(a, `Please coordinate with ${other.id} (${other.title}). Message it with the floss send_to tool, agent "${other.id}". ${text}`, { k: 'user', from: 'you', shown: `Coordinate with ${other.id}: ${text}`, connect: other.id });
+}
+// Moves a top agent to another workflow with its forks and built-in sub-agents (a family stays in one workflow, as send_to and
+// Connect only reach agents in the same one). They keep their folders and sessions; links to agents left behind are kept.
+export function moveAgent(a, wf) {
+  if (a.kind !== 'top') throw Object.assign(new Error(`Move ${a.kind === 'fork' ? a.parent : a.owner}; its sub-agents go with it`), { code: 400 });
+  if (!Object.hasOwn(workflows, wf)) throw Object.assign(new Error('No such workflow'), { code: 400 });
+  const from = a.wf, fam = new Set([a.id]);
+  for (let n = 0; n !== fam.size;) { n = fam.size; for (const x of Object.values(agents)) if (fam.has(x.parent) || fam.has(x.owner)) fam.add(x.id); }
+  if (from === wf) return {};
+  for (const id of fam) { agents[id].wf = wf; touch(agents[id]); }
+  if (workflows[from]) workflows[from].openChats = workflows[from].openChats.filter((id) => !fam.has(id));
+  emit({ t: 'workflows', workflows: Object.values(workflows) });
+  save(from); save(wf);
+  return {};
 }

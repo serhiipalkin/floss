@@ -39,10 +39,11 @@ function colBody(a) {
 export function chatSection(k) {
   $('#live').insertAdjacentHTML('beforeend', `<section class="panel chcol cblk" data-blk="${esc(k)}" data-col="${esc(k.slice(2))}" aria-label="Chat">${colHead(A(k.slice(2)), true)}<div class="pb"></div></section>`);
 }
-// Saved chat blocks of this view get their sections back; ones whose agent is gone leave its layout. Before the snapshot nothing is known yet.
+// Saved chat blocks of this view get their sections back; ones whose agent is gone, or moved to another workflow, leave its layout.
+// Before the snapshot nothing is known yet.
 export function chatSections() {
   if (!S.workflows.length) return;
-  const lay = UI.lay.filter((p) => !p.id.startsWith('c:') || A(p.id.slice(2)));
+  const lay = UI.lay.filter((p) => !p.id.startsWith('c:') || inWf(A(p.id.slice(2))));
   for (const p of lay) if (p.id.startsWith('c:') && !$(`#live [data-blk="${CSS.escape(p.id)}"]`)) chatSection(p.id);
   if (lay.length !== UI.lay.length) setLayout(lay);
 }

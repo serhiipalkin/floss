@@ -6,7 +6,7 @@ import { save } from '../store/persist.js';
 import { touch } from '../store/items.js';
 import { useTemplates } from '../templates/templates.js';
 import { body, json } from '../http/util.js';
-import { connect, createFork, createTop, openSession, pickModel, relay } from './actions.js';
+import { connect, createFork, createTop, moveAgent, openSession, pickModel, relay } from './actions.js';
 import { deliver, imgType, permit, saveImages } from './delivery.js';
 import { clip } from './labels.js';
 import { askCli, interruptAgent, setModel, stopAgent, stopTask } from './process.js';
@@ -37,6 +37,7 @@ async function action({ res, m, req }) {
     setModel(a, { model, effort });
     return json(res, 200, { ok: true });
   }
+  if (m[2] === 'move') return json(res, 200, moveAgent(a, b.wf));
   if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; message it through its parent` });
   if (m[2] === 'send') {
     const text = String(b.text || '').trim(), imgs = saveImages(b.images), t = useTemplates(b.templates, a.wf);
@@ -67,7 +68,7 @@ export const routes = [
   }],
   ['POST', '/api/agents/resume', async ({ req, res }) => { const b = await body(req); return json(res, 200, { id: openSession({ wf: b.wf, sessionId: String(b.sessionId || '').trim() }).id }); }],
   ['POST', '/api/relay', async ({ req, res }) => json(res, 200, relay(await body(req)))],
-  ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit|model)$/, action],
+  ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit|model|move)$/, action],
   // A background task: its page for the floating panel, the end of its output (the CLI's get_task_output), and stopping it.
   ['GET', /^\/tasks\/([^/]+)\/([^/]+)$/, ({ res, m }) => {
     const [a, t] = taskOf(m);

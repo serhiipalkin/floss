@@ -1,0 +1,33 @@
+{
+  "base_commit": "60abe06c53b7593649217a87b06ade73b0d28342",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:5223fc6c8a976dfebd4ba547a1aafffcc26b54585fb861550cf665b8e474553d",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-11T145305Z-make-it-possible-to-move-chat-between-workflows-8743",
+  "request_slug": "make-it-possible-to-move-chat-between-workflows",
+  "session_id": "33f32ec7-5189-41de-9eb5-0168f8b941d1",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-11T14:53:05Z"
+}
