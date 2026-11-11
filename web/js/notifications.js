@@ -44,8 +44,9 @@ let painted = ''; // the pending keys the open "Needs you" dialog shows
 function bellPaint() {
   const n = pending.size, b = $('#bell');
   b.hidden = !n;
-  b.setAttribute('aria-label', `${n} block${n === 1 ? ' needs' : 's need'} you`);
-  $('#belln').textContent = n;
+  const t = `block${n === 1 ? ' needs' : 's need'} you`;
+  b.setAttribute('aria-label', `${n} ${t}`);
+  $('#belln').textContent = n; $('#bellt').textContent = t;
   const sig = [...pending.values()].flat().map((it) => it.key).join(' ');
   if (sig !== painted && UI.dlg && UI.dlg.kind === 'notify') openDlg(UI.dlg); // a dialog does not follow live updates by itself
   painted = sig;
