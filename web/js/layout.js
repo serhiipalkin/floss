@@ -13,8 +13,9 @@ import { $, I, esc, store } from './util.js';
 
 /* ---------- layout: blocks are moved between columns by dragging their header grip ---------- */
 // The block sections are moved, never re-created, so their contents and listeners survive.
+// Moving a block out of the page and back resets the scroll of everything in it, so the chats get theirs back.
 export function layoutPaint() {
-  keepHeights();
+  keepHeights(); saveScroll();
   const live = $('#live'), n = UI.lc;
   const blks = Object.fromEntries([...live.querySelectorAll('[data-blk]')].map((b) => [b.dataset.blk, b]));
   const cols = [...Array(n)].map((_, i) => { const c = document.createElement('div'); c.className = 'lcol'; c.dataset.lcol = i; return c; });
@@ -45,6 +46,7 @@ export function layoutPaint() {
   for (const x of [$('#lcseg').previousElementSibling, $('#lcseg'), $('#lcn')]) x.hidden = UI.lr.length > 1;
   $('#lcn').value = n > 3 ? n : ''; // the presets cover 1 to 3
   document.querySelectorAll('#lcseg button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.n === n));
+  restoreScroll();
 }
 export const rowStart = (r, lr = UI.lr) => lr.slice(0, r).reduce((t, x) => t + x, 0);
 export const rowOf = (c) => { let r = 0; while (r < UI.lr.length - 1 && c >= rowStart(r + 1)) r++; return r; };
@@ -99,7 +101,7 @@ export function ccSet(cc) { UI.cc = cc; store.set(layKey('cc', UI.view), cc); }
 // Fold or unfold column or row i (k = 'c' or 'r').
 export function ccToggle(k, i) {
   const l = UI.cc[k]; ccSet({ ...UI.cc, [k]: l.includes(i) ? l.filter((x) => x !== i) : [...l, i] });
-  saveScroll(); layoutPaint(); restoreScroll();
+  layoutPaint();
 }
 // Move a block to column col; before = id of the block it should sit above, or null for the end of that column.
 export function moveBlock(id, col, before) {
