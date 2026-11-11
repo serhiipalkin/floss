@@ -6,7 +6,8 @@ import { on } from '../router.js';
 import { S, UI } from '../state.js';
 import { $, I, copyText, esc, store } from '../util.js';
 
-export const VF = store.get('floss.vf', { x: null, y: 72, w: 760, h: 540 });
+const VF0 = { x: null, y: 72, w: 760, h: 540 };
+export const VF = { ...VF0, ...store.get('floss.vf', {}) };
 export let vfFitted = null; // the size vfFit gave it; only a different size is the user's own resize
 export function vfFit() {
   const p = $('#vf'), W = innerWidth, H = innerHeight, w = Math.min(VF.w, W - 16), h = Math.min(VF.h, H - 16);
@@ -134,6 +135,16 @@ export function fileLinks(f) {
 // Copy link: the address of the page a preview shows (the floating panel, a file block, a Find preview at its line), to open in a browser.
 export const linkBtn = () => `<button class="ghost" data-act="linkcopy" title="Copy a link to this page" aria-label="Copy link">${I('link')}</button>`;
 export function closeVisual() { $('#vf').hidden = true; shown = null; TABS.splice(0).forEach((t) => t.f.remove()); }
+// Each workflow has its own panel: its tabs and the one on show, kept in memory with their iframes (hidden, so each keeps its scroll
+// and state), and its place and size (floss.vf, per workflow). Switching hides the one left and brings back the one shown, if it had any.
+const byWf = {};
+export function swapPanel(from, to) {
+  if (from) { byWf[from] = { tabs: TABS.splice(0), shown }; byWf[from].tabs.forEach((t) => { t.f.hidden = true; }); }
+  $('#vf').hidden = true; shown = null;
+  Object.assign(VF, VF0, store.get('floss.vf', {}));
+  const s = byWf[to]; delete byWf[to];
+  if (s && s.tabs.length) { TABS.push(...s.tabs); show(s.shown); }
+}
 // Its own window is named after the file, so opening it again reloads that window and brings it to the front.
 export function popVisual(id) { const v = fileOf(id), w = v && window.open(v.url, `floss-visual-${id}`); if (w) w.focus(); }
 

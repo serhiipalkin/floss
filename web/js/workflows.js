@@ -1,9 +1,9 @@
-// Showing another workflow: nothing of the one left stays on screen. The floating panel closes, an unsent "New agent" (its
+// Showing another workflow: nothing of the one left stays on screen. The floating panel shows that workflow's own (tabs, place, size), an unsent "New agent" (its
 // task, images and templates) waits for that workflow, its own layout loads, and the graphs read this one's repos.
 import { byAge } from './agents.js';
 import { setChatH } from './blocks/chats.js';
 import { FX } from './blocks/files.js';
-import { closeVisual } from './blocks/floating.js';
+import { swapPanel } from './blocks/floating.js';
 import { GS, gKey, graphLoad } from './blocks/graph.js';
 import { TK } from './blocks/tasks.js';
 import { addDirs, closeDlg, dirsHTML, dlgSay, openDlg, pickDirs, post, sameDirs } from './dialogs.js';
@@ -22,9 +22,10 @@ export function switchWf(id) {
   UI.newChat = back.newChat || null; UI.drafts.new = back.draft; UI.atts.new = back.atts; UI.tpl.new = back.tpl;
   (TK.openBy ||= {})[UI.wf] = TK.open;
   remember(UI.wf);
+  const prev = UI.wf;
   UI.wf = id; store.set('floss.wf', id); remember(id);
   applyIfNew(id); // a workflow opened for the first time starts from its project's layout
-  closeVisual(); wfLook(); render(true); phasesPaint(); graphLoad(); backWfScroll(id);
+  swapPanel(prev, id); wfLook(); render(true); phasesPaint(); graphLoad(); backWfScroll(id);
 }
 // Each workflow's page scroll and its blocks' scrolls, kept in memory for this page (a chat's own scroll is kept per chat, in render.js).
 const wfScroll = {};
