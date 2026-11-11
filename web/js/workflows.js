@@ -16,6 +16,7 @@ import { $, esc, store } from './util.js';
 
 export function switchWf(id) {
   if (id === UI.wf) return;
+  keepWfScroll(UI.wf);
   const stash = UI.newBy ||= {}, keep = { newChat: UI.newChat, draft: UI.drafts.new, atts: UI.atts.new, tpl: UI.tpl.new }, back = stash[id] || {};
   stash[UI.wf] = keep; delete stash[id];
   UI.newChat = back.newChat || null; UI.drafts.new = back.draft; UI.atts.new = back.atts; UI.tpl.new = back.tpl;
@@ -23,7 +24,22 @@ export function switchWf(id) {
   remember(UI.wf);
   UI.wf = id; store.set('floss.wf', id); remember(id);
   applyIfNew(id); // a workflow opened for the first time starts from its project's layout
-  closeVisual(); wfLook(); render(true); phasesPaint(); graphLoad();
+  closeVisual(); wfLook(); render(true); phasesPaint(); graphLoad(); backWfScroll(id);
+}
+// Each workflow's page scroll and its blocks' scrolls, kept in memory for this page (a chat's own scroll is kept per chat, in render.js).
+const wfScroll = {};
+const scrollers = (blk) => [...blk.querySelectorAll('*')].filter((el) => !el.dataset.conv && el.clientHeight && el.scrollHeight > el.clientHeight);
+function keepWfScroll(id) {
+  if (!id) return;
+  wfScroll[id] = { win: window.scrollY, blocks: [...document.querySelectorAll('#live [data-blk]')].flatMap((b) => scrollers(b).map((el, i) => [`${b.dataset.blk}#${i}`, el.scrollTop])) };
+}
+// A workflow not shown since the page loaded starts at the top.
+function backWfScroll(id) {
+  const s = wfScroll[id];
+  window.scrollTo(0, s ? s.win : 0);
+  if (!s) return;
+  const at = new Map(s.blocks);
+  document.querySelectorAll('#live [data-blk]').forEach((b) => scrollers(b).forEach((el, i) => { const t = at.get(`${b.dataset.blk}#${i}`); if (t !== undefined) el.scrollTop = t; }));
 }
 // The selected workflow's own look (PER_WF): folds, heights, widths, sorts, archived toggles, chat columns and height, opened folders,
 // the graphs' repos, and which task outputs are open.
