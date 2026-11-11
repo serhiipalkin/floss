@@ -12,6 +12,7 @@ import { applyIfNew, resetToProject, saveToProject } from './projlayout.js';
 import { render } from './render.js';
 import { on } from './router.js';
 import { S, UI, curWf, projOf } from './state.js';
+import { byNum } from './tabs.js';
 import { $, esc, store } from './util.js';
 
 export function switchWf(id) {
@@ -60,7 +61,7 @@ function remember(id) {
 }
 
 /* ---------- projects: each one groups workflows that share folders and a layout ---------- */
-export const byNum = (x, y) => x.id.slice(x.id.lastIndexOf('-') + 1) - y.id.slice(y.id.lastIndexOf('-') + 1);
+export { byNum } from './tabs.js';
 // The tabs in their on-screen order; Alt+1–9 and Alt+Shift+1–9 count along these.
 const projList = () => [...S.projects].sort(byNum);
 const wfList = () => { const pid = (curWf() || {}).project; return S.workflows.filter((w) => w.project === pid).sort(byAge); };
