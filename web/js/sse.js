@@ -1,4 +1,3 @@
-import { byAge } from './agents.js';
 import { chatSections } from './blocks/chats.js';
 import { fileSections } from './blocks/fileblock.js';
 import { filesSeen } from './blocks/floating.js';
@@ -11,18 +10,19 @@ import { applyIfNew, uploadMissing } from './projlayout.js';
 import { collPaint } from './side.js';
 import { S, UI, setS } from './state.js';
 import { store } from './util.js';
-import { wfLook } from './workflows.js';
+import { firstWf, leaveArchived, wfLook } from './workflows.js';
 
 /* ---------- server state over SSE ---------- */
 export function apply(p) {
+  let prevWfs = S.workflows, prevProjs = S.projects; // to see what a patch archived
   const was = { docs: S.docs, visuals: S.visuals }; // before the lists are replaced: what is new is found against these
   if (p.t === 'snapshot') { setS({ agents: {}, links: p.links, workflows: p.workflows, projects: p.projects || [], visuals: p.visuals || [], docs: p.docs || [], templates: p.templates || [], notes: p.notes || [], limits: p.limits || {}, repos: p.repos || [], changes: p.changes || [], runs: Object.fromEntries((p.runs || []).map((r) => [r.id, r])), repo: p.repo || '', editor: p.editor || '', commands: p.commands || [], models: p.models, modelList: p.modelList || [], defaultModel: p.defaultModel, store: p.store }); for (const a of p.agents) S.agents[a.id] = a; }
   else if (p.t === 'agent') S.agents[p.a.id] = { ...p.a, items: (S.agents[p.a.id] || {}).items || [] };
   else if (p.t === 'item') { const a = S.agents[p.id]; if (a) a.items[p.i] = p.item; }
   else if (p.t === 'items') { const a = S.agents[p.id]; if (a) a.items = p.items; }
   else if (p.t === 'links') S.links = p.links;
-  else if (p.t === 'workflows') S.workflows = p.workflows;
-  else if (p.t === 'projects') S.projects = p.projects;
+  else if (p.t === 'workflows') { prevWfs = S.workflows; S.workflows = p.workflows; }
+  else if (p.t === 'projects') { prevProjs = S.projects; S.projects = p.projects; }
   else if (p.t === 'visuals') { const prev = S.visuals; S.visuals = p.visuals; filesSeen(prev, S.visuals, 'visuals'); }
   else if (p.t === 'commands') S.commands = p.commands;
   else if (p.t === 'models') S.modelList = p.models;
@@ -38,8 +38,9 @@ export function apply(p) {
   // Fall back to the first workflow when the remembered one is gone (deleted, or another store). A workflow with no layout of its own
   // starts from its project's, written before any viewLoad (phasesPaint's too) lets fileSections keep the shared fallback as its own; here
   // on any patch, since the "First workflow" made when the last one is deleted arrives in a workflows patch before the snapshot.
-  if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = [...S.workflows].sort(byAge)[0].id; store.set('floss.wf', UI.wf); if (applyIfNew(UI.wf)) viewLoad(UI.view); wfLook(); }
+  if (S.workflows.length && !S.workflows.some((w) => w.id === UI.wf)) { UI.wf = firstWf(); store.set('floss.wf', UI.wf); if (applyIfNew(UI.wf)) viewLoad(UI.view); wfLook(); }
   if (p.t === 'snapshot' && applyIfNew(UI.wf)) { viewLoad(UI.view); wfLook(); }
+  if (p.t === 'workflows' || p.t === 'projects') leaveArchived(prevWfs, prevProjs); // the selected workflow or its project was just archived
   // Projects made from workflows before projects existed take their layout from here; before any viewLoad, so the shared fallback it
   // saves as this workflow's own is never uploaded.
   if (p.t === 'snapshot' || p.t === 'projects') uploadMissing();

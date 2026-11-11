@@ -2,6 +2,7 @@
 // task, images and templates) waits for that workflow, its own layout loads, and the graphs read this one's repos.
 import { byAge } from './agents.js';
 import { setChatH } from './blocks/chats.js';
+import { archToggleHTML } from './blocks/flow.js';
 import { FX } from './blocks/files.js';
 import { swapPanel } from './blocks/floating.js';
 import { GS, gKey, graphLoad } from './blocks/graph.js';
@@ -12,7 +13,7 @@ import { applyIfNew, resetToProject, saveToProject } from './projlayout.js';
 import { render } from './render.js';
 import { on } from './router.js';
 import { S, UI, curWf, projOf } from './state.js';
-import { byNum } from './tabs.js';
+import { becameArchived, byProjOrder, byWfOrder, nextWf, pickInProject, running, shown } from './tabs.js';
 import { $, esc, store } from './util.js';
 
 export function switchWf(id) {
@@ -61,10 +62,10 @@ function remember(id) {
 }
 
 /* ---------- projects: each one groups workflows that share folders and a layout ---------- */
-export { byNum } from './tabs.js';
-// The tabs in their on-screen order; Alt+1–9 and Alt+Shift+1–9 count along these.
-const projList = () => [...S.projects].sort(byNum);
-const wfList = () => { const pid = (curWf() || {}).project; return S.workflows.filter((w) => w.project === pid).sort(byAge); };
+// The tabs in their on-screen order, archived ones only while shown (the selected one always); Alt+1–9 and Alt+Shift+1–9 count along these.
+const projList = () => shown(S.projects, UI.showProjArch, (projOf(UI.wf) || {}).id).sort(byProjOrder);
+const wfList = () => { const pid = (curWf() || {}).project; return shown(S.workflows.filter((w) => w.project === pid), UI.showWfArch, UI.wf).sort(byWfOrder); };
+const unarchBtn = (act, id) => `<button class="ghost" data-act="${act}" data-id="${id}">Unarchive</button>`;
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const keyHint = (shift, i) => (i < 9 ? ` title="${isMac ? `⌥${shift ? '⇧' : ''}` : `Alt+${shift ? 'Shift+' : ''}`}${i + 1}"` : '');
 function projsHTML() {
@@ -72,23 +73,39 @@ function projsHTML() {
   return projList().map((p, i) => {
     const n = S.workflows.filter((w) => w.project === p.id).length, on = p === cur;
     // A project with no workflows has nothing to open: its chip opens the project's Edit dialog, where a workflow can be added.
-    return `<button class="proj${on ? ' on' : ''}" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? keyHint(true, i) : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>` : ''}`;
+    return `<button class="proj${on ? ' on' : ''}${p.archived ? ' arch' : ''}" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? keyHint(true, i) : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>${p.archived ? unarchBtn('projunarch', p.id) : ''}` : ''}`;
   }).join('');
 }
+// Show archived at the end of a row, only while that row has archived tabs.
+const archRowHTML = (n, on, act) => (n ? archToggleHTML(n, on, act) : '');
 
 /* ---------- workflows: each one holds its own agents, chats and phase views ---------- */
 export function wfsHTML() {
   const rows = wfList().map((w, i) => {
     const work = Object.values(S.agents).some((a) => a.wf === w.id && a.status === 'working');
-    return `<button class="wf${w.id === UI.wf ? ' on' : ''}" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}"${keyHint(false, i)} style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf ? '<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>' : ''}`;
+    return `<button class="wf${w.id === UI.wf ? ' on' : ''}${w.archived ? ' arch' : ''}" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}"${keyHint(false, i)} style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf ? `<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>${w.archived ? unarchBtn('wfunarch', w.id) : ''}` : ''}`;
   }).join('');
-  return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button data-act="projnew">New project</button></div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button data-act="wfnew">New workflow</button></div>`;
+  const pid = (curWf() || {}).project, nw = S.workflows.filter((w) => w.project === pid && w.archived).length, np = S.projects.filter((p) => p.archived).length;
+  return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button data-act="projnew">New project</button>${archRowHTML(np, UI.showProjArch, 'showprojarch')}</div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button data-act="wfnew">New workflow</button>${archRowHTML(nw, UI.showWfArch, 'showwfarch')}</div>`;
 }
 
-// A project opens at the workflow last open in it.
+// A project opens at the workflow last open in it that is not archived; with only archived ones, at one of those, so they can be unarchived.
 function openProj(id) {
-  const ws = S.workflows.filter((w) => w.project === id).sort(byAge), last = store.get('floss.pwf', {})[id];
-  if (ws.length) switchWf(ws.some((w) => w.id === last) ? last : ws[0].id);
+  const last = store.get('floss.pwf', {}), wf = pickInProject(S.workflows, id, last) || pickInProject(S.workflows, id, last, true);
+  if (wf) switchWf(wf);
+}
+// The workflow to show when the remembered one is gone: the first one not archived, else the oldest.
+export const firstWf = () => nextWf(S.workflows, S.projects, null, store.get('floss.pwf', {})) || [...S.workflows].sort(byAge)[0].id;
+// After a patch archived the selected workflow or its project (here or elsewhere) while its row hides archived tabs, show another one.
+// Only the change counts: a reload or a click on an archived tab keeps it.
+export function leaveArchived(prevWfs, prevProjs) {
+  const w = curWf(), p = projOf(UI.wf);
+  if (!w) return;
+  const wGone = becameArchived(prevWfs.find((x) => x.id === w.id), w) && !UI.showWfArch;
+  const pGone = p && becameArchived(prevProjs.find((x) => x.id === p.id), p) && !UI.showProjArch;
+  if (!wGone && !pGone) return;
+  const id = nextWf(S.workflows, S.projects, w.id, store.get('floss.pwf', {}));
+  if (id) switchWf(id);
 }
 on('proj', (b, id, e) => { return openProj(id); });
 // Alt+1–9 shows the Nth workflow of this project, Alt+Shift+1–9 the Nth project (by e.code: on a Mac, Option changes the key typed).
@@ -101,8 +118,21 @@ document.addEventListener('keydown', (e) => {
 });
 
 on('wf', (b, id, e) => { return switchWf(id); });
+// Archive: hides the tab; agents keep running, so archiving with some at work asks first and says so.
+const setArch = (kind, id, archived) => post(`/api/${kind}/${id}`, { archived });
+const archDone = (pr) => pr.then(() => UI.dlg && closeDlg(), (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); });
+const wfIdsOf = (pid) => new Set(S.workflows.filter((w) => w.project === pid).map((w) => w.id));
+on('wfarch', (b, id, e) => { if (running(S.agents, new Set([UI.wf]))) { UI.dlg.confirm = 'arch'; return openDlg(UI.dlg); } return archDone(setArch('workflows', UI.wf, true)); });
+on('wfarchok', (b, id, e) => archDone(setArch('workflows', UI.wf, true)));
+on('projarch', (b, id, e) => { if (running(S.agents, wfIdsOf(id))) { UI.dlg.confirm = 'arch'; return openDlg(UI.dlg); } return archDone(setArch('projects', id, true)); });
+on('projarchok', (b, id, e) => archDone(setArch('projects', id, true)));
+on('archno', (b, id, e) => { UI.dlg.confirm = false; return openDlg(UI.dlg); });
+on('wfunarch', (b, id, e) => setArch('workflows', id, false).then(() => UI.dlg && closeDlg()));
+on('projunarch', (b, id, e) => setArch('projects', id, false).then(() => UI.dlg && closeDlg()));
+on('showwfarch', (b, id, e) => { UI.showWfArch = !UI.showWfArch; store.set('floss.showWfArch', UI.showWfArch); return render(); });
+on('showprojarch', (b, id, e) => { UI.showProjArch = !UI.showProjArch; store.set('floss.showProjArch', UI.showProjArch); return render(); });
 // A new workflow starts in a project (the current one, or the one whose dialog asked) with that project's folders.
-const newWfDlg = (p = [...S.projects].sort(byNum)[0]) => openDlg({ kind: 'wf', project: p && p.id, dirs: [...((p && p.dirs) || [])] });
+const newWfDlg = (p = shown(S.projects, false).sort(byProjOrder)[0]) => openDlg({ kind: 'wf', project: p && p.id, dirs: [...((p && p.dirs) || [])] });
 on('wfnew', (b, id, e) => { return newWfDlg(projOf(UI.wf) || undefined); });
 on('projnew', (b, id, e) => { return openDlg({ kind: 'proj', dirs: [] }); });
 on('projedit', (b, id, e) => { { const p = S.projects.find((x) => x.id === id); return openDlg({ kind: 'projedit', id, dirs: [...((p && p.dirs) || [])] }); } });

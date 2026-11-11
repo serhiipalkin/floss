@@ -11,7 +11,8 @@ import { render, toEnd } from './render.js';
 import { on } from './router.js';
 import { S, UI, curWf, inWf, projOf } from './state.js';
 import { $, I, esc } from './util.js';
-import { byNum, switchWf } from './workflows.js';
+import { byProjOrder, running } from './tabs.js';
+import { switchWf } from './workflows.js';
 
 /* ---------- dialogs ---------- */
 // Top bar color for a workflow: 24 hues 15° apart, shown in this theme's shade. Hues other workflows use are dimmed but still pickable.
@@ -62,30 +63,35 @@ export function dlgHTML(d) {
     <p class="faint" style="font-size:11px">For example <span class="mono">neovide {file}</span>, <span class="mono">code -g {file}</span>, <span class="mono">idea {file}</span>, <span class="mono">open -a TextEdit {file}</span>.</p>${d.err ? `<div class="err">${esc(d.err)}</div>` : ''}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Save editor</button></div>`;
   const models = (sel) => `<label>Model<select data-f="model">${S.models.map((m) => `<option ${m === sel ? 'selected' : ''}>${m}</option>`).join('')}</select></label>`;
   const err = d.err ? `<div class="err">${esc(d.err)}</div>` : '';
+  // Archiving with agents at work: they keep running, so say how many first.
+  const archAsk = (n, what, ok, id) => `<h2>Archive ${esc(what.name)}?</h2><p>${n} agent${n === 1 ? '' : 's'} in this ${ok === 'wfarchok' ? 'workflow' : 'project'} ${n === 1 ? 'is' : 'are'} still running. ${n === 1 ? 'It keeps' : 'They keep'} running after you archive it.</p>
+    ${err}<div class="acts"><button data-act="archno">Keep it</button><button class="pri" data-act="${ok}"${id ? ` data-id="${id}"` : ''}>Archive ${ok === 'wfarchok' ? 'workflow' : 'project'}</button></div>`;
+  if (d.kind === 'wfname' && d.confirm === 'arch' && curWf()) return archAsk(running(S.agents, new Set([UI.wf])), curWf(), 'wfarchok');
   if (d.kind === 'wfname' && d.confirm) { const w = curWf(), n = Object.values(S.agents).filter((a) => a.wf === UI.wf && a.pid).length;
     return `<h2>Delete ${esc(w ? w.name : 'this workflow')}?</h2><p>${n ? `Stops its ${n} running agent${n === 1 ? '' : 's'} and moves` : 'Moves'} the workflow's file and its agents' logs to <span class="mono">${esc(S.store)}/trash</span>. Claude Code's own session files stay where they are.</p>
     ${err}<div class="acts"><button data-act="wfdelno">Keep it</button><button class="pri danger" data-act="wfdelok">Delete workflow</button></div>`; }
-  if (d.kind === 'proj' || d.kind === 'projedit') { const p = d.kind === 'projedit' && S.projects.find((x) => x.id === d.id), n = p ? S.workflows.filter((w) => w.project === p.id).length : 0;
+  if (d.kind === 'proj' || d.kind === 'projedit') { const p = d.kind === 'projedit' && S.projects.find((x) => x.id === d.id), n = p ? S.workflows.filter((w) => w.project === p.id).length : 0, na = p ? S.workflows.filter((w) => w.project === p.id && w.archived).length : 0;
     if (d.kind === 'projedit' && !p) return `<h2>Gone</h2><p>That project no longer exists.</p><div class="acts"><button data-act="dlgx">Close</button></div>`;
+    if (p && d.confirm === 'arch') return archAsk(running(S.agents, new Set(S.workflows.filter((w) => w.project === p.id).map((w) => w.id))), p, 'projarchok', p.id);
     if (p && d.confirm) return `<h2>Delete ${esc(p.name)}?</h2><p>Moves the project's file, with its folders and layout, to <span class="mono">${esc(S.store)}/trash</span>.</p>
     ${err}<div class="acts"><button data-act="projdelno">Keep it</button><button class="pri danger" data-act="projdelok" data-id="${p.id}">Delete project</button></div>`;
     return `<h2>${p ? 'Edit project' : 'New project'}</h2><p>A project groups workflows that share folders and a layout.${p ? '' : ' Its first workflow gets the same name.'}</p>
     <label>Name<input data-f="name" value="${p ? esc(p.name) : ''}" placeholder="For example: Billing" maxlength="60" style="${inp}"></label>
     ${foldersHTML(d, 'Folders')}
     <p>New workflows in this project start with these folders${p ? '; workflows already in it keep their own' : ''}.</p>
-    ${p ? `<div class="flds"><span class="muted" style="font-size:12px">Workflows</span><div class="row" style="flex-wrap:wrap"><span class="faint" style="flex:1;font-size:12px">${n ? `${n} workflow${n === 1 ? '' : 's'}. Move or delete them to delete the project.` : 'None yet.'}</span><button data-act="projwfnew" data-id="${p.id}">New workflow</button></div></div>` : ''}
-    ${err}<div class="acts">${p && !n ? '<button class="danger" data-act="projdel" style="margin-right:auto">Delete project</button>' : ''}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${p ? 'Save' : 'Create project'}</button></div>`; }
+    ${p ? `<div class="flds"><span class="muted" style="font-size:12px">Workflows</span><div class="row" style="flex-wrap:wrap"><span class="faint" style="flex:1;font-size:12px">${n ? `${n} workflow${n === 1 ? '' : 's'}${na ? `, ${na} archived` : ''}. Move or delete them to delete the project.` : 'None yet.'}</span><button data-act="projwfnew" data-id="${p.id}">New workflow</button></div></div>` : ''}
+    ${err}<div class="acts">${p && !n ? '<button class="danger" data-act="projdel">Delete project</button>' : ''}${p ? `<button data-act="${p.archived ? 'projunarch' : 'projarch'}" data-id="${p.id}" style="margin-right:auto">${p.archived ? 'Unarchive' : 'Archive'} project</button>` : ''}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${p ? 'Save' : 'Create project'}</button></div>`; }
   if (d.kind === 'wf' || d.kind === 'wfname') { const w = curWf(); const ed = d.kind === 'wfname' && w, p = ed ? projOf(UI.wf) : S.projects.find((x) => x.id === d.project);
     return `<h2>${ed ? 'Edit workflow' : 'New workflow'}</h2><p>A workflow holds its own agents, chats and phases. Agents only see and message agents in the same workflow.</p>
     <label>Name<input data-f="name" value="${ed ? esc(w.name) : ''}" placeholder="For example: Add OAuth login" style="${inp}"></label>
     ${huesHTML(ed ? w : null)}
-    ${S.projects.length ? `<label>${ed ? 'Move to project' : 'Project'}<select data-f="project" data-wfproj>${[...S.projects].sort(byNum).map((x) => `<option value="${x.id}"${p === x ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    ${S.projects.length ? `<label>${ed ? 'Move to project' : 'Project'}<select data-f="project" data-wfproj>${[...S.projects].sort(byProjOrder).map((x) => `<option value="${x.id}"${p === x ? ' selected' : ''}>${esc(x.name)}${x.archived ? ' (archived)' : ''}</option>`).join('')}</select>
       <span class="faint">${ed ? 'Moving it keeps its own folders and layout.' : "It starts with the project's folders and layout."}</span></label>` : ''}
     ${foldersHTML(d, 'Extra folders')}
     <p>Agents work in this repo and can also read these folders, like <span class="mono">/add-dir</span> (passed as <span class="mono">--add-dir</span>). ${ed ? 'Agents already running keep the folders they started with.' : ''}</p>
     ${ed && p ? `<div class="flds"><span class="muted" style="font-size:12px">Project layout</span><span class="faint" style="font-size:12px">The arrangement of blocks new workflows in ${esc(p.name)} start with.</span>
       <div class="row" style="flex-wrap:wrap"><button data-act="projlaysave">Save layout to project</button><button data-act="projlayreset"${p.layout ? '' : ` disabled title="${esc(p.name)} has no layout yet"`}>Reset to project layout</button></div></div>` : ''}
-    ${err}<div class="acts">${ed ? '<button class="danger" data-act="wfdel" style="margin-right:auto">Delete workflow</button>' : ''}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${ed ? 'Save' : 'Create workflow'}</button></div>`; }
+    ${err}<div class="acts">${ed ? `<button class="danger" data-act="wfdel">Delete workflow</button><button data-act="${w.archived ? 'wfunarch' : 'wfarch'}" data-id="${w.id}" style="margin-right:auto">${w.archived ? 'Unarchive' : 'Archive'} workflow</button>` : ''}<button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${ed ? 'Save' : 'Create workflow'}</button></div>`; }
   if (d.kind === 'rename') { const a = A(d.id); return `<h2>Rename ${esc(a.id)}</h2><p>Changes the name shown on its chat and its box. The agent itself isn't told.</p>
     <label>Name<input data-f="title" value="${esc(a.title)}" maxlength="80" style="background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"></label>${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Rename</button></div>`; }
   if (d.kind === 'sub') { const p = A(d.id); return `<h2>New sub-agent of ${esc(p.id)}</h2><p>Forks ${esc(p.id)}'s session into a new process, so it starts with everything ${esc(p.id)} knows. Each of its turn results goes back to ${esc(p.id)} as a message.</p>
