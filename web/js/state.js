@@ -27,6 +27,6 @@ export const inWf = (a) => a && a.wf === UI.wf;
 // A chat moved out of Chats into a block of its own on this view (see chatSection).
 export const inBlock = (id) => UI.lay.some((p) => p.id === `c:${id}`);
 // What is being dragged right now (one at a time), shared by the drag handlers and render.
-export const drag = { blk: null, chat: null, paintLater: false, task: null, img: null, ref: null, arr: null, col: null, row: null };
+export const drag = { blk: null, chat: null, paintLater: false, task: null, img: null, ref: null, arr: null, col: null, row: null, tab: null };
 export const setS = (v) => { S = v; };
 export const setLive = (v) => { live = v; };

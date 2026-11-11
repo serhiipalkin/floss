@@ -12,8 +12,8 @@ import { phasesPaint } from './phases.js';
 import { applyIfNew, resetToProject, saveToProject } from './projlayout.js';
 import { render } from './render.js';
 import { on } from './router.js';
-import { S, UI, curWf, projOf } from './state.js';
-import { becameArchived, byProjOrder, byWfOrder, nextWf, pickInProject, running, shown } from './tabs.js';
+import { S, UI, curWf, drag, projOf } from './state.js';
+import { becameArchived, byProjOrder, byWfOrder, fullOrder, nextWf, pickInProject, running, shown } from './tabs.js';
 import { $, esc, store } from './util.js';
 
 export function switchWf(id) {
@@ -73,7 +73,7 @@ function projsHTML() {
   return projList().map((p, i) => {
     const n = S.workflows.filter((w) => w.project === p.id).length, on = p === cur;
     // A project with no workflows has nothing to open: its chip opens the project's Edit dialog, where a workflow can be added.
-    return `<button class="proj${on ? ' on' : ''}${p.archived ? ' arch' : ''}" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? keyHint(true, i) : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>${p.archived ? unarchBtn('projunarch', p.id) : ''}` : ''}`;
+    return `<button class="proj${on ? ' on' : ''}${p.archived ? ' arch' : ''}" draggable="true" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? keyHint(true, i) : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>${p.archived ? unarchBtn('projunarch', p.id) : ''}` : ''}`;
   }).join('');
 }
 // Show archived at the end of a row, only while that row has archived tabs.
@@ -83,7 +83,7 @@ const archRowHTML = (n, on, act) => (n ? archToggleHTML(n, on, act) : '');
 export function wfsHTML() {
   const rows = wfList().map((w, i) => {
     const work = Object.values(S.agents).some((a) => a.wf === w.id && a.status === 'working');
-    return `<button class="wf${w.id === UI.wf ? ' on' : ''}${w.archived ? ' arch' : ''}" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}"${keyHint(false, i)} style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf ? `<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>${w.archived ? unarchBtn('wfunarch', w.id) : ''}` : ''}`;
+    return `<button class="wf${w.id === UI.wf ? ' on' : ''}${w.archived ? ' arch' : ''}" draggable="true" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}"${keyHint(false, i)} style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf ? `<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>${w.archived ? unarchBtn('wfunarch', w.id) : ''}` : ''}`;
   }).join('');
   const pid = (curWf() || {}).project, nw = S.workflows.filter((w) => w.project === pid && w.archived).length, np = S.projects.filter((p) => p.archived).length;
   return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button data-act="projnew">New project</button>${archRowHTML(np, UI.showProjArch, 'showprojarch')}</div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button data-act="wfnew">New workflow</button>${archRowHTML(nw, UI.showWfArch, 'showwfarch')}</div>`;
@@ -118,6 +118,38 @@ document.addEventListener('keydown', (e) => {
 });
 
 on('wf', (b, id, e) => { return switchWf(id); });
+
+// Drag a project or workflow tab onto another in its row to put it before (left half) or after (right half) that tab. The server
+// gets the whole row, archived tabs hidden here included, each kept behind the tab it followed; the next broadcast repaints the order.
+const tabAt = (e) => { const t = drag.tab && e.target.closest && e.target.closest(`#wfs .${drag.tab.row}[data-id]`); return t && t.dataset.id !== drag.tab.id ? t : null; };
+const afterHalf = (t, e) => { const r = t.getBoundingClientRect(); return e.clientX > r.left + r.width / 2; };
+const unmark = () => document.querySelectorAll('#wfs .dropl, #wfs .dropr, #wfs .dragging').forEach((x) => x.classList.remove('dropl', 'dropr', 'dragging'));
+document.addEventListener('dragstart', (e) => {
+  const t = e.target.closest && e.target.closest('#wfs .proj[data-id], #wfs .wf[data-id]');
+  if (!t) return;
+  drag.tab = { row: t.classList.contains('proj') ? 'proj' : 'wf', id: t.dataset.id };
+  e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.dataset.id); // Firefox starts no drag without data
+  t.classList.add('dragging');
+});
+document.addEventListener('dragover', (e) => {
+  if (!drag.tab || !(e.target.closest && e.target.closest(drag.tab.row === 'proj' ? '#projs' : '#wfs .wfrow'))) return;
+  e.preventDefault(); // without it there is no drop
+  const t = tabAt(e);
+  document.querySelectorAll('#wfs .dropl, #wfs .dropr').forEach((x) => x !== t && x.classList.remove('dropl', 'dropr'));
+  if (t) { const r = afterHalf(t, e); t.classList.toggle('dropr', r); t.classList.toggle('dropl', !r); }
+});
+document.addEventListener('drop', (e) => {
+  const t = tabAt(e);
+  if (!drag.tab || !t) return;
+  e.preventDefault();
+  const { row, id } = drag.tab, list = (row === 'proj' ? projList() : wfList()).map((x) => x.id).filter((x) => x !== id);
+  list.splice(list.indexOf(t.dataset.id) + (afterHalf(t, e) ? 1 : 0), 0, id);
+  const pid = (curWf() || {}).project;
+  const all = row === 'proj' ? [...S.projects].sort(byProjOrder) : S.workflows.filter((w) => w.project === pid).sort(byWfOrder);
+  const ids = fullOrder(all.map((x) => x.id), list, new Set(list));
+  post(row === 'proj' ? '/api/projects/order' : '/api/workflows/order', row === 'proj' ? { ids } : { project: pid, ids }).catch(() => render());
+});
+document.addEventListener('dragend', () => { if (!drag.tab) return; drag.tab = null; unmark(); render(); });
 // Archive: hides the tab; agents keep running, so archiving with some at work asks first and says so.
 const setArch = (kind, id, archived) => post(`/api/${kind}/${id}`, { archived });
 const archDone = (pr) => pr.then(() => UI.dlg && closeDlg(), (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); });

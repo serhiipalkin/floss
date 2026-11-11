@@ -55,7 +55,7 @@ export function paint() {
   }
   const so = $('#chats .slr.on'), sm = so && so.parentElement; // scroll only the command list, never the page
   if (sm) sm.scrollTop = Math.min(so.offsetTop, Math.max(sm.scrollTop, so.offsetTop + so.offsetHeight - sm.clientHeight));
-  $('#wfs').innerHTML = wfsHTML();
+  if (!drag.tab) $('#wfs').innerHTML = wfsHTML(); // re-rendering would drop the tab being dragged
   const w = curWf();
   document.documentElement.style.setProperty('--wf-h', w && Number.isFinite(w.hue) ? w.hue : 195);
   $('#wfname').textContent = w ? w.name : '';
