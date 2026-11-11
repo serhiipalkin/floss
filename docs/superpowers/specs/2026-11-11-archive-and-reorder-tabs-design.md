@@ -9,7 +9,7 @@ The top bar fills up with finished workflows. Serhii wants to put them away with
 1. **Archive a workflow.** It leaves its project's workflow row. Nothing is deleted: agents, chats, layout and files stay.
 2. **Archive a project** (Serhii: "add it if it's not a big deal"). It leaves the project row; its workflows go with it, keeping their own archived flags.
 3. **Show archived.** A "Show archived · N" toggle at the end of the workflows row, shown only when the current project has archived workflows. A matching toggle at the end of the projects row, shown only when there are archived projects. With it on, archived tabs show in the row, marked as archived (dimmed, like other archived items in Floss), and can be opened and unarchived.
-4. **Running agents warning.** Archiving a workflow whose agents are working (status `working`) or have an open ask (a question or permission prompt, `server/agents/permissions.js`; idle `waiting` agents don't count) asks for confirmation first and says how many: "2 agents in this workflow are still running. They keep running after you archive it." The same goes for a project, counting across all its workflows, archived ones included. Archiving never stops agents. *(Claude's call: Serhii said "show warning"; keeping them running fits "nothing is deleted" and is reversible.)*
+4. **Running agents warning.** Archiving a workflow whose agents are working (status `working`, which also covers an open question or permission prompt; idle `waiting` agents and built-in sub-agents don't count) asks for confirmation first and says how many: "2 agents in this workflow are still running. They keep running after you archive it." The same goes for a project, counting across all its workflows, archived ones included. Archiving never stops agents. *(Claude's call: Serhii said "show warning"; keeping them running fits "nothing is deleted" and is reversible.)*
 5. **Reorder tabs.** Drag a project tab within the project row and a workflow tab within its project's workflow row. The order is saved on the server, so every browser and a restart see it. Workflows reorder only within their project.
 
 ## Non-goals
@@ -53,7 +53,7 @@ Page-only and shared across workflows, like other show-archived toggles: `floss.
 - Projects and workflows get an integer `order`. Tabs sort by `order` instead of id or `created`. When `order` is missing (existing data, a new item), the item sorts by its current rule, after any ordered items; a new workflow or project goes at the end.
 - Dragging a tab drops it before or after the tab under the pointer. The page sends every id of that row, hidden archived ones included, each hidden one kept next to the tab it followed before the drag, so their places hold. The server accepts only a complete list (every workflow of that project, or every project) and returns 400 otherwise: `POST /api/workflows/order {project, ids}` or `POST /api/projects/order {ids}`. The server rewrites `order` for those ids (0..n-1), saves and broadcasts as on edit.
 - Archived tabs keep their place in the order; they're dragged like the others when shown.
-- On touch and narrow screens (about 400px), HTML5 drag doesn't work on mobile Safari. Reordering there isn't required. *(Claude's call.)*
+- Reordering is not supported on touch; tapping a tab at about 400px must still switch it. *(Claude's call.)*
 
 ### Data and API
 
