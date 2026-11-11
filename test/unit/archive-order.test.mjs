@@ -117,3 +117,12 @@ test('archived and order are written to the store', async () => {
   assert.equal(wf.archived, true); assert.equal(wf.order, 0);
   assert.equal(pj.archived, true); assert.ok(Number.isFinite(pj.order));
 });
+
+test('archived must be a boolean', async () => {
+  const w = (await call('POST', '/api/workflows', { name: 'Strings' })).body;
+  const r = await call('POST', `/api/workflows/${w.id}`, { archived: 'false' });
+  assert.equal(r.status, 400);
+  assert.ok(!('archived' in (await state()).workflows.find((x) => x.id === w.id)));
+  const p = (await call('POST', '/api/projects', { name: 'Strings too' })).body;
+  assert.equal((await call('POST', `/api/projects/${p.id}`, { archived: 1 })).status, 400);
+});

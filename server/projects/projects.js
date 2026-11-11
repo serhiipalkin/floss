@@ -45,6 +45,8 @@ export function reorder(items, ids) {
 }
 // archived is kept only while true, so an unarchived item looks like one never archived.
 export function setArchived(x, on) { if (on) x.archived = true; else delete x.archived; }
+// Checked before anything changes, so a bad body changes nothing.
+export function checkArchived(b) { if ('archived' in b && typeof b.archived !== 'boolean') throw new Error('archived is true or false'); }
 
 export function newProject(name, dirs) {
   const p = { id: `proj-${nextSeq('proj')}`, name: '', dirs: cleanDirs(dirs), layout: null, created: Date.now(), order: lastOrder(Object.values(projects)) };
@@ -58,6 +60,7 @@ export function newProject(name, dirs) {
 // is marked upload (migrated) and has no layout. Any layout saved ends that.
 export function editProject(p, b) {
   if ('name' in b && !String(b.name || '').trim()) throw new Error('Write a name first');
+  checkArchived(b);
   const dirs = 'dirs' in b ? cleanDirs(b.dirs) : p.dirs;
   const set = 'layout' in b && (!b.ifEmpty || (p.upload && !p.layout));
   const layout = set ? cleanLayout(b.layout) : p.layout;

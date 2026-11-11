@@ -38,7 +38,7 @@ The top bar fills up with finished workflows. Serhii wants to put them away with
 - Archiving the selected workflow switches to the project's last-opened non-archived workflow (`floss.pwf`) or its oldest by order. If the project has none, the page goes to the first non-archived project in order, using the existing "proj" switch.
 - Archiving the selected project does the same from the project level.
 - If every workflow in every project would end up hidden, archiving still happens, but the selected workflow stays selected and its tab is shown as archived. (The page never empties.) *(Claude's call.)*
-- A project whose workflows are all archived acts like an empty project in the project row: its chip opens Edit project. *(Claude's call, matching today's empty project chip.)*
+- A project whose workflows are all archived opens at one of them, so they can be reached and unarchived (Edit project lists no workflows). A project with no workflows at all keeps today's chip that opens Edit project. *(Claude's call.)*
 - When Show archived is on and you open an archived workflow, it works normally.
 - The rules run wherever the change is seen, not only in the click handler: when a `{t:'workflows'}` / `{t:'projects'}` broadcast (another browser, the API) archives the selected workflow or its project and Show archived is off for it, the page switches away the same way. *(Claude's call.)*
 - Unarchiving a workflow inside an archived project leaves the project archived. An archived project shown via Show archived lists its workflows under the workflows row's own toggle. *(Claude's call.)*

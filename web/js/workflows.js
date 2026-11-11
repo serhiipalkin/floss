@@ -152,15 +152,16 @@ document.addEventListener('drop', (e) => {
 document.addEventListener('dragend', () => { if (!drag.tab) return; drag.tab = null; unmark(); render(); });
 // Archive: hides the tab; agents keep running, so archiving with some at work asks first and says so.
 const setArch = (kind, id, archived) => post(`/api/${kind}/${id}`, { archived });
-const archDone = (pr) => pr.then(() => UI.dlg && closeDlg(), (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); });
+// The dialog may be gone by the time the answer comes (Esc, or the button was in the top bar): then only repaint.
+const archDone = (pr) => pr.then(() => UI.dlg && closeDlg(), (er) => { if (!UI.dlg) return render(); UI.dlg.err = er.message; openDlg(UI.dlg); });
 const wfIdsOf = (pid) => new Set(S.workflows.filter((w) => w.project === pid).map((w) => w.id));
 on('wfarch', (b, id, e) => { if (running(S.agents, new Set([UI.wf]))) { UI.dlg.confirm = 'arch'; return openDlg(UI.dlg); } return archDone(setArch('workflows', UI.wf, true)); });
 on('wfarchok', (b, id, e) => archDone(setArch('workflows', UI.wf, true)));
 on('projarch', (b, id, e) => { if (running(S.agents, wfIdsOf(id))) { UI.dlg.confirm = 'arch'; return openDlg(UI.dlg); } return archDone(setArch('projects', id, true)); });
 on('projarchok', (b, id, e) => archDone(setArch('projects', id, true)));
 on('archno', (b, id, e) => { UI.dlg.confirm = false; return openDlg(UI.dlg); });
-on('wfunarch', (b, id, e) => setArch('workflows', id, false).then(() => UI.dlg && closeDlg()));
-on('projunarch', (b, id, e) => setArch('projects', id, false).then(() => UI.dlg && closeDlg()));
+on('wfunarch', (b, id, e) => archDone(setArch('workflows', id, false)));
+on('projunarch', (b, id, e) => archDone(setArch('projects', id, false)));
 on('showwfarch', (b, id, e) => { UI.showWfArch = !UI.showWfArch; store.set('floss.showWfArch', UI.showWfArch); return render(); });
 on('showprojarch', (b, id, e) => { UI.showProjArch = !UI.showProjArch; store.set('floss.showProjArch', UI.showProjArch); return render(); });
 // A new workflow starts in a project (the current one, or the one whose dialog asked) with that project's folders.
