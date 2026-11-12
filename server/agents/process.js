@@ -40,7 +40,7 @@ export function fetchCommands() {
   child.stdin.write(JSON.stringify({ type: 'control_request', request_id: crypto.randomUUID(), request: { subtype: 'initialize' } }) + '\n');
 }
 // Every agent is told this: Floss shows the pages it makes, so a browser would be a second, unlisted copy of the same page.
-const PAGES_PROMPT = 'Pages for the user (the brainstorming visual companion) belong in Floss. Do not open them in a browser: no `open`, and no `--open` for start-server.sh. Write each page with the Write tool into the session\'s content folder (screen_dir in its server-info), so Floss lists it in the Visual block and shows it in its panel.';
+const PAGES_PROMPT = 'Pages for the user (the brainstorming visual companion) belong in Floss. Do not open them in a browser: no `open`, and no `--open` for start-server.sh. Write each page with the Write tool into the session\'s content folder (screen_dir in its server-info), so Floss lists it in the Visual block and shows it in its panel. In docs you write (specs, plans, notes), refer to files and pages with relative markdown links, e.g. [color-mode-v2.html](../../../.superpowers/brainstorm/<session>/content/color-mode-v2.html), not with names in backticks, so Floss opens them in its panel.';
 // fork: a parent session id to branch from. resume: continue this agent's own session after it stopped.
 export function spawnAgent(a, { fork, resume } = {}) {
   const env = childEnv();

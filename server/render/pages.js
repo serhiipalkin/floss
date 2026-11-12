@@ -37,9 +37,14 @@ export async function fileDiff(res, id, rel, view, ctx) {
   res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${escH(name)} · diff</title><style>${DIFF_CSS}</style></head><body>${head}${body}</body></html>`);
 }
 // The h2 and h3 headings get ids and a contents list on the right (plain links: no script). Hidden when narrow.
+// A relative link (mockup.html, ../plans/p.md#step) points at a file next to the doc: it becomes vscode://file/<full path>, the link
+// the page's click handler opens in the floating panel (a relative one would resolve against the page's own address and break).
 export function docPage(d) {
-  const toc = [], used = new Set();
-  const body = mdHTML(fs.readFileSync(d.file, 'utf8')).replace(/<h([23])>(.*?)<\/h\1>/g, (m, n, h) => {
+  const toc = [], used = new Set(), dir = path.dirname(d.file);
+  const body = mdHTML(fs.readFileSync(d.file, 'utf8')).replace(/<a href="(?![a-z][\w+.-]*:|[#/])([^"?#]+)[^"]*">/gi, (m, rel) => {
+    let f; try { f = path.resolve(dir, decodeURIComponent(rel.replace(/&amp;/g, '&'))); } catch { return m; }
+    return `<a href="vscode://file${escH(encodeURI(f))}">`;
+  }).replace(/<h([23])>(.*?)<\/h\1>/g, (m, n, h) => {
     const text = h.replace(/<[^>]*>/g, ''), base = text.replace(/&[^;]+;/g, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'section';
     let id = base; for (let k = 2; used.has(id); k++) id = `${base}-${k}`;
     used.add(id); toc.push(`<a class="h${n}" href="#${id}">${text}</a>`);
