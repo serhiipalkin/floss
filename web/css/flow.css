@@ -58,3 +58,6 @@
 .nb{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:16px;border-radius:4px;font-size:10.5px;font-weight:700;background:var(--fg);color:var(--bg);padding:0 4px;flex:none;font-family:var(--sans)}
 .nb.c{background:var(--sub);color:var(--surface)}
 
+/* The pin in Docs and Visual: Pin plus ▾ for its scope, joined as one split button, with the scope menu under it. */
+.pinsp{position:relative;display:inline-flex;flex:none} .pinsp .pin:first-child{border-top-right-radius:0;border-bottom-right-radius:0} .pinsp .pinm{border-top-left-radius:0;border-bottom-left-radius:0;margin-left:-1px;padding-left:5px;padding-right:5px}
+.fbm.pinmn{left:auto;right:0;top:calc(100% + 4px);min-width:220px} .fbm.pinmn.up{top:auto;bottom:calc(100% + 4px)} .pinmn button{align-items:flex-start} .pinmn button>span:last-child{display:flex;flex-direction:column} .pinmn button small{font-size:11px;color:var(--muted)}

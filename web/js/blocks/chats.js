@@ -11,6 +11,7 @@ import { addBlock, pickPlace, setLayout } from '../layout.js';
 import { collPaint } from '../side.js';
 import { S, UI, curChats, inBlock, inWf, setChats } from '../state.js';
 import { $, I, esc, store } from '../util.js';
+import { switchWf } from '../workflows.js';
 
 // A chat column in Chats, or (blk) the header and body of a chat moved to a block of its own (see chatBlocksPaint).
 export function colHTML(id) {
@@ -94,6 +95,7 @@ export function setChatH(h, save) {
 }
 // first: put a newly opened chat in the first column, where the new-agent chat it replaces sat.
 export function openChat(id, first) {
+  if (A(id) && !inWf(A(id))) switchWf(A(id).wf); // from a row pinned in from another workflow: go there first
   if (inBlock(id)) return blkShow(`c:${id}`); // a block of its own: show that block
   const l = curChats().filter((x) => inWf(A(x)));
   if (!l.includes(id)) { if (l.length >= 3) l.pop(); first ? l.unshift(id) : l.push(id); }

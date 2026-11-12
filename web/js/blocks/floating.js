@@ -34,6 +34,9 @@ export const latest = (v) => versions(v)[0] || v;
 const verIds = (id) => { const v = S.visuals.find((x) => x.id === id); return v ? versions(v).map((x) => x.id) : [id]; };
 // A visual's pin and archive cover all its versions: set on one, they hold for its newest; cleared, they come off every version.
 export const marked = (m, id) => verIds(id).some((x) => m[x]);
+// A mark's value on any version (pins: true for this workflow's views, 'wfs' for the project's workflows, 'all' for every project).
+export const markOf = (m, id) => verIds(id).map((x) => m[x]).find(Boolean);
+export function setMark(m, id, v) { verIds(id).forEach((x) => delete m[x]); if (v) m[id] = v; }
 export function toggleMark(m, id) { const ids = verIds(id); if (ids.some((x) => m[x])) ids.forEach((x) => delete m[x]); else m[id] = true; }
 // Tabs: whatever opens in the panel stays open as a tab until closed ([{ id, f: its iframe }], in opening order; shown is the one
 // on show). Each tab keeps its own iframe, so going back to one keeps its scroll and state. The strip shows once there are two.
