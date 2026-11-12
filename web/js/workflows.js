@@ -66,7 +66,7 @@ function remember(id) {
 const projList = () => shown(S.projects, UI.showProjArch, (projOf(UI.wf) || {}).id).sort(byProjOrder);
 const wfList = () => { const pid = (curWf() || {}).project; return shown(S.workflows.filter((w) => w.project === pid), UI.showWfArch, UI.wf).sort(byWfOrder); };
 const unarchBtn = (act, id) => `<button class="ghost" data-act="${act}" data-id="${id}">Unarchive</button>`;
-const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const keyHint = (shift, i) => (i < 9 ? ` title="${isMac ? `⌥${shift ? '⇧' : ''}` : `Alt+${shift ? 'Shift+' : ''}`}${i + 1}"` : '');
 function projsHTML() {
   const cur = projOf(UI.wf);

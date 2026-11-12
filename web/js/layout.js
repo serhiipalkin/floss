@@ -160,13 +160,13 @@ export function arrangeHTML(what) {
 // marked (clicking one runs act with data-chat). Blocks in hot that this view lacks follow in a last row.
 export function mapHTML(ro) {
   const n = UI.lc, blks = Object.fromEntries([...document.querySelectorAll('#live [data-blk]')].map((b) => [b.dataset.blk, b]));
-  const chat = (x) => ro && ro.asks.has(x) ? `<span class="ell ask" data-act="${ro.act}" data-id="chats" data-chat="${esc(x)}" title="Go to this chat">${esc(A(x).title)}</span>` : `<span class="ell">${esc(A(x).title)}</span>`;
+  const chat = (x) => ro && ro.asks.has(x) ? `<span class="ell ask" tabindex="0" data-act="${ro.act}" data-id="chats" data-chat="${esc(x)}" title="Go to this chat">${esc(A(x).title)}</span>` : `<span class="ell">${esc(A(x).title)}</span>`;
   // Chats lists its open chats; read-only, also a closed one that asks.
   const chats = () => { const l = curChats().filter((x) => inWf(A(x))); return ro ? [...l, ...[...ro.asks].filter((x) => !l.includes(x))] : l; };
   const card = (id) => {
     const b = blks[id]; if (!b) return '';
     const body = UI.coll[id] ? '<span>Collapsed</span>' : id === 'chats' ? chats().map(chat).join('') || '<span>No open chats</span>' : '<i></i><i style="width:60%"></i>';
-    if (ro) return `<div class="arrc${UI.coll[id] ? ' coll' : ''}${ro.hot.has(id) ? ' hot' : ' dim'}" data-act="${ro.act}" data-id="${esc(id)}" title="Go to this block"><b class="ell">${esc(b.getAttribute('aria-label'))}</b>${body}</div>`;
+    if (ro) return `<div class="arrc${UI.coll[id] ? ' coll' : ''}${ro.hot.has(id) ? ' hot' : ' dim'}" tabindex="0" data-act="${ro.act}" data-id="${esc(id)}" title="Go to this block"><b class="ell">${esc(b.getAttribute('aria-label'))}</b>${body}</div>`;
     return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this block"><b class="ell" style="padding-right:22px">${esc(b.getAttribute('aria-label'))}</b>${body}<button class="ghost arrx" data-act="arrdel" data-id="${esc(id)}" aria-label="Remove from this view" title="Remove from this view">×</button></div>`;
   };
   const col = (i, j) => `<div class="arrcol"${ro ? '' : ` data-acol="${i}"`}>${n > 1 && !ro ? `<div class="arrch" draggable="true" data-acolgrip="${i}" title="Drag onto another column, in this row or another, to move this column there"><span aria-hidden="true">⠿</span>Column ${j + 1}<button class="ghost arrx" data-act="arrcoldel" data-i="${i}" aria-label="Remove this column" title="Remove this column; its blocks move to the column before it">×</button></div>` : ''}${UI.lay.filter((p) => Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`;

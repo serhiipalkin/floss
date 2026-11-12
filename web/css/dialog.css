@@ -30,6 +30,7 @@
 .nmap .arrcol{min-height:0;padding:6px;gap:6px} .nmap .arrcol::after{content:none}
 .nmap .arrc{min-height:52px;padding:8px 10px;cursor:pointer} .nmap .arrc.coll{min-height:0}
 .nmap .arrc.dim{opacity:.5} .nmap .arrc:hover{border-color:var(--muted)}
+.nmap .arrc:focus-visible,.nmap .ask:focus-visible{outline:2px solid var(--accent);outline-offset:2px;opacity:1}
 .nmap .arrc.hot{background:var(--warn-bg);border-color:var(--warn)}
 .nmap .arrc.hot::before{content:"";position:absolute;inset:-3px;border:2px solid var(--warn);border-radius:10px;pointer-events:none;animation:pulse 1.2s infinite}
 /* placing a block: each column is a button listing its blocks' names */
