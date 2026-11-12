@@ -5,11 +5,12 @@ import { toggleMark } from './blocks/floating.js';
 import { findSections } from './blocks/find.js';
 import { goTo, graphSections } from './blocks/graph.js';
 import { closeDlg, openDlg } from './dialogs.js';
+import { altKey, nav } from './dlgnav.js';
 import { render, restoreScroll, saveScroll } from './render.js';
 import { on } from './router.js';
 import { collPaint } from './side.js';
 import { CC0, UI, curChats, inWf, rowsOf } from './state.js';
-import { $, I, esc, store } from './util.js';
+import { $, I, esc, isMac, store } from './util.js';
 
 /* ---------- layout: blocks are moved between columns by dragging their header grip ---------- */
 // The block sections are moved, never re-created, so their contents and listeners survive.
@@ -150,7 +151,7 @@ export const delRow = (r) => reshape(colList().filter((x) => x.r !== r), Math.ma
 export function arrangeHTML(what) {
   if (what === 'chats') {
     const open = curChats().filter((id) => inWf(A(id)));
-    const cards = open.map((id) => { const a = A(id); return `<div class="arrc" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this chat"><b class="ell">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</b><span>${esc(nameOf(a))}</span><i></i><i style="width:60%"></i></div>`; });
+    const cards = open.map((id) => { const a = A(id); return `<div class="arrc" tabindex="0" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this chat"><b class="ell">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</b><span>${esc(nameOf(a))}</span><i></i><i style="width:60%"></i></div>`; });
     return `<h2>Arrange chats</h2><p>Drag a chat to another place; the chats behind change when you drop it.</p><div class="arr arrg" style="--lc:${UI.cols || open.length}">${cards.join('')}</div><div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
   }
   return `<h2>Arrange blocks</h2><p>Drag a block to another place, column or row, or a column or row by its title to another position; the page behind changes when you drop it.</p><div class="arrs">${mapHTML()}</div><div class="row" style="margin-top:10px"><button data-act="arrrowadd">Add row</button></div>${addHTML()}<div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
@@ -167,7 +168,7 @@ export function mapHTML(ro) {
     const b = blks[id]; if (!b) return '';
     const body = UI.coll[id] ? '<span>Collapsed</span>' : id === 'chats' ? chats().map(chat).join('') || '<span>No open chats</span>' : '<i></i><i style="width:60%"></i>';
     if (ro) return `<div class="arrc${UI.coll[id] ? ' coll' : ''}${ro.hot.has(id) ? ' hot' : ' dim'}" tabindex="0" data-act="${ro.act}" data-id="${esc(id)}" title="Go to this block"><b class="ell">${esc(b.getAttribute('aria-label'))}</b>${body}</div>`;
-    return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this block"><b class="ell" style="padding-right:22px">${esc(b.getAttribute('aria-label'))}</b>${body}<button class="ghost arrx" data-act="arrdel" data-id="${esc(id)}" aria-label="Remove from this view" title="Remove from this view">×</button></div>`;
+    return `<div class="arrc${UI.coll[id] ? ' coll' : ''}" tabindex="0" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this block"><b class="ell" style="padding-right:22px">${esc(b.getAttribute('aria-label'))}</b>${body}<button class="ghost arrx" data-act="arrdel" data-id="${esc(id)}" aria-label="Remove from this view" title="Remove from this view">×</button></div>`;
   };
   const col = (i, j) => `<div class="arrcol"${ro ? '' : ` data-acol="${i}"`}>${n > 1 && !ro ? `<div class="arrch" draggable="true" data-acolgrip="${i}" title="Drag onto another column, in this row or another, to move this column there"><span aria-hidden="true">⠿</span>Column ${j + 1}<button class="ghost arrx" data-act="arrcoldel" data-i="${i}" aria-label="Remove this column" title="Remove this column; its blocks move to the column before it">×</button></div>` : ''}${UI.lay.filter((p) => Math.min(p.col, n - 1) === i).map((p) => card(p.id)).join('')}</div>`;
   const cols = (r, k) => [...Array(k)].map((_, j) => col(rowStart(r) + j, j)).join('');
@@ -205,6 +206,13 @@ on('rcoll', (b, id, e) => { return ccToggle('r', +b.dataset.i); });
 on('bcoll', (b, id, e) => { { const k = b.closest('[data-blk]').dataset.blk; if (UI.coll[k]) delete UI.coll[k]; else UI.coll[k] = true; store.set('floss.coll', UI.coll); saveScroll(); collPaint(); return restoreScroll(); } });
 on('bclose', (b, id, e) => { delete UI.fbh[id]; store.set('floss.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id)); });
 on('arrange', (b, id, e) => { return openDlg({ kind: 'arrange', what: b.dataset.what }); });
+// Alt+A arranges the blocks, Alt+C the chats; in either the arrows move between the cards and Enter goes to that block or chat.
+const isArr = (what) => (d) => d.kind === 'arrange' && (d.what === 'chats') === (what === 'chats');
+altKey('KeyA', isArr(), () => openDlg({ kind: 'arrange' }));
+altKey('KeyC', isArr('chats'), () => openDlg({ kind: 'arrange', what: 'chats' }));
+nav(isArr(), '#dlg .arrs [data-act="arrgo"]');
+nav(isArr('chats'), '#dlg .arrg [data-act="arrgo"]');
+for (const [sel, k] of [['[data-act="arrange"]:not([data-what])', 'A'], ['#charr', 'C']]) for (const b of document.querySelectorAll(sel)) b.title += ` (${isMac ? '⌥' : 'Alt+'}${k})`;
 on('arrdel', (b, id, e) => { setLayout(UI.lay.filter((p) => p.id !== id)); return openDlg(UI.dlg); });
 on('arradd', (b, id, e) => { setLayout([...UI.lay, { id, col: 0 }]); collPaint(); return openDlg(UI.dlg); });
 on('arrrowadd', (b, id, e) => { addRow(); return openDlg(UI.dlg); });

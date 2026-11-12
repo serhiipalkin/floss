@@ -14,7 +14,7 @@ import { render } from './render.js';
 import { on } from './router.js';
 import { S, UI, curWf, drag, projOf } from './state.js';
 import { becameArchived, byProjOrder, byWfOrder, fullOrder, nextWf, pickInProject, running, shown } from './tabs.js';
-import { $, esc, store } from './util.js';
+import { $, esc, isMac, store } from './util.js';
 
 export function switchWf(id) {
   if (id === UI.wf) return;
@@ -66,7 +66,6 @@ function remember(id) {
 const projList = () => shown(S.projects, UI.showProjArch, (projOf(UI.wf) || {}).id).sort(byProjOrder);
 const wfList = () => { const pid = (curWf() || {}).project; return shown(S.workflows.filter((w) => w.project === pid), UI.showWfArch, UI.wf).sort(byWfOrder); };
 const unarchBtn = (act, id) => `<button class="ghost" data-act="${act}" data-id="${id}">Unarchive</button>`;
-export const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const keyHint = (shift, i) => (i < 9 ? ` title="${isMac ? `⌥${shift ? '⇧' : ''}` : `Alt+${shift ? 'Shift+' : ''}`}${i + 1}"` : '');
 function projsHTML() {
   const cur = projOf(UI.wf);

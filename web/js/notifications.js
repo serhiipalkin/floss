@@ -2,14 +2,15 @@ import { A, nameOf } from './agents.js';
 import { viewOf } from './blocks/docs.js';
 import { goTo } from './blocks/graph.js';
 import { closeDlg, openDlg } from './dialogs.js';
+import { altKey, keyOf, nav } from './dlgnav.js';
 import { mapHTML } from './layout.js';
-import { addItem, bellCount, emptyPending, nearest, newFiles, openAsks } from './notify-pending.js';
+import { addItem, bellCount, emptyPending, newFiles, openAsks } from './notify-pending.js';
 import { PH, phasesPaint } from './phases.js';
 import { render } from './render.js';
 import { on } from './router.js';
 import { S, UI, curPhase, inBlock, projOf, setWf } from './state.js';
-import { $, esc, raw } from './util.js';
-import { isMac, switchWf } from './workflows.js';
+import { $, esc, isMac, raw } from './util.js';
+import { switchWf } from './workflows.js';
 import { versions } from './blocks/floating.js';
 
 /* ---------- what needs you, in every workflow: an agent's open ask, a new doc or visual; a bell under the top bar and, in the background, a browser notification ---------- */
@@ -46,7 +47,7 @@ function bellPaint() {
   $('#belln').textContent = n; $('#bellt').textContent = t;
   const sig = all.map((it) => it.key).join(' ');
   b.title = `Show the blocks that need you (${isMac ? '⌥' : 'Alt+'}B)`;
-  if (sig !== painted && UI.dlg && UI.dlg.kind === 'notify') { openDlg(UI.dlg); bellFocus(); } // a dialog does not follow live updates by itself
+  if (sig !== painted && UI.dlg && UI.dlg.kind === 'notify') openDlg(UI.dlg); // a dialog does not follow live updates by itself
   painted = sig;
 }
 // After every paint: the view may have changed (workflow, phase, layout, archive), and with it what the map marks.
@@ -130,33 +131,11 @@ export function notifyHTML() {
   return `<h2>Needs you</h2>${permHTML()}<div class="seg ntabs" role="group" aria-label="Workflows">${tabs}</div><p>${its.length ? 'Click a marked block to go to it, or move with the arrow keys and press Enter.' : other.length ? 'Nothing on this view.' : 'Nothing needs you in this workflow.'}</p>
     <div class="arrs nmap">${mapHTML({ act: 'bellgo', hot: new Set(pending.keys()), asks })}</div>${otherHTML}<div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
 }
-export function openNotify(cur) { openDlg({ kind: 'notify', cur }); bellFocus(); }
-// The keyboard: Alt+B opens or closes "Needs you"; in it the arrow keys move between the workflow tabs, the blocks, the marked chats and the
-// other views' items, and Enter (or Space) goes there. The one focused is kept across repaints as cur.
-const targets = () => [...document.querySelectorAll('#dlg .ntabs button, #dlg .nmap [data-act], #dlg .nother [data-act]')];
-const keyOf = (t) => `${t.dataset.act}|${t.dataset.id}|${t.dataset.chat || ''}`;
-function bellFocus() {
-  const l = targets(), t = l.find((x) => keyOf(x) === UI.dlg.cur) || $('#dlg .nmap .ask') || $('#dlg .nmap .hot') || $('#dlg .nother [data-act]') || $('#dlg .nmap [data-act]') || l[0];
-  if (t) { t.focus(); UI.dlg.cur = keyOf(t); }
-}
-document.addEventListener('focusin', (e) => { if (UI.dlg && UI.dlg.kind === 'notify' && targets().includes(e.target)) UI.dlg.cur = keyOf(e.target); }); // Tab moves it too
-const DIRS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
-const box = (t) => { const r = t.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
-document.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyB' && e.altKey && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.isComposing) {
-    if (UI.dlg && UI.dlg.kind === 'notify') { e.preventDefault(); return closeDlg(); }
-    if (!UI.dlg) { e.preventDefault(); return openNotify(); }
-  }
-  if (!UI.dlg || UI.dlg.kind !== 'notify' || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
-  const l = targets(), at = l.indexOf(document.activeElement);
-  if (DIRS[e.key]) {
-    e.preventDefault();
-    const i = at < 0 ? -1 : nearest(box(l[at]), l.map(box), DIRS[e.key]), t = at < 0 ? null : l[i];
-    if (t) t.focus(); else if (at < 0) bellFocus();
-    return;
-  }
-  if ((e.key === 'Enter' || e.key === ' ') && at >= 0 && l[at].tagName !== 'BUTTON') { e.preventDefault(); l[at].click(); }
-});
+export const openNotify = (cur) => openDlg({ kind: 'notify', cur });
+// Alt+B; the arrows move between the workflow tabs, the blocks, the marked chats and the other views' items. Focus starts on a marked one.
+const isNotify = (d) => d.kind === 'notify';
+altKey('KeyB', isNotify, openNotify);
+nav(isNotify, '#dlg .ntabs button, #dlg .nmap [data-act], #dlg .nother [data-act]', () => $('#dlg .nmap .ask') || $('#dlg .nmap .hot') || $('#dlg .nother [data-act]') || $('#dlg .nmap [data-act]'));
 
 on('bell', (b, id, e) => { return openNotify(); });
 on('bellperm', (b, id, e) => { return Notification.requestPermission().then(() => { if (UI.dlg && UI.dlg.kind === 'notify') openDlg(UI.dlg); }); });

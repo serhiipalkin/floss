@@ -4,6 +4,7 @@ import { tplsFor } from './blocks/composer.js';
 import { openVisual } from './blocks/floating.js';
 import { archUp } from './blocks/repos.js';
 import { taskDlgHTML, taskFromDlg, taskSave } from './blocks/tasks.js';
+import { navFocus } from './dlgnav.js';
 import { arrangeHTML, placeHTML } from './layout.js';
 import { modelHTML, modelOk, openModel } from './model.js';
 import { notifyHTML } from './notifications.js';
@@ -129,7 +130,7 @@ export function dlgSay(text, ok) {
 // The page hears of a new project or workflow over SSE, maybe after the answer: add it now so switchWf finds its project's layout.
 const have = (list, x) => { if (!list.some((y) => y.id === x.id)) list.push(x); };
 export const sameDirs = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-export function openDlg(d) { UI.dlg = d; $('#dlg').innerHTML = `<div class="scrim" data-act="dlgx"><div class="dlg${d.kind === 'arrange' || d.kind === 'notify' ? ' wide' : ''}" role="dialog" aria-modal="true">${dlgHTML(d)}</div></div>`; const t = $('#dlg input, #dlg textarea'); if (t) t.focus(); }
+export function openDlg(d) { UI.dlg = d; $('#dlg').innerHTML = `<div class="scrim" data-act="dlgx"><div class="dlg${d.kind === 'arrange' || d.kind === 'notify' ? ' wide' : ''}" role="dialog" aria-modal="true">${dlgHTML(d)}</div></div>`; const t = $('#dlg input, #dlg textarea'); if (t) t.focus(); else navFocus(); }
 export function closeDlg() { UI.dlg = null; $('#dlg').innerHTML = ''; }
 // Back to the template list the edit dialog came from, refreshed; else closed.
 export function tplBack() { const b = UI.dlg && UI.dlg.back; if (b) { delete b.del; delete b.err; openDlg(b); } else closeDlg(); }

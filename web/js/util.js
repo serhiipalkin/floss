@@ -47,3 +47,4 @@ export const store = { get: (k, d) => raw.get(wfKey(k), raw.get(k, d)), set: (k,
 // A checkout belongs to folders when it is one of them or inside one (a worktree also by its main checkout), or holds one.
 export const under = (f, d) => f === d || f.startsWith(d + '/');
 export const inDirs = (r, dirs) => dirs.some((d) => under(r.top, d) || under(r.main, d) || under(d, r.top));
+export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform); // Alt shows as ⌥ in key hints (node, in tests, has no navigator)
