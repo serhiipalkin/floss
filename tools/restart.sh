@@ -14,7 +14,10 @@ if [ -n "$old" ]; then
 fi
 
 mkdir -p logs
-(trap - TERM PIPE; exec nohup node server/main.js > logs/server.log 2>&1 < /dev/null) &
+# In its own session (detached: setsid), so the terminal that ran this script can close without taking the server along: when it does
+# it hangs up its session, and nohup can't help, since node resets SIGHUP to the default (exit) when it starts.
+node -e "const fs = require('fs'), o = fs.openSync('logs/server.log', 'w');
+require('child_process').spawn(process.execPath, ['server/main.js'], { detached: true, stdio: ['ignore', o, o] }).unref();"
 for _ in $(seq 1 10); do curl -s "localhost:$port/" >/dev/null && break; sleep 1; done
 
 new=$(lsof -t -nP -iTCP:"$port" -sTCP:LISTEN)
