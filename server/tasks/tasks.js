@@ -112,7 +112,7 @@ export function openInGhostty(wf, root, label) {
   const t = findTask(wf, root, label);
   if (process.platform !== 'darwin') throw new Error('Opening in Ghostty works on macOS only');
   if (t.deps.length || !t.cmd) throw new Error(`"${label}" runs other tasks first; use Run`);
-  return new Promise((ok, no) => execFile('open', ghosttyArgv(t, process.env.SHELL || '/bin/sh'), (e, so, se) => (e ? no(new Error(String(se).trim() || e.message)) : ok())));
+  return new Promise((ok, no) => execFile('osascript', ghosttyArgv(t, process.env.SHELL || '/bin/sh'), (e, so, se) => (e ? no(new Error(String(se).trim() || e.message)) : ok())));
 }
 export function stopTask(id) {
   const r = runs[id];

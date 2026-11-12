@@ -20,10 +20,22 @@ export function taskVars(v, root) {
 export const taskLabel = (t) => String(t.label || (t.type === 'npm' ? `npm: ${t.script}` : t.command || '')).trim();
 export const argOf = (a) => (a && typeof a === 'object' ? a.value : a);
 export const shq = (a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`);
-// `open` arguments that run a task in a new Ghostty window (a real terminal, for TUIs and prompts): in its folder, with its env, through
-// the login shell; the window stays after the command ends so its last output can be read.
-export const ghosttyArgv = (t, shell) => ['-na', 'Ghostty', '--args', `--working-directory=${t.cwd}`, '--wait-after-command=true', '-e', 'env',
-  ...Object.entries(t.env || {}).map(([k, v]) => `${k}=${v}`), shell, '-lc', t.cmd];
+// `osascript` arguments that run a task in a new Ghostty window (a real terminal, for TUIs and prompts): in its folder, with its env,
+// through the login shell; the window stays after the command ends so its last output can be read. Ghostty's AppleScript adds one window
+// to the running app; `open -na Ghostty --args -e` started a new app each time, which sometimes opened a second tab with a plain shell.
+const GHOSTTY = `on run argv
+  tell application "Ghostty"
+    set cfg to new surface configuration
+    set initial working directory of cfg to item 1 of argv
+    set command of cfg to item 2 of argv
+    set wait after command of cfg to true
+    if (count of argv) > 2 then set environment variables of cfg to items 3 thru -1 of argv
+    new window with configuration cfg
+    activate
+  end tell
+end run`;
+export const ghosttyArgv = (t, shell) => [...GHOSTTY.split('\n').flatMap((l) => ['-e', l]), t.cwd, `${shq(shell)} -lc ${shq(t.cmd)}`,
+  ...Object.entries(t.env || {}).map(([k, v]) => `${k}=${v}`)];
 // Where the top-level "tasks" array is in the file's text: [start, end), skipping strings and comments.
 export function tasksSpan(s) {
   let depth = 0, key = false, start = -1;
