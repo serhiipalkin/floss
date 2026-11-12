@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byOrder, byNum, byCreated, shown, pickInProject, nextWf, fullOrder, running, becameArchived } from '../../web/js/tabs.js';
+import { byOrder, byNum, byCreated, shown, pickInProject, nextWf, fullOrder, running, becameArchived, inTabOrder } from '../../web/js/tabs.js';
 
 const ids = (xs) => xs.map((x) => x.id);
 
@@ -69,4 +69,10 @@ test('becameArchived is true only for the change from not archived to archived',
   assert.equal(becameArchived(undefined, { id: 'a', archived: true }), false);
   assert.equal(becameArchived({ id: 'a', archived: true }, { id: 'a', archived: true }), false);
   assert.equal(becameArchived({ id: 'a', archived: true }, { id: 'a' }), false);
+});
+
+test('inTabOrder lists workflows by project tab order, then workflow tab order', () => {
+  const ps = [{ id: 'proj-1', order: 1 }, { id: 'proj-2', order: 0 }];
+  const ws = [{ id: 'a', project: 'proj-1', created: 1 }, { id: 'b', project: 'proj-2', created: 3 }, { id: 'c', project: 'proj-2', created: 2, order: 0 }, { id: 'd', project: 'proj-1', created: 0 }];
+  assert.deepEqual(ids(inTabOrder(ws, ps)), ['c', 'b', 'd', 'a']);
 });

@@ -9,6 +9,8 @@ export const byOrder = (fallback) => (x, y) => {
   return (a && x.order - y.order) || fallback(x, y);
 };
 export const byProjOrder = byOrder(byNum), byWfOrder = byOrder(byCreated);
+// Workflows as the top bar shows them: by project in tab order, then by workflow tab order within each.
+export const inTabOrder = (workflows, projects) => [...projects].sort(byProjOrder).flatMap((p) => workflows.filter((w) => w.project === p.id).sort(byWfOrder));
 // The selected one stays shown even when archived, so the page always shows the tab it is on.
 export const shown = (items, showArch, keepId) => items.filter((x) => !x.archived || showArch || x.id === keepId);
 

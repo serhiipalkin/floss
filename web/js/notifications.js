@@ -9,6 +9,7 @@ import { PH, phasesPaint } from './phases.js';
 import { render } from './render.js';
 import { on } from './router.js';
 import { S, UI, curPhase, inBlock, projOf, setWf } from './state.js';
+import { inTabOrder } from './tabs.js';
 import { $, esc, isMac, raw } from './util.js';
 import { switchWf } from './workflows.js';
 import { versions } from './blocks/floating.js';
@@ -119,12 +120,12 @@ function permHTML() {
   if (Notification.permission === 'denied') return '<p>Chrome is blocking notifications for this page. Allow them in the site settings (the icon left of the address). macOS System Settings &gt; Notifications must also allow Chrome.</p>';
   return '';
 }
-// One tab per workflow with something waiting (and the one on screen); a tab switches the page to that workflow. The one on screen shows
+// One tab per workflow with something waiting (and the one on screen), in the top bar's order; a tab switches the page to that workflow. The one on screen shows
 // its view's blocks as a map, those that need you marked; what waits in its other views is listed under it.
 const wfLabel = (w) => { const p = projOf(w.id), one = new Set(S.workflows.filter((x) => !x.archived).map((x) => x.project)).size < 2; return esc(one || !p ? w.name : `${p.name} › ${w.name}`); };
 export function notifyHTML() {
   const n = (wf) => bellCount(all.filter((it) => it.wf === wf));
-  const tabs = S.workflows.filter((w) => w.id === UI.wf || n(w.id)).map((w) => `<button data-act="bellwf" data-id="${esc(w.id)}" aria-pressed="${w.id === UI.wf}">${wfLabel(w)}${n(w.id) ? ` <span class="belln">${n(w.id)}</span>` : ''}</button>`).join('');
+  const tabs = inTabOrder(S.workflows, S.projects).filter((w) => w.id === UI.wf || n(w.id)).map((w) => `<button data-act="bellwf" data-id="${esc(w.id)}" aria-pressed="${w.id === UI.wf}">${wfLabel(w)}${n(w.id) ? ` <span class="belln">${n(w.id)}</span>` : ''}</button>`).join('');
   const its = [...pending.values()].flat(), asks = new Set(its.filter((it) => it.kind === 'ask' && it.block === 'chats').map((it) => it.chat));
   const other = all.filter((it) => it.wf === UI.wf && it.kind !== 'ask' && it.phase !== curPhase());
   const otherHTML = other.length ? `<div class="nother"><span class="muted">In other views</span>${other.map((it) => `<button class="ghost" data-act="bellit" data-id="${esc(it.key)}" title="Go to it">${esc(PH[it.phase] ? PH[it.phase].n : '')}: ${esc(it.name)} ${it.label}</button>`).join('')}</div>` : '';
