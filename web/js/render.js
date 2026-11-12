@@ -58,7 +58,6 @@ export function paint() {
   if (!drag.tab) $('#wfs').innerHTML = wfsHTML(); // re-rendering would drop the tab being dragged
   const w = curWf();
   document.documentElement.style.setProperty('--wf-h', w && Number.isFinite(w.hue) ? w.hue : 195);
-  $('#wfname').textContent = w ? w.name : '';
   $('#sum').innerHTML = live ? limitsHTML() : 'Disconnected from the server, reconnecting…';
   notifyPaint(); // the view may have changed: workflow, phase, layout, archive
 }
