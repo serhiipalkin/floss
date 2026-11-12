@@ -13,8 +13,9 @@
 .vfloat.ondlg{z-index:25}
 .vfloat{position:fixed;z-index:15;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;resize:both;min-width:260px;min-height:180px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
 .vfloat[hidden]{display:none}
-.vfloat > header{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}
-.vfloat > header h2{font-size:13px;font-weight:600;margin:0;flex:1}
+.vfloat > header{display:flex;align-items:center;gap:8px;padding:9px 8px 9px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}
+.vfloat > header h2{font-size:13px;font-weight:600;margin:0}
+.vfhd{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px} .vfp{font-size:11px;direction:rtl;text-align:left;display:block;max-width:100%;padding:0;border:0;background:none;cursor:pointer} .vfp:hover{color:var(--muted);text-decoration:underline} .vfp.done{color:var(--ok)}
 .vfloat iframe{flex:1;width:100%;border:0;background:var(--surface)}
 .vftabs{display:flex;gap:2px;padding:4px 6px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;order:-1}
 .vfloat > header{order:-2}
