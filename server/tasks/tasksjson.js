@@ -20,6 +20,10 @@ export function taskVars(v, root) {
 export const taskLabel = (t) => String(t.label || (t.type === 'npm' ? `npm: ${t.script}` : t.command || '')).trim();
 export const argOf = (a) => (a && typeof a === 'object' ? a.value : a);
 export const shq = (a) => (/^[\w@%+=:,./-]+$/.test(a) ? a : `'${a.replace(/'/g, `'\\''`)}'`);
+// `open` arguments that run a task in a new Ghostty window (a real terminal, for TUIs and prompts): in its folder, with its env, through
+// the login shell; the window stays after the command ends so its last output can be read.
+export const ghosttyArgv = (t, shell) => ['-na', 'Ghostty', '--args', `--working-directory=${t.cwd}`, '--wait-after-command=true', '-e', 'env',
+  ...Object.entries(t.env || {}).map(([k, v]) => `${k}=${v}`), shell, '-lc', t.cmd];
 // Where the top-level "tasks" array is in the file's text: [start, end), skipping strings and comments.
 export function tasksSpan(s) {
   let depth = 0, key = false, start = -1;

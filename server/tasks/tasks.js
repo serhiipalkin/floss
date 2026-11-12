@@ -5,10 +5,10 @@
 // The platform's block (osx, linux, windows) overrides the task's fields. One run per task is kept, its output capped at TASK_OUT.
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { emit } from '../http/sse.js';
 import { wfFolders, workflows } from '../store/state.js';
-import { argOf, jsonc, shq, taskLabel, taskVars, tasksSpan } from './tasksjson.js';
+import { argOf, ghosttyArgv, jsonc, shq, taskLabel, taskVars, tasksSpan } from './tasksjson.js';
 
 export const TASK_OUT = 200000, PLAT = { darwin: 'osx', win32: 'windows' }[process.platform] || 'linux';
 export const runs = {}; // `${root}\n${label}` -> { id, root, label, status: running | done | failed | stopped, code, t0, t1, out }, child kept off the wire
@@ -105,6 +105,14 @@ export async function runTask(wf, root, label, seen = new Set()) {
     child.on('close', (code, sig) => { end(sig ? 'stopped' : code ? 'failed' : 'done', code); ok(code === 0); });
     if (t.bg) ok(true); // a watcher or server: what depends on it starts now
   });
+}
+// Opens a task in a Ghostty window instead of running it here: Floss gives a task no terminal, so a TUI or a prompt can't work in it.
+// Only the task's own command: one that runs other tasks first is run with Run. Floss doesn't follow or stop it.
+export function openInGhostty(wf, root, label) {
+  const t = findTask(wf, root, label);
+  if (process.platform !== 'darwin') throw new Error('Opening in Ghostty works on macOS only');
+  if (t.deps.length || !t.cmd) throw new Error(`"${label}" runs other tasks first; use Run`);
+  return new Promise((ok, no) => execFile('open', ghosttyArgv(t, process.env.SHELL || '/bin/sh'), (e, so, se) => (e ? no(new Error(String(se).trim() || e.message)) : ok())));
 }
 export function stopTask(id) {
   const r = runs[id];

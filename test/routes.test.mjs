@@ -52,6 +52,7 @@ test('routes match the golden', async () => {
     ['POST', '/api/tasks/run', text, 'x'],
     ['POST', '/api/tasks/run', json, JSON.stringify({ wf: 'wf-1', root: '{work}', label: 'Say hello' })],
     ['POST', '/api/tasks/run', json, JSON.stringify({ wf: 'wf-1', root: '{work}', label: 'Missing' })],
+    ['POST', '/api/tasks/ghostty', json, JSON.stringify({ wf: 'wf-1', root: '{work}', label: 'Missing' })],
     ['POST', '/api/edit', text, 'x'],
     ['POST', '/api/editor', text, 'x'],
     ['POST', '/api/edit', json, JSON.stringify({ file: '{work}/notes.md' })],

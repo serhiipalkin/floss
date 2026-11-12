@@ -192,6 +192,12 @@
   "body": "{\"error\":\"No task \\\"Missing\\\" in work\"}"
  },
  {
+  "call": "POST /api/tasks/ghostty",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"No task \\\"Missing\\\" in work\"}"
+ },
+ {
   "call": "POST /api/edit",
   "status": 415,
   "type": "application/json",

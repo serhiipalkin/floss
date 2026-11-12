@@ -1,0 +1,51 @@
+{
+  "base_commit": "f0b734c5b9dee43d68b028dbb057d2807e9ce2a1",
+  "confidence": "localization:exact; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [
+    "docs/app.md",
+    "docs/superpowers/archaeology/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/expert/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/plans/2026-10-30-floss-refactor.md",
+    "docs/superpowers/specs/2026-10-30-floss-refactor-design.md",
+    "server/tasks/tasks.js",
+    "test/golden/routes.json",
+    "web/js/blocks/tasks.js"
+  ],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:2306181146b00200c0a543f80a93c720aafdb759c01c006926d97317ecfc0770",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "exact",
+    "fan_out": 8,
+    "flags": [],
+    "resolved_paths": [
+      "docs/app.md",
+      "docs/superpowers/archaeology/2026-10-30-2026-10-30-floss-refactor-design.md",
+      "docs/superpowers/expert/2026-10-30-2026-10-30-floss-refactor-design.md",
+      "docs/superpowers/plans/2026-10-30-floss-refactor.md",
+      "docs/superpowers/specs/2026-10-30-floss-refactor-design.md",
+      "server/tasks/tasks.js",
+      "test/golden/routes.json",
+      "web/js/blocks/tasks.js"
+    ]
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-12T083310Z-tasks-like-in-this-file-users-serhiip-projects-payeat-payeat-9150",
+  "request_slug": "tasks-like-in-this-file-users-serhiip-projects-payeat-payeat",
+  "session_id": "060fb00b-24b4-4f36-b5ab-fb546fb0e6d4",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-12T08:33:10Z"
+}
