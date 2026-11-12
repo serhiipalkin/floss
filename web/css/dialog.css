@@ -13,6 +13,8 @@
 .arrrow{border-radius:10px} .arrrow.ph{opacity:.4} .arrrow.over{outline:2px dashed var(--accent);outline-offset:4px}
 .arrcol{display:flex;flex-direction:column;gap:8px;padding:8px;min-height:140px;background:var(--surface-2);border:1px dashed var(--line-2);border-radius:10px}
 .arrc{position:relative} .arrc .arrx{position:absolute;top:4px;right:4px;padding:0 6px;line-height:18px}
+.arrc .cardn{position:absolute;top:6px;right:8px;min-width:16px;padding:0 4px;font:600 11px/16px ui-monospace,monospace;text-align:center;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:4px;pointer-events:none}
+.arrc:has(.arrx) .cardn{right:32px} .arrc:has(.arrx) b{padding-right:50px} .arrg .arrc b{padding-right:26px}
 .arrcol:not(:has(> [data-arr]))::after{content:"Drag a block here";color:var(--muted);font-size:12px;text-align:center;padding-top:60px}
 /* a column's title is its grip: drag it onto another column to move the whole column there */
 .arrch{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;color:var(--muted);cursor:grab;user-select:none} .arrch .arrx{margin-left:auto;padding:0 6px;line-height:18px}
