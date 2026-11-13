@@ -12,6 +12,7 @@ import './blocks/composer.js';
 import './blocks/chats.js';
 import './blocks/docs.js';
 import './blocks/notes.js';
+import './blocks/mrs.js';
 import './blocks/repos.js';
 import './blocks/tasks.js';
 import './blocks/changes.js';

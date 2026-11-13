@@ -16,6 +16,7 @@ export const SIDE = [
   ['files', 'Files', 'doc', null],
   ['repos', 'Where agents work', 'branch', null],
   ['chg', 'Changed files', 'pen', null],
+  ['mrs', 'Merge requests', 'link', null],
   ['tasks', 'Tasks', 'terminal', null],
   ['dec', 'Decisions', 'diamond', MDEC.length, () => mockNote('Each decision links to the question it answers.') + `<div class="slist">${MDEC.map(([r, t, m]) => `<div class="dcard"><div class="row"><span class="ref">${r}</span><span style="flex:1">${t}</span></div><span class="faint" style="font-size:11px">${m}</span></div>`).join('')}</div>`],
   ['out', 'Outcomes', 'out', MOUT.length, () => mockNote('These become PRD, spec and plan items.') + `<ul class="mlist">${MOUT.map(([r, t, m]) => li(`<span class="ref">${r}</span>`, t, `from ${m}`)).join('')}</ul>`],

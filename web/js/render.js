@@ -2,6 +2,7 @@ import { chgHTML, chgN, chgSortHTML } from './blocks/changes.js';
 import { chatBlocksPaint, chatsHTML } from './blocks/chats.js';
 import { FILES, filesArchN, filesHTML, sortHTML, wfFiles } from './blocks/docs.js';
 import { favList, favsHTML } from './blocks/favs.js';
+import { mrList, mrsHTML } from './blocks/mrs.js';
 import { myNotes, notesAddHTML, notesHTML } from './blocks/notes.js';
 import { filesPaint } from './blocks/files.js';
 import { archToggleHTML, flowHTML, flowSortHTML, isArch } from './blocks/flow.js';
@@ -47,6 +48,7 @@ export function paint() {
     $('#sort-tasks').innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="tedmode" aria-pressed="${TK.edit}" title="${TK.edit ? 'Back to running tasks' : 'Add, change, delete and reorder tasks'}">${TK.edit ? 'Done' : 'Edit'}</button><button class="ghost" data-act="treload" title="Read the tasks.json files again" aria-label="Reload the tasks">↻</button></span>`; $('#cnt-tasks').textContent = TK.roots.reduce((t, g) => t + g.tasks.length, 0) || '';
     $('#b-repos').innerHTML = reposHTML(); $('#sort-repos').innerHTML = sortHTML('rSort', 'repos', 'Newest first by when an agent last worked there'); $('#cnt-repos').textContent = new Set(repoRows().map((r) => r.id)).size || '';
     $('#b-chg').innerHTML = chgHTML(); $('#sort-chg').innerHTML = chgSortHTML(); $('#cnt-chg').textContent = chgN() || '';
+    $('#b-mrs').innerHTML = mrsHTML(); $('#cnt-mrs').textContent = mrList().length || '';
   } finally {
     restoreScroll();
     if (draft) { const t = document.querySelector(`[data-draft="${CSS.escape(draft)}"]`); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(...sel); t.scrollTop = top; } }
