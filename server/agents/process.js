@@ -16,10 +16,13 @@ export function mcpConfig(name) {
   return JSON.stringify({ mcpServers: { [MCP_NAME]: { type: 'stdio', command: process.execPath, args: [RELAY], env: { FLOSS_AGENT: name, FLOSS_PORT: String(PORT) } } } });
 }
 // Force the subscription login: never let an API key or token reach a child.
+// Headless (-p) Claude Code hides the Artifact tools ("sdk_default_off") unless CLAUDE_CODE_ARTIFACT is set; agents get
+// them as a terminal session does. Start Floss with CLAUDE_CODE_ARTIFACT=0 to keep them off.
 export function childEnv() {
   const env = { ...process.env };
   delete env.ANTHROPIC_API_KEY;
   delete env.ANTHROPIC_AUTH_TOKEN;
+  env.CLAUDE_CODE_ARTIFACT ??= '1';
   return env;
 }
 // On start every agent is stopped, so a short-lived process (no message, no model call) answers `initialize` for the list.
