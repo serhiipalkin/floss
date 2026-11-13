@@ -2,7 +2,7 @@ import { nb } from '../agents.js';
 import { tchipsHTML } from './composer.js';
 import { wfDirs } from './repos.js';
 import { S } from '../state.js';
-import { I, esc } from '../util.js';
+import { I, esc, since } from '../util.js';
 
 /* ---------- chats ---------- */
 // Agent text is Markdown. Rendered with marked, then sanitized (it is model output); cached because chats re-render often.
@@ -98,8 +98,10 @@ export function itemHTML(a, it) {
   if (it.k === 'text') return ln(it.fin ? 'fin' : '', '●', (ctxHTML(it.text) ?? md(it.text)) + (it.fin && a.kind === 'builtin' ? `<div class="fend">Returned to ${esc(a.parent)}</div>` : ''), it.at, it.fin ? 'End of turn' : '');
   if (it.k === 'tool') {
     const n = it.name && it.text.startsWith(it.name + ' ') ? it.name : '', rest = n ? it.text.slice(n.length + 1).trim() : '';
-    const st = it.ok === true ? ['ok', 'Done'] : it.ok === false ? ['bad', 'Failed'] : ['run', 'Running'];
-    return ln('tool ' + st[0], '●', `<div class="th">${n ? `<b>${esc(n)}</b>${rest ? `(${esc(rest)})` : ''}` : `<b>${esc(it.text)}</b>`}</div>${it.out ? `<div class="out"><span aria-hidden="true">⎿</span><code>${esc(it.out)}</code></div>` : ''}`, it.at, st[1]);
+    // No result yet: running while the agent works; an agent that stopped will never send one.
+    const st = it.ok === true ? ['ok', 'Done'] : it.ok === false ? ['bad', 'Failed'] : a.status === 'working' ? ['run', 'Running'] : ['', 'No result'];
+    const out = it.out ? `<code>${esc(it.out)}</code>` : st[0] === 'run' ? '<code class="faint">Running…</code>' : '';
+    return ln('tool ' + st[0], '●', `<div class="th">${n ? `<b>${esc(n)}</b>${rest ? `(${esc(rest)})` : ''}` : `<b>${esc(it.text)}</b>`}</div>${out ? `<div class="out"><span aria-hidden="true">⎿</span>${out}</div>` : ''}`, it.at, st[1]);
   }
   if (it.k === 'ask' && it.qs) return ln('ask' + (ASKED[it.state] ? '' : ' open'), '?', askQsHTML(a, it), it.at, ASKED[it.state] ? 'Questions' : 'Waiting for your answers');
   if (it.k === 'ask') {
@@ -109,10 +111,28 @@ export function itemHTML(a, it) {
   if (it.k === 'spawn') return `<button class="ln fspawn" data-act="open" data-id="${esc(it.ref)}"><span class="mk" aria-hidden="true">●</span><span class="lb">Started ${esc(it.subtype || '')} sub-agent: <b>${esc(it.text)}</b></span></button>`;
   return `<div class="fsys">${esc(it.text)}</div>`;
 }
+// While the agent works, the last line says so, as Claude Code's spinner line does: what it is doing and the time since the turn
+// started. Waiting on a permission prompt or your answers is shown in the warning color.
+function liveWhat(a) {
+  const act = a.activity || '';
+  if (a.items.some((it) => it.k === 'ask' && !ASKED[it.state])) return [act || 'Waiting for you', true];
+  if (act === 'Stopping the turn' || act.startsWith('Waiting for')) return [act];
+  const shown = a.items.filter((it) => !it.moved && !it.pulled), last = shown.at(-1);
+  const run = [];
+  for (let i = shown.length - 1; i >= 0 && shown[i].k === 'tool'; i--) if (shown[i].ok === undefined) run.push(shown[i]);
+  if (run.length) return [run.length > 1 ? `Running ${run.length} tools` : `Running ${run[0].name || 'a tool'}`];
+  return [last && last.k === 'text' ? 'Thinking' : act || 'Thinking'];
+}
+export function liveHTML(a) {
+  if (a.status !== 'working') return '';
+  const [what, you] = liveWhat(a), t = a.turn;
+  const tail = `${t ? ` <span class="faint">(<span data-since="${t.at}">${since(t.at)}</span>)</span>` : ''}${a.kind !== 'builtin' && !you ? ' <span class="faint">· Esc to stop</span>' : ''}`;
+  return `<div class="ln live${you ? ' you-wait' : ''}"><span class="mk" aria-hidden="true">✻</span><div class="lb">${esc(you || /…$/.test(what) ? what : what + '…')}${tail}</div></div>`;
+}
 export function convHTML(a) {
   let h = '';
   if (a.kind === 'builtin') h += `<div class="fctx">${I('bot')}<span>Started by ${nb(a.parent)} <button class="flk" data-act="jump" data-id="${esc(a.parent)}">${esc(a.parent)}</button>; message it through its parent.</span></div>${a.prompt ? ln('msg', '&gt;', `<div class="lh">Prompt from ${esc(a.parent)}</div>${md(a.prompt)}`) : ''}`;
   if (a.kind === 'fork') h += `<div class="fctx">${I('branch')}<span>Forked from ${nb(a.parent)} <button class="flk" data-act="jump" data-id="${esc(a.parent)}">${esc(a.parent)}</button>'s session; each turn's result goes back to it.</span></div>`;
-  h += a.items.map((it) => itemHTML(a, it)).join('');
+  h += a.items.map((it) => itemHTML(a, it)).join('') + liveHTML(a);
   return h || '<div class="fsys">Nothing yet</div>';
 }

@@ -45,6 +45,9 @@ export const raw = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)
 export const wfKey = (k) => (PER_WF.test(k) ? `${k}@${raw.get('floss.wf', '')}` : k);
 export const store = { get: (k, d) => raw.get(wfKey(k), raw.get(k, d)), set: (k, v) => raw.set(wfKey(k), v) };
 // A checkout belongs to folders when it is one of them or inside one (a worktree also by its main checkout), or holds one.
+// Time since t, as Claude Code's footer counts it (a [data-since] element is updated every second), and a token count.
+export const since = (t) => { const s = Math.max(0, Math.floor((Date.now() - t) / 1000)); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`; };
+export const fmtTok = (n) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
 export const under = (f, d) => f === d || f.startsWith(d + '/');
 export const inDirs = (r, dirs) => dirs.some((d) => under(r.top, d) || under(r.main, d) || under(d, r.top));
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform); // Alt shows as ⌥ in key hints (node, in tests, has no navigator)

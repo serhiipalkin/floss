@@ -54,6 +54,7 @@ export function restore({ onLine, asksEnd, pickHue, fx }) {
     if (w) { w.openChats = w.openChats.filter((id) => id !== a.id); dropped.add(a.wf); }
   }
   for (const a of Object.values(agents)) {
+    delete a.turn; // nothing runs until a message resumes it
     if (a.kind !== 'builtin') { a.status = 'stopped'; a.activity = a.noHistory ? 'History not found' : 'Stopped · a message resumes it'; }
     else if (a.status === 'working') { a.status = 'stopped'; a.activity = 'Stopped with its parent'; }
   }

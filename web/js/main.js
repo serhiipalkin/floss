@@ -33,7 +33,7 @@ import './drag.js';
 import './keys.js';
 import './pointer.js';
 import { onClick } from './router.js';
-import { setChatH, since } from './blocks/chats.js';
+import { setChatH } from './blocks/chats.js';
 import { VF, linkBtn, vfFitted } from './blocks/floating.js';
 import { findSections } from './blocks/find.js';
 import { graphSection, graphSections } from './blocks/graph.js';
@@ -43,7 +43,7 @@ import { render } from './render.js';
 import { SIDE, collPaint } from './side.js';
 import { apply } from './sse.js';
 import { UI, setLive } from './state.js';
-import { $, I, store } from './util.js';
+import { $, I, since, store } from './util.js';
 
 document.addEventListener('click', onClick);
 

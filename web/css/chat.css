@@ -35,6 +35,10 @@
 .ln.fin .mk{color:var(--sub)}
 .ln.tool .mk{color:var(--muted)} .ln.tool.ok .mk{color:var(--ok)} .ln.tool.bad .mk{color:var(--bad)} .ln.tool.run .mk{color:var(--accent);animation:pulse 1.2s infinite}
 .ln.tool .th b{font-weight:600}
+/* the agent is working: Claude Code's spinner line, at the end of the chat */
+.ln.live .mk{color:var(--accent);animation:spin 2.4s linear infinite;display:inline-block;width:1ch;text-align:center} .ln.live .lb{color:var(--accent)}
+.ln.live.you-wait .mk,.ln.live.you-wait .lb{color:var(--warn)}
+@keyframes spin{to{transform:rotate(360deg)}}
 /* a permission prompt: the turn waits until you answer it */
 .ln.ask .mk{color:var(--muted)} .ln.ask.open{background:var(--warn-bg)} .ln.ask.open .mk{color:var(--warn)}
 .ln.ask pre{margin:2px 0;font:inherit;white-space:pre-wrap;word-break:break-word;max-height:calc(var(--tlh) * 8);overflow:auto}

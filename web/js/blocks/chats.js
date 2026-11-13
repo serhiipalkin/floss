@@ -10,7 +10,7 @@ import { on } from '../router.js';
 import { addBlock, pickPlace, setLayout } from '../layout.js';
 import { collPaint } from '../side.js';
 import { S, UI, curChats, inBlock, inWf, setChats } from '../state.js';
-import { $, I, esc, store } from '../util.js';
+import { $, I, esc, fmtTok, since, store } from '../util.js';
 import { switchWf } from '../workflows.js';
 
 // A chat column in Chats, or (blk) the header and body of a chat moved to a block of its own (see chatBlocksPaint).
@@ -62,8 +62,6 @@ export function chatBlocksPaint() {
 // Its running sub-agents and background shells under the composer, as Claude Code's footer lists them: "● main" (this agent), then per
 // sub-agent "○ type  task" with the time since start and tokens so far on the right (a click opens its chat), then per background
 // shell "○ shell  description" with its time (a click shows its output in the floating panel). Background sub-agents are in the first list already, as agents of their own.
-export const since = (t) => { const s = Math.max(0, Math.floor((Date.now() - t) / 1000)); return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m ${s % 60}s` : `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`; };
-export const fmtTok = (n) => n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n);
 export function subsHTML(a) {
   const l = kidsOf(a.id).filter((k) => k.status === 'working'), sh = (a.bg || []).filter((t) => t.type !== 'local_agent');
   if (!l.length && !sh.length) return '';
