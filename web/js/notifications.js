@@ -68,28 +68,16 @@ export function notifyGo(it) {
 let ac = null;
 const unlock = () => { try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch { /* no Web Audio: no sound */ } };
 ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, unlock, { capture: true }));
-// Each sound: notes of [frequency Hz, start s, length s, wave]. Picked in "Needs you", kept in this browser.
-const SOUNDS = {
-  chime: { n: 'Chime', notes: [[880, 0, 0.4, 'sine'], [1320, 0.12, 0.4, 'sine']] },
-  ping: { n: 'Ping', notes: [[1568, 0, 0.3, 'sine']] },
-  pop: { n: 'Pop', notes: [[440, 0, 0.12, 'triangle']] },
-  bell: { n: 'Bell', notes: [[659, 0, 1.2, 'triangle'], [1318, 0, 0.8, 'sine']] },
-  rise: { n: 'Rise', notes: [[523, 0, 0.2, 'sine'], [659, 0.1, 0.2, 'sine'], [784, 0.2, 0.35, 'sine']] },
-};
-let sound = raw.get('floss.sound', 'pop'); // a SOUNDS key, or 'off'
-function chime(k = sound) {
-  const s = SOUNDS[k];
-  if (!s || !ac || ac.state !== 'running') return;
+function pop() {
+  if (!ac || ac.state !== 'running') return;
   const t = ac.currentTime;
-  for (const [f, d, len, wave] of s.notes) {
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.type = wave; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t + d);
-    g.gain.exponentialRampToValueAtTime(0.2, t + d + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + d + len);
-    o.connect(g).connect(ac.destination);
-    o.start(t + d); o.stop(t + d + len + 0.05);
-  }
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = 'triangle'; o.frequency.value = 440;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+  o.connect(g).connect(ac.destination);
+  o.start(t); o.stop(t + 0.17);
 }
 // Only while the page is in the background (another tab, or Chrome not in front), and only with permission; the bell has it either way.
 // True when a notification was shown.
@@ -112,7 +100,7 @@ function raise(fresh) {
   rebuild();
   let any = false;
   for (const it of fresh) { const p = all.find((x) => x.key === it.key); if (p && notify(p)) any = true; }
-  if (any) chime(); // once for a batch
+  if (any) pop(); // once for a batch
   bellPaint();
 }
 // After an agent, item or items patch: an ask not met before is new; one answered or gone drops out.
@@ -152,8 +140,6 @@ function permHTML() {
   if (Notification.permission === 'denied') return '<p>Chrome is blocking notifications for this page. Allow them in the site settings (the icon left of the address). macOS System Settings &gt; Notifications must also allow Chrome.</p>';
   return '';
 }
-// The sound with each notification; picking one plays it.
-const soundHTML = () => `<div class="row" style="flex-wrap:wrap"><span class="muted" style="font-size:12px">Sound</span><div class="seg" role="group" aria-label="Notification sound">${[...Object.entries(SOUNDS).map(([k, s]) => [k, s.n]), ['off', 'Off']].map(([k, n]) => `<button data-act="bellsnd" data-id="${k}" aria-pressed="${k === sound}">${n}</button>`).join('')}</div></div>`;
 // One tab per workflow with something waiting (and the one on screen), in the top bar's order; a tab switches the page to that workflow. The one on screen shows
 // its view's blocks as a map, those that need you marked; what waits in its other views is listed under it.
 const wfLabel = (w) => { const p = projOf(w.id), one = new Set(S.workflows.filter((x) => !x.archived).map((x) => x.project)).size < 2; return esc(one || !p ? w.name : `${p.name} › ${w.name}`); };
@@ -163,7 +149,7 @@ export function notifyHTML() {
   const its = [...pending.values()].flat(), asks = new Set(its.filter((it) => it.kind === 'ask' && it.block === 'chats').map((it) => it.chat));
   const other = all.filter((it) => it.wf === UI.wf && it.kind !== 'ask' && it.phase !== curPhase());
   const otherHTML = other.length ? `<div class="nother"><span class="muted">In other views</span>${other.map((it) => `<button class="ghost" data-act="bellit" data-id="${esc(it.key)}" title="Go to it">${esc(PH[it.phase] ? PH[it.phase].n : '')}: ${esc(it.name)} ${it.label}</button>`).join('')}</div>` : '';
-  return `<h2>Needs you</h2>${permHTML()}${soundHTML()}<div class="seg ntabs" role="group" aria-label="Workflows">${tabs}</div><p>${its.length ? 'Click a marked block to go to it, or move with the arrow keys and press Enter.' : other.length ? 'Nothing on this view.' : 'Nothing needs you in this workflow.'}</p>
+  return `<h2>Needs you</h2>${permHTML()}<div class="seg ntabs" role="group" aria-label="Workflows">${tabs}</div><p>${its.length ? 'Click a marked block to go to it, or move with the arrow keys and press Enter.' : other.length ? 'Nothing on this view.' : 'Nothing needs you in this workflow.'}</p>
     <div class="arrs nmap">${mapHTML({ act: 'bellgo', hot: new Set(pending.keys()), asks })}</div>${otherHTML}<div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
 }
 export const openNotify = (cur) => openDlg({ kind: 'notify', cur });
@@ -173,7 +159,6 @@ altKey('KeyB', isNotify, openNotify);
 nav(isNotify, '#dlg .ntabs button, #dlg .nmap [data-act], #dlg .nother [data-act]', () => $('#dlg .nmap .ask') || $('#dlg .nmap .hot') || $('#dlg .nother [data-act]') || $('#dlg .nmap [data-act]'));
 
 on('bell', (b, id, e) => { return openNotify(); });
-on('bellsnd', (b, id, e) => { sound = id; raw.set('floss.sound', id); chime(); return openNotify(keyOf(b)); });
 on('bellperm', (b, id, e) => { return Notification.requestPermission().then(() => { if (UI.dlg && UI.dlg.kind === 'notify') openDlg(UI.dlg); }); });
 // A tab: that workflow, behind the dialog. A listed item in another view: go to it.
 on('bellwf', (b, id, e) => { switchWf(id); return openNotify(keyOf(b)); });
