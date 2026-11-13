@@ -1,6 +1,6 @@
 import { A, running } from './agents.js';
 import { openChat, setChatH } from './blocks/chats.js';
-import { atList, atTrack, histStep, pickAt, pickSlash, slashList } from './blocks/composer.js';
+import { atList, atTrack, histStep, pickAt, pickSlash, queuedOf, slashList, unqueue } from './blocks/composer.js';
 import { closeVisual, pickVersion } from './blocks/floating.js';
 import { graphRepo } from './blocks/graph.js';
 import { attach, closeDlg, dlgOk, post, send } from './dialogs.js';
@@ -28,7 +28,11 @@ document.addEventListener('keydown', (e) => {
   }
   const tx = e.target;
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && tx.dataset.draft && tx.dataset.draft !== 'new' && !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey && !e.isComposing && tx.selectionStart === tx.selectionEnd
-    && (e.key === 'ArrowUp' ? !tx.value.slice(0, tx.selectionStart).includes('\n') : !tx.value.slice(tx.selectionEnd).includes('\n')) && histStep(tx, e.key === 'ArrowUp')) return e.preventDefault();
+    && (e.key === 'ArrowUp' ? !tx.value.slice(0, tx.selectionStart).includes('\n') : !tx.value.slice(tx.selectionEnd).includes('\n'))) {
+    // Up with your messages queued edits them, as in Claude Code; otherwise Up and Down walk your earlier messages.
+    if (e.key === 'ArrowUp' && !UI.hist[tx.dataset.draft] && queuedOf(tx.dataset.draft).length) { e.preventDefault(); return unqueue(tx.dataset.draft); }
+    if (histStep(tx, e.key === 'ArrowUp')) return e.preventDefault();
+  }
   // As in the terminal: Enter sends a chat message, Shift+Enter starts a new line.
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.dataset.draft) { e.preventDefault(); return send(e.target.dataset.draft); }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && UI.dlg) return dlgOk();

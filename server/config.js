@@ -40,6 +40,7 @@ export const BASE_ARGS = [
   '--output-format', 'stream-json',
   '--verbose',
   '--forward-subagent-text',              // built-in sub-agents' text arrives with parent_tool_use_id
+  '--replay-user-messages',               // the CLI echoes each stdin message when it reads it: where "Send now" ones land              // built-in sub-agents' text arrives with parent_tool_use_id
   '--allowedTools', ALLOWED,              // these run without prompting, on top of the user's rules
   '--permission-prompt-tool', 'stdio',    // permission prompts come to us as control_requests
   '--setting-sources', 'user,project,local',

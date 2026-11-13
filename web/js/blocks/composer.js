@@ -3,7 +3,7 @@ import { A } from '../agents.js';
 import { fxIcon } from './files.js';
 import { gget } from './graph.js';
 import { base } from './repos.js';
-import { closeDlg, pickImages, send } from '../dialogs.js';
+import { closeDlg, pickImages, post, send } from '../dialogs.js';
 import { render } from '../render.js';
 import { on } from '../router.js';
 import { S, UI, inWf } from '../state.js';
@@ -119,7 +119,7 @@ export function pickSlash(id, n, run) {
 // Message history, as in the terminal: Up on the first line of the message box brings back your earlier messages to this
 // agent, newest first; Down goes back toward the newest and then to what you were typing. UI.hist: id -> { i, saved }.
 export const histOf = (id) => { const a = A(id), l = [];
-  for (const it of (a && a.items) || []) { const t = it.k === 'user' && it.from === 'you' && (it.shown || it.text || '').trim(); if (t && t !== l[l.length - 1]) l.push(t); }
+  for (const it of (a && a.items) || []) { const t = !it.pulled && it.k === 'user' && it.from === 'you' && (it.shown || it.text || '').trim(); if (t && t !== l[l.length - 1]) l.push(t); }
   return l; };
 export function histStep(t, up) {
   const id = t.dataset.draft, l = histOf(id), h = UI.hist[id] || { i: 0, saved: UI.drafts[id] || '' }, i = h.i + (up ? 1 : -1);
@@ -129,11 +129,33 @@ export function histStep(t, up) {
   const n = document.querySelector(`[data-draft="${CSS.escape(id)}"]`), at = up ? 0 : n.value.length; n.setSelectionRange(at, at);
   return true;
 }
-export const histHTML = (id) => { const h = UI.hist[id]; if (!h) return ''; const n = histOf(id).length;
+export const histHTML = (id) => { const h = UI.hist[id];
+  if (!h) return queuedOf(id).length ? `<div class="hist faint"><button class="flk" data-act="unqueue" data-id="${esc(id)}">Edit queued messages</button> · or press ↑</div>` : '';
+  const n = histOf(id).length;
   return `<div class="hist faint">History ${n - h.i + 1}/${n} · ↑ older · ↓ newer</div>`; };
+// Queued messages, as in Claude Code: Up (or "Edit queued messages") takes your messages still waiting for the agent's turn out
+// of the queue and into the message box, oldest first, above what you were typing, with their images and visual templates.
+export const queuedOf = (id) => ((A(id) || {}).items || []).filter((it) => it.queued && it.k === 'user' && it.from === 'you');
+export async function unqueue(id) {
+  let msgs;
+  try { ({ msgs } = await post(`/api/agents/${id}/unqueue`, {})); } catch (e) { return alert(e.message); }
+  if (!msgs.length) return render(true);
+  const atts = await Promise.all(msgs.flatMap((m) => m.imgs).map(async (n) => {
+    const b = await (await fetch(`/images/${n}`)).blob(), url = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+    return { type: b.type, url, data: url.slice(url.indexOf(',') + 1) };
+  }));
+  UI.drafts[id] = [...msgs.map((m) => m.text), UI.drafts[id] || ''].filter((t) => t && t.trim()).join('\n');
+  UI.atts[id] = [...atts, ...(UI.atts[id] || [])];
+  UI.tpl[id] = [...new Set([...msgs.flatMap((m) => m.tpls), ...tplsFor(id)])];
+  delete UI.hist[id];
+  render(true);
+  const t = document.querySelector(`[data-draft="${CSS.escape(id)}"]`); if (t) { t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); }
+}
 
 on('use', (b, id, e) => { UI.use[id] = !UI.use[id]; return render(true); });
 on('send', (b, id, e) => { return send(id); });
+on('unqueue', (b, id, e) => { return unqueue(id); });
+on('sendnow', (b, id, e) => { return post(`/api/agents/${id}/sendnow`, { i: +b.dataset.n }).catch((er) => alert(er.message)); });
 on('slash', (b, id, e) => { return pickSlash(id, +b.dataset.n); });
 on('at', (b, id, e) => { return pickAt(id, +b.dataset.n); });
 on('attach', (b, id, e) => { return pickImages(id); });

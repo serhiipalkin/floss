@@ -18,7 +18,7 @@ export function pocLine(a, p, ev) {
 export function onPoc(a, p, ev) {
   if (ev.subtype === 'spawn') {
     asksEnd(a, p); // left open by a server that stopped without logging the exit
-    Object.assign(p, { busy: false, bg: [], tools: {}, lastResult: null }); a.bg = [];
+    Object.assign(p, { busy: false, bg: [], tools: {}, lastResult: null, early: [] }); a.bg = [];
     const resumed = ev.resume && !ev.fork;
     if (resumed) addItem(a, { k: 'note', text: 'Resumed its saved session' });
     a.status = 'working'; a.activity = resumed ? 'Resuming' : 'Starting'; touch(a);
@@ -26,6 +26,9 @@ export function onPoc(a, p, ev) {
     addItem(a, { ...ev.item, text: ev.text });
     p.busy = true;
     a.status = 'working'; a.activity = 'Thinking'; touch(a);
+  } else if (ev.subtype === 'early') {
+    // Sent now, mid-turn (delivery.sendNow): shown as sent until the CLI's echo says it was read.
+    (p.early ||= []).push({ text: ev.text, item: ev.item, i: addItem(a, { ...ev.item, text: ev.text, early: true }) });
   } else if (ev.subtype === 'stoptask') {
     (p.stopping ||= new Set()).add(ev.task);
   } else if (ev.subtype === 'interrupt') {
@@ -37,6 +40,8 @@ export function onPoc(a, p, ev) {
     askEnd(a, p, ev.rid, ev.state, ev.answers);
   } else if (ev.subtype === 'exit') {
     asksEnd(a, p);
+    for (const e of p.early || []) { Object.assign(a.items[e.i], { early: false, dropped: true }); updItem(a, e.i); }
+    p.early = [];
     a.status = ev.by ? 'stopped' : ev.code === 0 ? 'done' : 'error';
     a.activity = ev.by === 'server' ? 'Stopped with the server' : ev.by ? 'Stopped' : `Process ended (${ev.code ?? ev.signal})`;
     p.busy = false; p.bg = []; a.bg = [];
@@ -140,6 +145,17 @@ export function onEvent(a, p, ev) {
     }
     return;
   }
+  if (ev.type === 'user' && ev.isReplay) {
+    // The CLI's echo of a stdin message as it reads it. A message sent now moves here, where the agent read it; a turn
+    // that ended before it was read is followed by one for it, so the agent is busy again.
+    const c = ev.message.content, text = Array.isArray(c) ? c.filter((b) => b.type === 'text').map((b) => b.text).join('') : c, e = p.early && p.early[0];
+    if (!e || text !== e.text) return;
+    p.early.shift();
+    a.items[e.i].early = false; a.items[e.i].moved = true; updItem(a, e.i);
+    addItem(a, { ...e.item, text: e.text, sentNow: true });
+    p.busy = true; a.status = 'working'; a.activity = 'Thinking'; touch(a);
+    return;
+  }
   if (ev.type === 'user' && Array.isArray(ev.message.content)) {
     for (const b of ev.message.content) {
       if (b.type !== 'tool_result') continue;
@@ -169,7 +185,9 @@ export function onEvent(a, p, ev) {
     if (p.interrupted) { p.interrupted = false; addItem(a, { k: 'note', text: 'Turn stopped by you' }); }
     else if (ev.is_error) addItem(a, { k: 'note', text: `Turn ended with an error: ${ev.subtype}` });
     // With background sub-agents still running, the CLI starts another turn when they finish.
-    if (p.bg.length === 0) { p.busy = false; p.fx.onIdle(a, p); }
+    // A message sent now and not read yet gets a turn of its own next.
+    if (p.early && p.early.length) { a.activity = 'Reading your message'; touch(a); }
+    else if (p.bg.length === 0) { p.busy = false; p.fx.onIdle(a, p); }
     else { p.waitBg = true; a.activity = `Waiting for ${p.bg.length} background task${p.bg.length > 1 ? 's' : ''}: ${p.bg.map((t) => t.description).join(', ')}`; touch(a); }
   }
 }

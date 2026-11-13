@@ -50,6 +50,35 @@ export function deliver(a, text, item) {
   save(a.wf);
   return { queued };
 }
+// Up in the composer, as in Claude Code: your messages still waiting for a turn come back out of the queue to be edited.
+// Messages from agents stay queued. Returns what each said, its images and visual templates, oldest first.
+export function unqueue(a) {
+  const mine = (q) => q.item.k === 'user' && q.item.from === 'you', p = procs[a.id], out = [];
+  for (const l of [p && p.queue, waiting[a.id]]) {
+    if (!l) continue;
+    for (const q of l.filter(mine)) {
+      if (q.i != null) { a.items[q.i].queued = false; a.items[q.i].pulled = true; updItem(a, q.i); }
+      out.push({ text: q.item.tpls ? q.item.shown : q.text, imgs: q.item.imgs || [], tpls: (q.item.tpls || []).map((t) => t.id) });
+    }
+    const rest = l.filter((q) => !mine(q));
+    l.splice(0, l.length, ...rest);
+  }
+  if (out.length) save(a.wf);
+  return out;
+}
+// "Send now" on a queued message, as Claude Code does with what you type while it works: written to stdin mid-turn, the CLI
+// reads it at the agent's next step (after the running tool), or in a turn of its own if the turn ends first. Its echo
+// (--replay-user-messages, onEvent) is where the chat shows it.
+export function sendNow(a, i) {
+  const p = procs[a.id], n = p ? p.queue.findIndex((q) => q.i === i) : -1;
+  if (n < 0) throw new Error('That message is no longer queued');
+  const [q] = p.queue.splice(n, 1);
+  a.items[i].queued = false; a.items[i].moved = true; updItem(a, i);
+  p.child.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content: content(q.text, q.item.imgs) } }) + '\n');
+  pocLine(a, p, { type: 'poc', subtype: 'early', text: q.text, item: q.item, at: Date.now() });
+  save(a.wf);
+  return { ok: true };
+}
 export function next(a, p) {
   const n = p.queue.shift();
   if (!n) return;

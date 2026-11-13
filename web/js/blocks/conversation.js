@@ -86,8 +86,9 @@ function askQsHTML(a, it) {
   }).join('')}<div class="row"><button class="pri" data-act="askans" data-id="${esc(a.id)}" data-rid="${esc(it.rid)}">Send answers</button><button data-act="permit" data-id="${esc(a.id)}" data-rid="${esc(it.rid)}" title="Send no answers; the agent is told and carries on">Don't answer</button></div>`;
 }
 export function itemHTML(a, it) {
-  if (it.moved) return '';
-  const q = it.queued ? ' <span class="qtag">Queued until its turn ends</span>' : it.dropped ? ' <span class="qtag">Not delivered</span>' : it.wasQueued ? ' <span class="faint">(was queued)</span>' : '';
+  if (it.moved || it.pulled) return '';
+  const now = it.queued && a.status === 'working' && a.kind !== 'builtin' ? ` <button class="flk" data-act="sendnow" data-id="${esc(a.id)}" data-n="${a.items.indexOf(it)}" title="Send it to the agent now; it reads it at its next step instead of after this turn">Send now</button>` : '';
+  const q = it.queued ? ` <span class="qtag">Queued until its turn ends</span>${now}` : it.early ? ' <span class="qtag">Sent; read at its next step</span>' : it.dropped ? ' <span class="qtag">Not delivered</span>' : it.sentNow ? ' <span class="faint">(sent now)</span>' : it.wasQueued ? ' <span class="faint">(was queued)</span>' : '';
   if (it.k === 'user') { const t = it.tpls ? it.shown : it.shown || it.text; return ln('you', '&gt;', `${it.tpls ? tchipsHTML(it.tpls.map((x) => ({ ...x, gone: !S.templates.some((t) => t.id === x.id) }))) : ''}${it.imgs ? `<div class="thumbs">${it.imgs.map((n) => `<a class="thumb" href="/images/${esc(n)}" target="_blank" rel="noopener" data-act="vimg" data-id="img:${esc(n)}" title="Open the image"><img src="/images/${esc(n)}" alt="Attached image"></a>`).join('')}</div>` : ''}${t ? `<p>${esc(t)}${q}</p>` : q}`, it.at); }
   if (it.k === 'msg') {
     const body = String(it.text).replace(/^(Message from [^:]+|Result from sub-agent [^:]+): /, '');
