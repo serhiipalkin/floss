@@ -33,6 +33,7 @@ npm run check             # the prototype's smoke test
 | `server/projects/` | Projects: the store, the one-time migration from workflows that had none, routes |
 | `server/{workflows,visuals,templates,repos,changes,git,files,tasks,render}/` | One folder per feature, each with its routes |
 | `web/index.html` | The page shell |
+| `web/app/` | The install manifest and app icons: Chrome's "Install Floss" opens it in its own window |
 | `web/css/` | Styles by section; `theme.css` holds every color, light and dark |
 | `web/js/main.js` | The page's entry: imports every module in order, then boots |
 | `web/js/{layoutmap,projlayout}.js` | The project layout: which layout keys it holds (pure), and capturing, applying, saving and resetting it |

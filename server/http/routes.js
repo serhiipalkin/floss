@@ -12,7 +12,7 @@ export const routes = [
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
     fs.createReadStream(path.join(WEB, 'index.html')).on('error', () => res.end()).pipe(res);
   }],
-  ['GET', /^\/(js|css)\//, ({ url, res }) => serveStatic(url.pathname, res)],
+  ['GET', /^\/(js|css|app)\//, ({ url, res }) => serveStatic(url.pathname, res)],
   ['GET', '/events', ({ req, res }) => {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' });
     res.write(`data: ${JSON.stringify(snapshot())}\n\n`);

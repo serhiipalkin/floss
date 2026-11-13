@@ -9,8 +9,8 @@ export function body(req) {
     req.on('end', () => { try { resolve(JSON.parse(s || '{}')); } catch { resolve({}); } });
   });
 }
-// The page's modules and stylesheets: web/js/** and web/css/**, never cached so a restart never mixes old and new files.
-export const STATIC_TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+// The page's modules and stylesheets (web/js/**, web/css/**) and its app manifest and icons (web/app/**), never cached so a restart never mixes old and new files.
+export const STATIC_TYPES = { '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 export function serveStatic(pathname, res) {
   let rel; try { rel = decodeURIComponent(pathname); } catch { rel = ''; }
   const file = path.join(WEB, rel), type = STATIC_TYPES[path.extname(file)];
