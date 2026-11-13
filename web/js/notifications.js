@@ -68,17 +68,32 @@ export function notifyGo(it) {
 let ac = null;
 const unlock = () => { try { ac = ac || new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch { /* no Web Audio: no sound */ } };
 ['pointerdown', 'keydown'].forEach((t) => document.addEventListener(t, unlock, { capture: true }));
-function pop() {
-  if (!ac || ac.state !== 'running') return;
+// Each sound: notes of [frequency Hz, start s, length s, wave]. Picked in Settings, kept in this browser.
+const SOUNDS = {
+  chime: { n: 'Chime', notes: [[880, 0, 0.4, 'sine'], [1320, 0.12, 0.4, 'sine']] },
+  ping: { n: 'Ping', notes: [[1568, 0, 0.3, 'sine']] },
+  pop: { n: 'Pop', notes: [[440, 0, 0.12, 'triangle']] },
+  bell: { n: 'Bell', notes: [[659, 0, 1.2, 'triangle'], [1318, 0, 0.8, 'sine']] },
+  rise: { n: 'Rise', notes: [[523, 0, 0.2, 'sine'], [659, 0.1, 0.2, 'sine'], [784, 0.2, 0.35, 'sine']] },
+};
+let sound = raw.get('floss.sound', 'pop'); // a SOUNDS key, or 'off'
+function play(k = sound) {
+  const s = SOUNDS[k];
+  if (!s || !ac || ac.state !== 'running') return;
   const t = ac.currentTime;
-  const o = ac.createOscillator(), g = ac.createGain();
-  o.type = 'triangle'; o.frequency.value = 440;
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
-  o.connect(g).connect(ac.destination);
-  o.start(t); o.stop(t + 0.17);
+  for (const [f, d, len, wave] of s.notes) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = wave; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, t + d);
+    g.gain.exponentialRampToValueAtTime(0.2, t + d + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d + len);
+    o.connect(g).connect(ac.destination);
+    o.start(t + d); o.stop(t + d + len + 0.05);
+  }
 }
+// Settings' Notification sound row; picking one plays it.
+export const soundHTML = () => `<div class="seg" style="align-self:flex-start" role="group" aria-label="Notification sound">${[...Object.entries(SOUNDS).map(([k, s]) => [k, s.n]), ['off', 'Off']].map(([k, n]) => `<button data-act="sound" data-id="${k}" aria-pressed="${k === sound}">${n}</button>`).join('')}</div>`;
+on('sound', (b, id, e) => { sound = id; raw.set('floss.sound', id); play(); return openDlg(UI.dlg); });
 // Only while the page is in the background (another tab, or Chrome not in front), and only with permission; the bell has it either way.
 // True when a notification was shown.
 function notify(it) {
@@ -100,7 +115,7 @@ function raise(fresh) {
   rebuild();
   let any = false;
   for (const it of fresh) { const p = all.find((x) => x.key === it.key); if (p && notify(p)) any = true; }
-  if (any) pop(); // once for a batch
+  if (any) play(); // once for a batch
   bellPaint();
 }
 // After an agent, item or items patch: an ask not met before is new; one answered or gone drops out.

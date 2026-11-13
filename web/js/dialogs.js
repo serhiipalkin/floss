@@ -8,6 +8,7 @@ import { navFocus } from './dlgnav.js';
 import { arrangeHTML, placeHTML } from './layout.js';
 import { modelHTML, modelOk, openModel } from './model.js';
 import { notifyHTML } from './notifications.js';
+import { settingsHTML } from './settings.js';
 import { render, toEnd } from './render.js';
 import { on } from './router.js';
 import { S, UI, curWf, inWf, projOf } from './state.js';
@@ -55,6 +56,7 @@ export function tplsDlgHTML(d) {
 export function dlgHTML(d) {
   if (d.kind === 'arrange') return arrangeHTML(d.what);
   if (d.kind === 'notify') return notifyHTML();
+  if (d.kind === 'settings') return settingsHTML();
   if (d.kind === 'place') return placeHTML(d);
   if (d.kind === 'model') return modelHTML(d);
   if (d.kind === 'tpl') return tplDlgHTML(d);
@@ -142,7 +144,7 @@ export async function post(url, data, method = 'POST') {
 }
 export async function dlgOk() {
   const d = UI.dlg, f = {};
-  if (d.confirm || d.del || d.kind === 'arrange' || d.kind === 'tpls' || d.kind === 'notify' || d.kind === 'place') return; // deleting needs the button, not Ctrl+Enter; arranging, "Needs you" and placing a block have nothing to submit
+  if (d.confirm || d.del || d.kind === 'arrange' || d.kind === 'tpls' || d.kind === 'notify' || d.kind === 'settings' || d.kind === 'place') return; // deleting needs the button, not Ctrl+Enter; arranging, "Needs you", Settings and placing a block have nothing to submit
   document.querySelectorAll('#dlg [data-f]').forEach((x) => (f[x.dataset.f] = x.value.trim()));
   const hue = $('#dlg input[name=wfhue]:checked'); if (hue) f.hue = +hue.value;
   const scope = $('#dlg input[name=tplscope]:checked'); if (scope) f.wf = scope.value || null;
