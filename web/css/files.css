@@ -21,6 +21,8 @@ button.fxc{padding:0;border:0;background:none;height:18px;cursor:pointer} .fgrp[
 /* Favourites: a star on Files rows (shown on hover, on the selected row, or when starred), on Docs and Visual rows, and the block listing them */
 .fxfav{margin-left:auto;flex:none;display:none;width:22px;height:22px;align-items:center;justify-content:center;color:var(--faint);border-radius:4px}
 .fxr:hover .fxfav,.fxr.on .fxfav,.fxfav.on{display:inline-flex} .fxfav:hover{color:var(--fam4);background:var(--surface)} .fxfav .lu{width:15px;height:15px}
+.fxcp{margin-left:auto;flex:none;display:none;width:22px;height:22px;align-items:center;justify-content:center;color:var(--faint);border-radius:4px} .fxcp+.fxfav{margin-left:0}
+.fxr:hover .fxcp,.fxr.on .fxcp{display:inline-flex} .fxcp:hover{color:var(--fg);background:var(--surface)} .fxcp.done{color:var(--ok)} .fxcp .lu{width:14px;height:14px}
 .fxfav.on,.favb[aria-pressed="true"]{color:var(--fam4)} .fxfav.on .lu,.favb[aria-pressed="true"] .lu{fill:currentColor}
 .favr{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 2px 0 4px;border-radius:6px;min-width:0} .favr:hover{background:var(--surface-2)}
 .favo{display:flex;align-items:center;min-width:0;max-width:65%;flex:none;border:0;background:transparent;padding:0;font-size:14px;text-align:left}

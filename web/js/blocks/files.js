@@ -7,7 +7,7 @@ import { gget } from './graph.js';
 import { base, wfDirs } from './repos.js';
 import { on } from '../router.js';
 import { UI, curWf } from '../state.js';
-import { $, I, esc, store } from '../util.js';
+import { $, I, copyText, esc, store } from '../util.js';
 
 export const FX = { open: store.get('floss.fx', {}), dirs: {}, sel: '', key: '', q: '', act: false };
 export const fxOpen = (k) => FX.open[k] ?? k.endsWith('\n');
@@ -61,7 +61,7 @@ const fxHit = (n) => {
 };
 export function fxRow(k, name, lv, dir, title) {
   const o = dir && fxOpen(k);
-  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(name)}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(k, lv + 1) : ''}`;
+  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(name)}</span><span class="fxcp" data-act="fxcopy" data-path="${esc(title)}" title="Copy the full path">${I('copy')}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(k, lv + 1) : ''}`;
 }
 export function fxRows(k, lv) {
   const d = FX.dirs[k];
@@ -88,6 +88,7 @@ export function filesPaint(force) {
 
 on('fx', (b, id, e) => { return fxClick(id, !!b.dataset.dir); });
 on('fxrefresh', (b, id, e) => { return Object.keys(FX.dirs).forEach(fxLoad); });
+on('fxcopy', (b, id, e) => copyText(b, b.dataset.path));
 on('fxcollapse', (b, id, e) => { FX.open = {}; store.set('floss.fx', FX.open); return filesPaint(true); });
 
 // Speed search, as in WebStorm: typing while the block is active (clicked or focused last) searches the rows on show, so open folders
