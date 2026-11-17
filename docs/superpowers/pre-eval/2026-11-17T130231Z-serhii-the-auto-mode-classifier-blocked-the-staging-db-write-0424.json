@@ -1,0 +1,33 @@
+{
+  "base_commit": "a612be95509c584241d597d8eb24b24be5cd3a0f",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:1f0bea1e91a5a7f660ebed3a2bfd23625287bb07396389836dc86ea847816f63",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-17T130231Z-serhii-the-auto-mode-classifier-blocked-the-staging-db-write-0424",
+  "request_slug": "serhii-the-auto-mode-classifier-blocked-the-staging-db-write",
+  "session_id": "132ebd7a-e1c2-44d6-9fdf-48489c224304",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-17T13:02:31Z"
+}

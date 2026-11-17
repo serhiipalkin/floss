@@ -15,6 +15,8 @@
 .slr:hover .sln{text-decoration:underline} .slr.on .sln,.slr.on .sld{color:var(--accent)}
 .slr .sln .fxi{vertical-align:-4px;margin-right:5px}
 .fcomp.drop .fpr{border-color:var(--accent);background:var(--accent-bg)}
+.fcomp .pmode{font:inherit;padding:0;border:0;background:none;color:var(--muted);text-align:left}
+.fcomp .pmode[data-mode="acceptEdits"]{color:var(--fam4)} .fcomp .pmode[data-mode="plan"]{color:var(--fam1)} .fcomp .pmode[data-mode="auto"]{color:var(--warn)}
 .fcomp > .row{gap:1ch;color:var(--faint);padding:calc(var(--tlh) / 2) 8px 0 calc(8px + 2ch)} .fcomp > .thumbs{padding:0 8px 4px} .fcomp > .row .faint{font-size:inherit!important}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap}
 .thumb{position:relative;width:56px;height:56px;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;background:var(--surface-2);flex:none;display:block}

@@ -1,5 +1,5 @@
 // Composer pieces shared by agent chats and the new-agent chat: images waiting to be sent, and the button that adds them.
-import { A } from '../agents.js';
+import { A, running } from '../agents.js';
 import { fxIcon } from './files.js';
 import { gget } from './graph.js';
 import { base } from './repos.js';
@@ -133,6 +133,16 @@ export const histHTML = (id) => { const h = UI.hist[id];
   if (!h) return queuedOf(id).length ? `<div class="hist faint"><button class="flk" data-act="unqueue" data-id="${esc(id)}">Edit queued messages</button> · or press ↑</div>` : '';
   const n = histOf(id).length;
   return `<div class="hist faint">History ${n - h.i + 1}/${n} · ↑ older · ↓ newer</div>`; };
+// Permission mode, as Claude Code's footer shows it; Shift+Tab in the message box (or a click) goes to the next, in the CLI's
+// order. A running agent switches at once; a stopped one starts in the mode you picked when it resumes.
+const MODES = { default: 'Manual mode', acceptEdits: '⏵⏵ Accept edits on', plan: '⏸ Plan mode on', auto: '⏵⏵ Auto mode on' };
+const modeOf = (a) => (running(a) ? a.mode : a.permMode || a.mode) || 'default';
+export const modeBtn = (a) => { const m = modeOf(a);
+  return `<button class="ghost pmode" data-act="pmode" data-id="${esc(a.id)}" data-mode="${esc(m)}" title="Permission mode${running(a) ? '' : ', used when it resumes'}. Click or Shift+Tab to switch">${esc(MODES[m] || m)} <span class="faint">(Shift+Tab to cycle)</span></button>`; };
+export function cycleMode(id) {
+  const a = A(id), l = Object.keys(MODES), mode = l[(l.indexOf(modeOf(a)) + 1) % l.length];
+  return post(`/api/agents/${id}/mode`, { mode }).catch((er) => alert(er.message));
+}
 // Queued messages, as in Claude Code: Up (or "Edit queued messages") takes your messages still waiting for the agent's turn out
 // of the queue and into the message box, oldest first, above what you were typing, with their images and visual templates.
 export const queuedOf = (id) => ((A(id) || {}).items || []).filter((it) => it.queued && it.k === 'user' && it.from === 'you');
@@ -155,6 +165,7 @@ export async function unqueue(id) {
 on('use', (b, id, e) => { UI.use[id] = !UI.use[id]; return render(true); });
 on('send', (b, id, e) => { return send(id); });
 on('unqueue', (b, id, e) => { return unqueue(id); });
+on('pmode', (b, id, e) => { return cycleMode(id); });
 on('sendnow', (b, id, e) => { return post(`/api/agents/${id}/sendnow`, { i: +b.dataset.n }).catch((er) => alert(er.message)); });
 on('slash', (b, id, e) => { return pickSlash(id, +b.dataset.n); });
 on('at', (b, id, e) => { return pickAt(id, +b.dataset.n); });

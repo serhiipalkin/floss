@@ -4,7 +4,7 @@ import path from 'node:path';
 import { HOME, WF_DIR, PROJ_DIR } from '../config.js';
 import { agents, procs, links, workflows, projects, waiting, flags, seqs } from './state.js';
 
-export const FIELDS = ['id', 'kind', 'wf', 'parent', 'owner', 'toolUseId', 'subtype', 'prompt', 'sessionId', 'forkedFrom', 'model', 'effort', 'cwd', 'dirs', 'title', 'task', 'phase', 'created', 'usage'];
+export const FIELDS = ['id', 'kind', 'wf', 'parent', 'owner', 'toolUseId', 'subtype', 'prompt', 'sessionId', 'forkedFrom', 'model', 'effort', 'permMode', 'cwd', 'dirs', 'title', 'task', 'phase', 'created', 'usage'];
 const dirty = new Set(), dirtyProj = new Set();
 let saveTimer = null;
 export function save(wf) {

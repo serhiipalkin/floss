@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { IMG_DIR } from '../config.js';
+import { IMG_DIR, MODES } from '../config.js';
 import { agents, owned } from '../store/state.js';
 import { save } from '../store/persist.js';
 import { touch } from '../store/items.js';
@@ -9,7 +9,7 @@ import { body, json } from '../http/util.js';
 import { connect, createFork, createTop, moveAgent, openSession, pickModel, relay } from './actions.js';
 import { deliver, imgType, permit, saveImages, sendNow, unqueue } from './delivery.js';
 import { clip } from './labels.js';
-import { askCli, interruptAgent, setModel, stopAgent, stopTask } from './process.js';
+import { askCli, interruptAgent, setMode, setModel, stopAgent, stopTask } from './process.js';
 import { TASK_RUN_HASH } from '../render/csp.js';
 import { taskPage } from '../render/pages.js';
 
@@ -35,6 +35,12 @@ async function action({ res, m, req }) {
     if (!model) return json(res, 400, { error: 'No such model' });
     if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; its model is its parent's choice` });
     setModel(a, { model, effort });
+    return json(res, 200, { ok: true });
+  }
+  if (m[2] === 'mode') {
+    if (!MODES.includes(b.mode)) return json(res, 400, { error: 'No such permission mode' });
+    if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; it runs in its parent's mode` });
+    try { await setMode(a, b.mode); } catch (e) { return json(res, 400, { error: e.message }); }
     return json(res, 200, { ok: true });
   }
   if (m[2] === 'move') return json(res, 200, moveAgent(a, b.wf));
@@ -70,7 +76,7 @@ export const routes = [
   }],
   ['POST', '/api/agents/resume', async ({ req, res }) => { const b = await body(req); return json(res, 200, { id: openSession({ wf: b.wf, sessionId: String(b.sessionId || '').trim() }).id }); }],
   ['POST', '/api/relay', async ({ req, res }) => json(res, 200, relay(await body(req)))],
-  ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit|model|move|unqueue|sendnow)$/, action],
+  ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit|model|mode|move|unqueue|sendnow)$/, action],
   // A background task: its page for the floating panel, the end of its output (the CLI's get_task_output), and stopping it.
   ['GET', /^\/tasks\/([^/]+)\/([^/]+)$/, ({ res, m }) => {
     const [a, t] = taskOf(m);

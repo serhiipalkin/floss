@@ -1,6 +1,6 @@
 import { A, running } from './agents.js';
 import { openChat, setChatH } from './blocks/chats.js';
-import { atList, atTrack, histStep, pickAt, pickSlash, queuedOf, slashList, unqueue } from './blocks/composer.js';
+import { atList, atTrack, cycleMode, histStep, pickAt, pickSlash, queuedOf, slashList, unqueue } from './blocks/composer.js';
 import { closeVisual, pickVersion } from './blocks/floating.js';
 import { graphRepo } from './blocks/graph.js';
 import { attach, closeDlg, dlgOk, post, send } from './dialogs.js';
@@ -33,6 +33,8 @@ document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowUp' && !UI.hist[tx.dataset.draft] && queuedOf(tx.dataset.draft).length) { e.preventDefault(); return unqueue(tx.dataset.draft); }
     if (histStep(tx, e.key === 'ArrowUp')) return e.preventDefault();
   }
+  // As in Claude Code: Shift+Tab switches the agent's permission mode.
+  if (e.key === 'Tab' && e.shiftKey && !e.isComposing && tx.dataset.draft && tx.dataset.draft !== 'new') { e.preventDefault(); return cycleMode(tx.dataset.draft); }
   // As in the terminal: Enter sends a chat message, Shift+Enter starts a new line.
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.dataset.draft) { e.preventDefault(); return send(e.target.dataset.draft); }
   if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && UI.dlg) return dlgOk();

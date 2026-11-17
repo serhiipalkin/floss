@@ -86,6 +86,9 @@ function onLimits(info) {
 }
 export function onEvent(a, p, ev) {
   const cmds = ev.type === 'control_response' && ev.response && ev.response.response && ev.response.response.commands;
+  // The permission mode the CLI is in: initialize's answer has it before any turn; init and status report it after.
+  const mode = cmds ? ev.response.response.current_permission_mode : ev.type === 'system' && ev.permissionMode;
+  if (mode && mode !== a.mode) { a.mode = mode; touch(a); }
   if (cmds) { if (!flags.replaying) p.fx.setCommands(cmds); return; }
   if (ev.type === 'control_request' && ev.request && ev.request.subtype === 'can_use_tool') return askAdd(a, p, ev.request_id, ev.request);
   if (ev.type === 'control_cancel_request') return askEnd(a, p, ev.request_id, 'withdrawn');

@@ -24,6 +24,9 @@ export const IMG_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif':
 export const IMG_MAX = 5 * 1024 * 1024;
 export const DEFAULT_MODEL = process.env.FLOSS_MODEL || 'haiku';
 export const MODELS = ['haiku', 'sonnet', 'opus'];
+// Permission modes in the order Shift+Tab cycles them in Claude Code. bypassPermissions is left out: the CLI refuses it
+// unless the process was started with --dangerously-skip-permissions.
+export const MODES = ['default', 'acceptEdits', 'plan', 'auto'];
 export const RELAY = path.join(REPO, 'mcp', 'relay.js');
 // Permissions come from the user's own Claude Code settings (~/.claude/settings.json and the repo's), so agents edit
 // and run commands the way a terminal session does: its defaultMode, allow/deny rules, hooks and plugins apply. What

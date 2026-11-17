@@ -56,7 +56,7 @@ export function spawnAgent(a, { fork, resume } = {}) {
     a.dirs = fs0.filter((d) => d !== a.cwd);
   }
   const cwd = a.cwd || REPO;
-  const args = [...BASE_ARGS, ...(a.dirs?.length ? ['--add-dir', ...a.dirs] : []), '--model', a.model, ...(a.effort ? ['--effort', a.effort] : []), '--mcp-config', mcpConfig(a.id), '--append-system-prompt', PAGES_PROMPT];
+  const args = [...BASE_ARGS, ...(a.dirs?.length ? ['--add-dir', ...a.dirs] : []), '--model', a.model, ...(a.effort ? ['--effort', a.effort] : []), ...(a.permMode ? ['--permission-mode', a.permMode] : []), '--mcp-config', mcpConfig(a.id), '--append-system-prompt', PAGES_PROMPT];
   if (fork) args.push('--resume', fork, '--fork-session');   // new session id, parent's history
   else if (resume) args.push('--resume', a.sessionId);      // same session, picks up where it stopped
   else { a.sessionId = crypto.randomUUID(); args.push('--session-id', a.sessionId); }
@@ -101,6 +101,13 @@ export function setModel(a, { model, effort }) {
   a.model = model;
   if (effort) a.effort = effort;
   if (p) { ask({ subtype: 'set_model', model }); if (effort) ask({ subtype: 'apply_flag_settings', settings: { effortLevel: effort } }); }
+  touch(a); save(a.wf);
+}
+// Shift+Tab: the mode you pick is kept (permMode) and given to every later start; a running process switches now. Its
+// status event then reports the mode, which is what the chat shows (a.mode).
+export async function setMode(a, mode) {
+  if (procs[a.id]) await askCli(a, { subtype: 'set_permission_mode', mode });
+  a.permMode = mode;
   touch(a); save(a.wf);
 }
 // Ends the current turn like Esc in Claude Code; the process and its session stay. The CLI answers with a
