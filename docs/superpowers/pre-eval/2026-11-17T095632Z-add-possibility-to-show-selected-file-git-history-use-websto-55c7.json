@@ -1,0 +1,33 @@
+{
+  "base_commit": "addbf4238881bcf25117cd87422b27d0dceb5797",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:527c0a5839e615a940d34920043c1f039d663f88e85822ae6625e7aa821d8557",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-17T095632Z-add-possibility-to-show-selected-file-git-history-use-websto-55c7",
+  "request_slug": "add-possibility-to-show-selected-file-git-history-use-websto",
+  "session_id": "f364b6e3-95bd-4bf9-b50f-8e819f7791ec",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-17T09:56:32Z"
+}
