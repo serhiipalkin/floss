@@ -46,7 +46,7 @@ export async function startServer({ entry = process.env.TEST_ENTRY || 'server/ma
   const child = spawn(process.execPath, [path.join(ROOT, entry)], {
     cwd: ROOT,
     // HOME is the temp dir too, so a server that ignores FLOSS_HOME can never touch the real store.
-    env: { PATH: '/usr/bin:/bin', HOME: tmp, FLOSS_PORT: String(port), FLOSS_HOME: home, CLAUDE_BIN: '/nonexistent/claude', ...env },
+    env: { PATH: '/usr/bin:/bin', HOME: tmp, FLOSS_PORT: String(port), FLOSS_HOME: home, CLAUDE_BIN: '/nonexistent/claude', TZ: 'UTC', ...env },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stdout = '', stderr = '';

@@ -73,6 +73,18 @@ td.s{padding:0 0 0 4px;color:var(--num);user-select:none}
 .e{background:var(--surface-2)}tr.h td{background:var(--surface-2);color:var(--muted);padding:3px 8px}
 p{margin:24px;color:var(--muted);font-family:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
 .uni{display:none}@media (max-width:700px){.split{display:none}.uni{display:table}}`;
+// /files/history's two panes, on top of DIFF_CSS; classes are hs- so they never meet the diff's one-letter ones.
+export const HIST_CSS = `
+body{display:flex;flex-direction:column;height:100vh}.hs{flex:1;min-height:0;display:flex}
+.hs-list{flex:none;width:34%;min-width:200px;overflow:auto;border-right:1px solid var(--line);font:12px/1.4 "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}
+.hs-row{display:block;padding:5px 10px;color:var(--fg);text-decoration:none;border-bottom:1px solid var(--line)}.hs-row:hover{background:var(--surface-2)}
+.hs-row[aria-current]{background:var(--surface-2);box-shadow:inset 3px 0 var(--accent)}
+.hs-s{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hs-m{display:flex;gap:8px;color:var(--muted);font-size:11px}.hs-a{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs-h{font-family:ui-monospace,Menlo,monospace;color:var(--muted)}.hs-r{display:block;color:var(--accent);font-size:11px}
+.hs-more{display:block;padding:8px;text-align:center;color:var(--accent)}
+.hs-det{flex:1;min-width:0;overflow:auto}.hs-meta{padding:8px 12px;border-bottom:1px solid var(--line);font:12px/1.5 "IBM Plex Sans",ui-sans-serif,system-ui,sans-serif}.hs-meta .m{color:var(--muted)}
+.hs-meta pre{margin:6px 0;white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace}
+@media (max-width:600px){body{display:block;height:auto}.hs{display:block}.hs-list{width:auto;max-height:40vh;border-right:0;border-bottom:1px solid var(--line)}}`;
 export const TASK_CSS = `${DOC_VARS}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 "IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 header{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--surface-2);border-bottom:1px solid var(--line)}

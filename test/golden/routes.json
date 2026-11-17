@@ -66,6 +66,36 @@
   "body": "sha256:6fbea50ba7e26e09f80b6d6b1175a29dfdc0be5a816864d7188e7ae0c25cb747"
  },
  {
+  "call": "GET /files/history?root={w}&path=notes.md",
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "body": "sha256:701ba80089f06312ca928b88325c3e8d8bce2c75d023574b808d91a373de6dc3"
+ },
+ {
+  "call": "GET /files/history?root={w}&path=notes.md&h=0000000000000000000000000000000000000000",
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "body": "sha256:653a97b85c3787b0c277197189dabe990e6db7f167e1ebf15c977df9ee28fbc4"
+ },
+ {
+  "call": "GET /files/history?root={w}&path=../../etc/passwd",
+  "status": 400,
+  "type": "application/json",
+  "body": "{\"error\":\"Outside the folder\"}"
+ },
+ {
+  "call": "GET /files/history?root=relative&path=x",
+  "status": 404,
+  "type": "application/json",
+  "body": "{\"error\":\"Not a folder\"}"
+ },
+ {
+  "call": "GET /files/history?root={norepo}&path=x.txt",
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "body": "sha256:765632f4aedd4fd2267af2d5952efb703003a2665d75cef2549277fd06e1c3d2"
+ },
+ {
   "call": "GET /files/view?root={w}&path=notes.md",
   "status": 200,
   "type": "text/html; charset=utf-8",

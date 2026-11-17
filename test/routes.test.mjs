@@ -15,8 +15,9 @@ before(async () => {
 after(() => srv.stop());
 
 test('routes match the golden', async () => {
+  const norepo = path.join(srv.tmp, 'norepo'); fs.mkdirSync(norepo); fs.writeFileSync(path.join(norepo, 'x.txt'), 'x\n');
   // Calls are written with {placeholders} so the golden keeps the template, not this run's ids and paths.
-  const vars = { work: srv.work, repo: snap.repos[0].id, sha: snap.repos[0].sha, w: encodeURIComponent(srv.work), vis: snap.visuals[0].id, doc: snap.docs[0].id, fixtures: encodeURIComponent(path.join(ROOT, 'test', 'fixtures')) };
+  const vars = { work: srv.work, repo: snap.repos[0].id, sha: snap.repos[0].sha, w: encodeURIComponent(srv.work), vis: snap.visuals[0].id, doc: snap.docs[0].id, fixtures: encodeURIComponent(path.join(ROOT, 'test', 'fixtures')), norepo: encodeURIComponent(norepo) };
   const fill = (p) => p.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
   const json = { 'content-type': 'application/json' }, text = { 'content-type': 'text/plain' };
   const calls = [
@@ -31,6 +32,11 @@ test('routes match the golden', async () => {
     ['GET', '/api/git/diff?repo={repo}&h={sha}&path=notes.md'],
     ['GET', '/api/git/log?repo=nope'],
     ['GET', '/files/diff?repo={repo}&path=notes.md'],
+    ['GET', '/files/history?root={w}&path=notes.md'],
+    ['GET', '/files/history?root={w}&path=notes.md&h=0000000000000000000000000000000000000000'],
+    ['GET', '/files/history?root={w}&path=../../etc/passwd'],
+    ['GET', '/files/history?root=relative&path=x'],
+    ['GET', '/files/history?root={norepo}&path=x.txt'],
     ['GET', '/files/view?root={w}&path=notes.md'],
     ['GET', '/files/view?root={w}&path=../../etc/passwd'],
     ['GET', '/files/view?root={fixtures}&path=claude-marker.sh'],
