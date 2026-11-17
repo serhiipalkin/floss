@@ -61,7 +61,7 @@ const fxHit = (n) => {
 };
 export function fxRow(k, name, lv, dir, title) {
   const o = dir && fxOpen(k);
-  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(name)}</span><span class="fxcp" data-act="fxcopy" data-path="${esc(title)}" title="Copy the full path">${I('copy')}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(k, lv + 1) : ''}`;
+  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(name)}</span>${dir ? '' : `<span class="fxcp" data-act="vopen" data-id="${esc(`fh:${k}`)}" title="Show this file's git history">${I('clock')}</span>`}<span class="fxcp" data-act="fxcopy" data-path="${esc(title)}" title="Copy the full path">${I('copy')}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(k, lv + 1) : ''}`;
 }
 export function fxRows(k, lv) {
   const d = FX.dirs[k];

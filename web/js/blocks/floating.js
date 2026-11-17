@@ -21,6 +21,7 @@ export function fileOf(id) {
   if (id.startsWith('df:')) { const [repo, path] = id.slice(3).split('\n'); const r = S.repos.find((x) => x.id === repo); return { title: `${base(path)} · diff`, url: `/files/diff?${new URLSearchParams({ repo, path })}`, ic: 'pen', file: r && `${r.top}/${path}` }; } // a Changed files row's diff
   if (id.startsWith('task:')) { const [ag, tid] = id.slice(5).split('\n'), t = ((S.agents[ag] || {}).bg || []).find((x) => x.id === tid); return { title: `${t ? t.desc : 'Background task'} · ${ag}`, url: `/tasks/${encodeURIComponent(ag)}/${encodeURIComponent(tid)}`, ic: 'terminal' }; } // an agent's background shell
   if (id.startsWith('fx:')) { const [root, path] = id.slice(3).split('\n'); return { title: base(path), url: `/files/view?${new URLSearchParams({ root, path })}`, ic: 'doc', file: `${root}/${path}` }; } // a file from the Files block
+  if (id.startsWith('fh:')) { const [root, path] = id.slice(3).split('\n'); return { title: `${base(path)} · history`, url: `/files/history?${new URLSearchParams({ root, path })}`, ic: 'clock', file: `${root}/${path}` }; } // a file's git history
   const n = S.notes.find((x) => x.id === id); if (n) return { ...n, url: `/notes/${id}`, ic: 'pen' }; // a note, from the Notes block
   const v = S.visuals.find((x) => x.id === id), d = !v && S.docs.find((x) => x.id === id), t = !v && !d && S.templates.find((x) => x.id === id);
   return v ? { ...v, url: `/visuals/${id}`, ic: 'eye' } : d ? { ...d, url: `/docs/${id}`, ic: 'doc' } : t ? { ...t, title: t.name, url: `/templates/${id}`, ic: 'tpl' } : null;
@@ -66,6 +67,8 @@ function show(id) {
   p.querySelectorAll('[data-act="vwin"],[data-act="vblock"]').forEach((b) => { b.dataset.id = id; });
   const ed = p.querySelector('[data-act="vedit"]'); // files, docs, visuals and diffs open in the editor; images and templates don't
   ed.hidden = p.querySelector('[data-act="veditor"]').hidden = !v.file || id.startsWith('img:'); ed.dataset.file = v.file || '';
+  const hs = p.querySelector('.vfhist'), r = id.startsWith('df:') && S.repos.find((x) => x.id === id.slice(3).split('\n')[0]); // a file or a diff: its history
+  hs.hidden = !id.startsWith('fx:') && !r; hs.dataset.id = r ? `fh:${r.top}\n${id.slice(3).split('\n')[1]}` : `fh:${id.slice(3)}`;
   const fp = $('#vfp'); fp.hidden = !ed.dataset.file; fp.dataset.path = ed.dataset.file; delete fp.dataset.tt; // the path, cut from the left (rtl) so the file name stays; LRM keeps the leading / in place; a click copies it
   fp.title = 'Copy path'; fp.textContent = `\u200e${ed.dataset.file}`;
   ed.title = `Open ${v.title.replace(/ · diff$/, '')} in ${(S.editor || 'the editor').split(/\s/)[0]} to edit it`;
@@ -118,7 +121,7 @@ setInterval(async () => {
   if (document.hidden) return;
   for (const f of document.querySelectorAll('#vf iframe, #live [data-blk^="f:"] iframe')) {
     const u = new URL(f.src || 'about:blank', location.href);
-    if (!/^\/files\/(view|diff)$/.test(u.pathname)) continue;
+    if (!/^\/files\/(view|diff|history)$/.test(u.pathname)) continue;
     const r = await fetch(`/api/fs/stat${u.search}`).then((x) => (x.ok ? x.json() : null), () => null);
     if (!r) continue;
     if (f.dataset.ver !== undefined && f.dataset.ver !== r.v) f.contentWindow.location.reload();
