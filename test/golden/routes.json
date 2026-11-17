@@ -69,13 +69,13 @@
   "call": "GET /files/history?root={w}&path=notes.md",
   "status": 200,
   "type": "text/html; charset=utf-8",
-  "body": "sha256:701ba80089f06312ca928b88325c3e8d8bce2c75d023574b808d91a373de6dc3"
+  "body": "sha256:c73023ed0de3db8a414ce173ec25c7e914ce6334b45faa3d9b321f88749c06a0"
  },
  {
   "call": "GET /files/history?root={w}&path=notes.md&h=0000000000000000000000000000000000000000",
   "status": 200,
   "type": "text/html; charset=utf-8",
-  "body": "sha256:653a97b85c3787b0c277197189dabe990e6db7f167e1ebf15c977df9ee28fbc4"
+  "body": "sha256:d0d21c53de3996ce91e9686037e4289a888db773d090e4e0633dbdcc331b95be"
  },
  {
   "call": "GET /files/history?root={w}&path=../../etc/passwd",

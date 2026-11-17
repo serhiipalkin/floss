@@ -79,7 +79,7 @@ test('routes match the golden', async () => {
     if (p === '/') { out.push({ call: 'GET /', status: res.status, type: res.headers.get('content-type'), body: raw === fs.readFileSync(path.join(ROOT, 'web/index.html'), 'utf8') ? 'web/index.html' : raw.slice(0, 80) }); continue; }
     let b = raw;
     try { b = JSON.stringify(normalize(JSON.parse(raw), srv)); } catch { b = normalize(raw, srv); }
-    for (const k of ['repo', 'vis', 'doc']) b = b.replaceAll(vars[k], `{${k}}`);
+    for (const k of ['repo', 'vis', 'doc', 'w']) b = b.replaceAll(vars[k], `{${k}}`);
     out.push({ call: `${method} ${p}`, status: res.status, type: res.headers.get('content-type'),
       body: b.length > 300 ? 'sha256:' + crypto.createHash('sha256').update(b).digest('hex') : b });
   }
