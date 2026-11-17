@@ -2,7 +2,7 @@
 // floss.favs: workflow id -> [{ id, t, name }]). Files and folders are "fx:" + their Files key, chats their agent id; t is chat, file, dir, doc or vis.
 import { A, nameOf } from '../agents.js';
 import { openChat } from './chats.js';
-import { FX, filesPaint, fxIcon, fxOpen } from './files.js';
+import { FX, filesPaint, fxIcon, fxKeyOf, fxOpen } from './files.js';
 import { openVisual } from './floating.js';
 import { blkShow } from './graph.js';
 import { base } from './repos.js';
@@ -42,10 +42,10 @@ export function favsHTML() {
   };
   return FAV_G.map(([h, ts]) => { const g = l.filter((f) => ts.includes(f.t)); return g.length ? `<div class="sgrp"><div class="lbl">${h}</div>${g.map(row).join('')}</div>` : ''; }).join('');
 }
-// A starred folder: open it and the folders above it in Files, select it and scroll to it.
-export function fxReveal(k) {
+// A starred folder, or a file on show: open the folders above it (and a folder itself) in Files, select it and scroll to it.
+export function fxReveal(k, file) {
   const [root, path] = k.split('\n'), ps = path.split('/');
-  for (let i = 1; i <= ps.length; i++) FX.open[`${root}\n${ps.slice(0, i).join('/')}`] = true;
+  for (let i = 1; i <= ps.length - !!file; i++) FX.open[`${root}\n${ps.slice(0, i).join('/')}`] = true;
   delete FX.open[`${root}\n`]; store.set('floss.fx', FX.open);
   FX.sel = k; FX.reveal = k; blkShow('files', 'wdirs'); filesPaint(true);
 }
@@ -57,5 +57,6 @@ export function fxClick(k, dir) {
   filesPaint(true);
 }
 
+on('fxsel', (b, id, e) => { const k = fxKeyOf(b.dataset.file); return k && fxReveal(k, true); });
 on('fav', (b, id, e) => { return favToggle(id, b.dataset.t, b.dataset.name); });
 on('favgo', (b, id, e) => { return b.dataset.t === 'chat' ? openChat(id) : b.dataset.t === 'dir' ? fxReveal(id.slice(3)) : openVisual(id); });

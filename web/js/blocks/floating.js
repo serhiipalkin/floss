@@ -1,5 +1,6 @@
 import { ago } from './docs.js';
 import { fileBlock } from './fileblock.js';
+import { fxKeyOf } from './files.js';
 import { pickPlace } from '../layout.js';
 import { base, foldersOf } from './repos.js';
 import { post } from '../dialogs.js';
@@ -71,6 +72,7 @@ function show(id) {
   hs.hidden = !id.startsWith('fx:') && !r; hs.dataset.id = r ? `fh:${r.top}\n${id.slice(3).split('\n')[1]}` : `fh:${id.slice(3)}`;
   const fp = $('#vfp'); fp.hidden = !ed.dataset.file; fp.dataset.path = ed.dataset.file; delete fp.dataset.tt; // the path, cut from the left (rtl) so the file name stays; LRM keeps the leading / in place; a click copies it
   fp.title = 'Copy path'; fp.textContent = `\u200e${ed.dataset.file}`;
+  const fs = p.querySelector('[data-act="fxsel"]'); fs.dataset.file = v.file || ''; fs.hidden = !fxKeyOf(v.file); // a file in a workflow folder: select it in Files
   ed.title = `Open ${v.title.replace(/ · diff$/, '')} in ${(S.editor || 'the editor').split(/\s/)[0]} to edit it`;
   verPaint(); tabsPaint();
   p.classList.toggle('ondlg', !!UI.dlg); // opened from a dialog (a template's preview): over it, so the dialog stays open underneath

@@ -2,6 +2,7 @@
 // so a new resizable block needs nothing more; layoutPaint runs this after any block is added. A collapsed or hidden block measures 0 and is skipped.
 import { A } from '../agents.js';
 import { flash } from './chats.js';
+import { fxSelBtn } from './files.js';
 import { fileLinks, fileOf, linkBtn, vfFit } from './floating.js';
 import { gst } from './graph.js';
 import { foldersOf } from './repos.js';
@@ -21,7 +22,7 @@ export function keepHeights() {
 // A file as a block (id "f:" + its id), placed after Chats; it is saved with the layout and re-created once the server's snapshot lists the file.
 // It belongs to the workflow it was added in (its layout entry's wf) and shows only there; the rest of the layout is shared.
 export function fileSection(k, id, v) {
-  $('#live').insertAdjacentHTML('beforeend', `<section class="panel fblk" data-blk="${esc(k)}" aria-label="${esc(v.title)}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I(v.ic)}<h2 class="ell" style="flex:1">${esc(v.title)}</h2>${linkBtn()}<button class="ghost" data-act="vwin" data-id="${esc(id)}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button><button class="ghost" data-act="fbclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button></header><div class="pb"><iframe title="${esc(v.title)}" src="${esc(v.url)}"></iframe></div></section>`);
+  $('#live').insertAdjacentHTML('beforeend', `<section class="panel fblk" data-blk="${esc(k)}" aria-label="${esc(v.title)}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I(v.ic)}<h2 class="ell" style="flex:1">${esc(v.title)}</h2>${fxSelBtn(v.file)}${linkBtn()}<button class="ghost" data-act="vwin" data-id="${esc(id)}" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button><button class="ghost" data-act="fbclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button></header><div class="pb"><iframe title="${esc(v.title)}" src="${esc(v.url)}"></iframe></div></section>`);
   const f = $('#live').lastElementChild.querySelector('iframe'); f.onload = () => fileLinks(f);
 }
 // Saved file blocks of this view get their sections back; ones whose file is gone leave its layout. Before the snapshot nothing is known yet.

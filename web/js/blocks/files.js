@@ -10,6 +10,13 @@ import { UI, curWf } from '../state.js';
 import { $, I, copyText, esc, store } from '../util.js';
 
 export const FX = { open: store.get('floss.fx', {}), dirs: {}, sel: '', key: '', q: '', act: false };
+// A file's Files key, under the workflow folder that holds it (the innermost); '' when it is in none.
+export function fxKeyOf(file) {
+  const d = file && wfDirs().filter((x) => file.startsWith(`${x}/`)).sort((x, y) => y.length - x.length)[0];
+  return d ? `${d}\n${file.slice(d.length + 1)}` : '';
+}
+// The button that selects a file on show (in the floating panel or a file block) in Files.
+export const fxSelBtn = (file) => `<button class="ghost" data-act="fxsel" data-file="${esc(file || '')}" title="Select this file in Files" aria-label="Select in Files"${fxKeyOf(file) ? '' : ' hidden'}>${I('locate')}</button>`;
 export const fxOpen = (k) => FX.open[k] ?? k.endsWith('\n');
 export async function fxLoad(k) {
   const w = curWf(), [root, path] = k.split('\n');
