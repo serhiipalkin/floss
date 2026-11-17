@@ -1,16 +1,15 @@
 // Merge requests: the GitLab merge requests and GitHub pull requests this workflow's agents opened, newest first. Read from their
-// tool calls' output, where `glab mr create` and `gh pr create` print the new one's URL; each shows once, with the agent that printed it first.
+// tool calls' output (the server keeps them as it.mrs), where `glab mr create` and `gh pr create` print the new one's URL; each shows once, with the agent that printed it first.
 import { A, nameOf } from '../agents.js';
 import { on } from '../router.js';
 import { S, inWf } from '../state.js';
 import { I, copyText, esc } from '../util.js';
 
-const MR = /https?:\/\/[^\s"'<>()]+?\/(?:-\/merge_requests|pull)\/\d+/g;
 export function mrList() {
   const seen = new Map();
   for (const a of Object.values(S.agents)) {
     if (!inWf(a)) continue;
-    for (const it of a.items || []) if (it.k === 'tool' && it.out) for (const url of it.out.match(MR) || []) if (!seen.has(url)) seen.set(url, a.id);
+    for (const it of a.items || []) for (const url of it.mrs || []) if (!seen.has(url)) seen.set(url, a.id);
   }
   return [...seen].map(([url, agent]) => ({ url, agent })).reverse();
 }

@@ -9,6 +9,9 @@ import { addItem, newAgent, touch, updItem } from '../store/items.js';
 import { save } from '../store/persist.js';
 import { agents, flags, limits, setFlag } from '../store/state.js';
 
+// GitLab merge request and GitHub pull request links, as `glab mr create` and `gh pr create` print them: the merge requests block lists these.
+const MR = /https?:\/\/[^\s"'<>()]+?\/(?:-\/merge_requests|pull)\/\d+/g;
+
 // Floss's own lines in an agent's log: process start and end, stderr, and every message written to stdin with how the
 // chat shows it. Live they are logged and applied; on restart the same onPoc applies them again, so the chat comes back the same.
 // The turn under way, for the chat's live line: when it started. (No token count: without partial messages the CLI's
@@ -170,7 +173,10 @@ export function onEvent(a, p, ev) {
         const it = agents[t.id].items[t.i];
         const c = b.content;
         it.ok = !b.is_error;
-        it.out = clip(Array.isArray(c) ? c.filter((x) => x.type === 'text').map((x) => x.text).join('\n') : c, 300);
+        const out = String((Array.isArray(c) ? c.filter((x) => x.type === 'text').map((x) => x.text).join('\n') : c) ?? '');
+        it.out = clip(out, 300);
+        const mrs = [...new Set(out.match(MR) || [])]; // read before the clip: a new MR's link often comes after the push's remote lines
+        if (mrs.length) it.mrs = mrs;
         updItem(agents[t.id], t.i);
       } else if (p.subs[b.tool_use_id] && b.is_error) {
         const s = agents[p.subs[b.tool_use_id]]; s.status = 'error'; s.activity = 'Failed'; turnEnd(s); touch(s);
