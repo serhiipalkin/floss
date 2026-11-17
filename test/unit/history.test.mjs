@@ -75,3 +75,37 @@ test('n limits and sets more', async () => {
   assert.deepEqual(rows.map((r) => r.h), ['WORK', sha2]);
   assert.equal(more, true);
 });
+
+// Repos of their own: a merge that changes the file on its own (an evil merge), and a file whose folder was deleted.
+function repo(build) {
+  const t = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'floss-hist-')));
+  const env = { PATH: '/usr/bin:/bin', HOME: t, GIT_AUTHOR_NAME: 'A', GIT_AUTHOR_EMAIL: 'a@example.com', GIT_COMMITTER_NAME: 'A', GIT_COMMITTER_EMAIL: 'a@example.com' };
+  const git = (...a) => execFileSync('git', a, { cwd: t, env, stdio: 'pipe' }).toString().trim();
+  git('init', '-q', '-b', 'main'); build(git, t); return t;
+}
+
+test('a merge that changes the file is listed, with its diff against the first parent', async () => {
+  let m;
+  const t = repo((git, t) => {
+    fs.writeFileSync(path.join(t, 'a.txt'), 'a\nb\nc\n'); git('add', '-A'); git('commit', '-q', '-m', 'one');
+    git('checkout', '-q', '-b', 'br'); fs.writeFileSync(path.join(t, 'a.txt'), 'A\nb\nc\n'); git('commit', '-q', '-am', 'br edit');
+    git('checkout', '-q', 'main'); fs.writeFileSync(path.join(t, 'b.txt'), 'x\n'); git('add', '-A'); git('commit', '-q', '-m', 'main other');
+    git('merge', '-q', '--no-commit', 'br'); fs.writeFileSync(path.join(t, 'a.txt'), 'A\nb\nc\nmerged\n'); git('commit', '-q', '-am', 'merge br'); m = git('rev-parse', 'HEAD');
+  });
+  try {
+    const { rows } = await fileHistory(t, 'a.txt', 10), row = rows.find((r) => r.h === m);
+    assert.ok(row, 'the merge is listed'); assert.equal(row.path, 'a.txt');
+    assert.match(await historyDiff(t, row), /^\+merged$/m);
+  } finally { fs.rmSync(t, { recursive: true, force: true }); }
+});
+
+test('fileRepo finds the repo of a file whose folder was deleted', async () => {
+  const t = repo((git, t) => {
+    fs.mkdirSync(path.join(t, 'gone')); fs.writeFileSync(path.join(t, 'gone', 'g.txt'), 'g\n'); git('add', '-A'); git('commit', '-q', '-m', 'add');
+    git('rm', '-q', '-r', 'gone'); git('commit', '-q', '-m', 'remove');
+  });
+  try {
+    assert.deepEqual(await fileRepo(path.join(t, 'gone', 'g.txt')), { top: t, rel: 'gone/g.txt' });
+    assert.equal((await fileHistory(t, 'gone/g.txt', 10)).rows.length, 2);
+  } finally { fs.rmSync(t, { recursive: true, force: true }); }
+});

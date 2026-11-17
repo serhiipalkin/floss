@@ -9,18 +9,19 @@ const NO_EXT = ['--no-color', '--no-ext-diff', '--no-textconv'];
 
 // The repo a file is in and its path there, from git itself: /var and /tmp are symlinks on macOS, so path.relative can't be trusted.
 export async function fileRepo(file) {
-  let out;
-  try { out = await git(fs.realpathSync(path.dirname(file)), ['rev-parse', '--show-toplevel', '--show-prefix']); }
+  let dir = path.dirname(file), rest = path.basename(file), out; // a deleted file's folder may be gone too: ask from the nearest one that's left
+  while (!fs.existsSync(dir) && path.dirname(dir) !== dir) { rest = `${path.basename(dir)}/${rest}`; dir = path.dirname(dir); }
+  try { out = await git(fs.realpathSync(dir), ['rev-parse', '--show-toplevel', '--show-prefix']); }
   catch (e) { if (e.code === 'ENOENT' || /not a git repository/i.test(e.message)) throw Object.assign(new Error('Not in a git repository.'), { code: 404 }); throw e; }
   const [top, prefix = ''] = out.split('\n');
-  return { top, rel: prefix + path.basename(file) };
+  return { top, rel: prefix + rest };
 }
 
-// Newest first; an "Uncommitted changes" row on top when the file differs from HEAD. A row's path is the file's name in that commit,
+// Newest first, merges that change the file included (against their first parent, as historyDiff shows them); an "Uncommitted changes" row on top when the file differs from HEAD. A row's path is the file's name in that commit,
 // from the old name on a rename. more: n commits came back, so there may be older ones.
 export async function fileHistory(top, rel, n) {
   const [log, work] = await Promise.all([
-    lit(top, ['log', '--follow', '-z', '--no-show-signature', '--format=%x1e%H%x1f%an%x1f%ae%x1f%at%x1f%s', '--name-status', `-n${n}`, 'HEAD', '--', rel]).catch(() => ''),
+    lit(top, ['log', '--follow', '-z', '--no-show-signature', '--format=%x1e%H%x1f%an%x1f%ae%x1f%at%x1f%s', '--name-status', '--diff-merges=first-parent', `-n${n}`, 'HEAD', '--', rel]).catch(() => ''),
     workDiff(top, rel).catch(() => ''),
   ]);
   const rows = log.split('\x1e').filter(Boolean).map((rec) => {
