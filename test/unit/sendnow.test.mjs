@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { onEvent, onPoc } from '../../server/agents/reducer.js';
+import { sendNow } from '../../server/agents/delivery.js';
+import { procs } from '../../server/store/state.js';
 
 const fresh = () => {
   let idle = 0;
@@ -43,4 +45,16 @@ test('a process that ends first leaves it not delivered', () => {
   onPoc(a, p, { type: 'poc', subtype: 'exit', code: 1 });
   assert.equal(a.items[0].dropped, true); assert.equal(a.items[0].early, false);
   assert.deepEqual(p.early, []);
+});
+
+// A slash command gets no echo the queue can match (a local one like /mcp runs with none, a skill's is its expanded
+// <command-name> form), so sent now it would keep the agent busy for good. It stays queued for a turn of its own, as in Claude Code.
+test('a slash command cannot be sent now', () => {
+  const a = { id: 'agent-sn-slash', wf: 'none', items: [{ k: 'user', from: 'you', text: '/mcp', queued: true }] };
+  const child = { stdin: { write() { throw new Error('written to stdin'); } } };
+  procs[a.id] = { child, queue: [{ text: '/mcp', item: { k: 'user', from: 'you' }, i: 0 }] };
+  try {
+    assert.throws(() => sendNow(a, 0), /slash command/);
+    assert.equal(procs[a.id].queue.length, 1); assert.equal(a.items[0].queued, true);
+  } finally { delete procs[a.id]; }
 });

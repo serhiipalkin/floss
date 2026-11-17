@@ -68,10 +68,13 @@ export function unqueue(a) {
 }
 // "Send now" on a queued message, as Claude Code does with what you type while it works: written to stdin mid-turn, the CLI
 // reads it at the agent's next step (after the running tool), or in a turn of its own if the turn ends first. Its echo
-// (--replay-user-messages, onEvent) is where the chat shows it.
+// (--replay-user-messages, onEvent) is where the chat shows it. A slash command has no such echo (a local one like /mcp runs
+// with none, a skill's echo is its expanded <command-name> form), so it would keep the agent busy for good: it waits for its turn.
+const isSlash = (text) => /^\/\S/.test(String(text || '').trim());
 export function sendNow(a, i) {
   const p = procs[a.id], n = p ? p.queue.findIndex((q) => q.i === i) : -1;
   if (n < 0) throw new Error('That message is no longer queued');
+  if (isSlash(p.queue[n].text)) throw new Error('A slash command runs after this turn; it cannot be sent now');
   const [q] = p.queue.splice(n, 1);
   a.items[i].queued = false; a.items[i].moved = true; updItem(a, i);
   p.child.stdin.write(JSON.stringify({ type: 'user', message: { role: 'user', content: content(q.text, q.item.imgs) } }) + '\n');
