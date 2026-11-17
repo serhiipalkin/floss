@@ -139,6 +139,7 @@
     }
    ],
    "bg": [],
+   "waitBg": false,
    "cliModel": "claude-haiku-5-5",
    "auth": "none",
    "usage": {
@@ -227,6 +228,7 @@
     }
    ],
    "bg": [],
+   "waitBg": false,
    "cliModel": "claude-haiku-5-5",
    "auth": "none",
    "usage": {}
@@ -308,6 +310,7 @@
     }
    ],
    "bg": [],
+   "waitBg": false,
    "usage": {}
   }
  ],

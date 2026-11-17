@@ -44,7 +44,7 @@ export function write(a, text, item) {
 export function deliver(a, text, item) {
   if (!procs[a.id]) resumeAgent(a);
   const p = procs[a.id];
-  const queued = p.busy;
+  const queued = p.busy && !a.waitBg; // waiting only for background tasks, the CLI takes it now
   if (queued) p.queue.push({ text, item, i: addItem(a, { ...item, text, queued }) });
   else write(a, text, item);
   save(a.wf);

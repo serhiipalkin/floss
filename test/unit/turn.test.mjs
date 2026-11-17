@@ -5,7 +5,7 @@ import { onEvent, onPoc } from '../../server/agents/reducer.js';
 
 const fresh = () => {
   const a = { id: 'agent-t', wf: 'none', items: [], status: 'waiting' };
-  const p = { busy: false, bg: [], tools: {}, subs: {}, queue: [], fx: { onIdle() { a.status = 'waiting'; }, place() {}, setCommands() {}, toolPlaces() {} } };
+  const p = { busy: false, bg: [], tools: {}, subs: {}, queue: [], fx: { onIdle() { a.status = 'waiting'; }, next() {}, place() {}, setCommands() {}, toolPlaces() {} } };
   return [a, p];
 };
 test('a message starts a turn, and a reply within it keeps its start time', () => {

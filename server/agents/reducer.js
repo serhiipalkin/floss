@@ -26,14 +26,14 @@ export function pocLine(a, p, ev) {
 export function onPoc(a, p, ev) {
   if (ev.subtype === 'spawn') {
     asksEnd(a, p); // left open by a server that stopped without logging the exit
-    Object.assign(p, { busy: false, bg: [], tools: {}, lastResult: null, early: [] }); a.bg = [];
+    Object.assign(p, { busy: false, bg: [], tools: {}, lastResult: null, early: [] }); a.bg = []; a.waitBg = false;
     const resumed = ev.resume && !ev.fork;
     if (resumed) addItem(a, { k: 'note', text: 'Resumed its saved session' });
     turnEnd(a); turnStart(a);
     a.status = 'working'; a.activity = resumed ? 'Resuming' : 'Starting'; touch(a);
   } else if (ev.subtype === 'stdin') {
     addItem(a, { ...ev.item, text: ev.text });
-    p.busy = true; turnStart(a);
+    p.busy = true; a.waitBg = false; turnStart(a);
     a.status = 'working'; a.activity = 'Thinking'; touch(a);
   } else if (ev.subtype === 'early') {
     // Sent now, mid-turn (delivery.sendNow): shown as sent until the CLI's echo says it was read.
@@ -53,7 +53,7 @@ export function onPoc(a, p, ev) {
     p.early = [];
     a.status = ev.by ? 'stopped' : ev.code === 0 ? 'done' : 'error';
     a.activity = ev.by === 'server' ? 'Stopped with the server' : ev.by ? 'Stopped' : `Process ended (${ev.code ?? ev.signal})`;
-    p.busy = false; p.bg = []; a.bg = []; turnEnd(a);
+    p.busy = false; p.bg = []; a.bg = []; a.waitBg = false; turnEnd(a);
     for (const id of Object.values(p.subs)) if (agents[id] && agents[id].status === 'working') { agents[id].status = 'done'; agents[id].activity = 'Parent process ended'; turnEnd(agents[id]); touch(agents[id]); }
     addItem(a, { k: 'note', text: a.activity });
     touch(a);
@@ -104,7 +104,7 @@ export function onEvent(a, p, ev) {
     if (ev.subtype === 'init') {
       // Emitted again every turn; a fork learns its new session id here. An agent saved without a cwd was started in the Floss
       // repo whatever its workflow, so that cwd says nothing about where it works.
-      p.waitBg = false; // a turn is under way
+      a.waitBg = false; // a turn is under way
       if (a.cwd) p.fx.place(a, ev.cwd);
       if (a.sessionId !== ev.session_id || !a.cliModel) { a.sessionId = ev.session_id; a.cliModel = ev.model; a.auth = ev.apiKeySource; touch(a); save(a.wf); }
     } else if (ev.subtype === 'session_title_changed' && ev.title && !flags.replaying) {
@@ -119,7 +119,7 @@ export function onEvent(a, p, ev) {
       // (One that ends by itself makes the CLI start a turn, whose result settles the agent.)
       const mine = gone.filter((id) => p.stopping && p.stopping.delete(id));
       for (const id of mine) addItem(a, { k: 'note', text: `Background task stopped by you: ${was.get(id).desc}` });
-      if (mine.length && mine.length === gone.length && !p.bg.length && p.waitBg) { p.waitBg = false; idle(a, p); }
+      if (mine.length && mine.length === gone.length && !p.bg.length && a.waitBg) { a.waitBg = false; idle(a, p); }
     } else if (ev.subtype === 'task_started' && ev.tool_use_id && ev.task_type === 'local_agent') {
       // Bash commands report task events too (task_type local_bash); they are tool calls, not sub-agents.
       const s = builtinFor(a, p, ev.tool_use_id, a.id, { description: ev.description, subagent_type: ev.subagent_type, prompt: ev.prompt });
@@ -199,10 +199,11 @@ export function onEvent(a, p, ev) {
     // An interrupted turn ends with is_error and subtype error_during_execution.
     if (p.interrupted) { p.interrupted = false; addItem(a, { k: 'note', text: 'Turn stopped by you' }); }
     else if (ev.is_error) addItem(a, { k: 'note', text: `Turn ended with an error: ${ev.subtype}` });
-    // With background sub-agents still running, the CLI starts another turn when they finish.
+    // With background sub-agents still running, the CLI starts another turn when they finish. Meanwhile it takes a message
+    // at once, in a turn of its own beside them, as Claude Code does (verified): the next queued one goes now (a.waitBg).
     // A message sent now and not read yet gets a turn of its own next.
     if (p.early && p.early.length) { a.activity = 'Reading your message'; touch(a); }
     else if (p.bg.length === 0) idle(a, p);
-    else { p.waitBg = true; a.activity = `Waiting for ${p.bg.length} background task${p.bg.length > 1 ? 's' : ''}: ${p.bg.map((t) => t.description).join(', ')}`; touch(a); }
+    else { a.waitBg = true; a.activity = `Waiting for ${p.bg.length} background task${p.bg.length > 1 ? 's' : ''}: ${p.bg.map((t) => t.description).join(', ')}`; touch(a); p.fx.next(a, p); }
   }
 }

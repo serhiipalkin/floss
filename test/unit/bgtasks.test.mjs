@@ -5,7 +5,7 @@ import { onEvent, onPoc } from '../../server/agents/reducer.js';
 
 const fresh = () => {
   const a = { id: 'agent-x', wf: 'none', items: [], status: 'working' };
-  const p = { busy: true, bg: [], tools: {}, subs: {}, queue: [], fx: { onIdle() {}, place() {}, setCommands() {}, toolPlaces() {} } };
+  const p = { busy: true, bg: [], tools: {}, subs: {}, queue: [], fx: { onIdle() {}, next() {}, place() {}, setCommands() {}, toolPlaces() {} } };
   return [a, p];
 };
 const changed = (...tasks) => ({ type: 'system', subtype: 'background_tasks_changed', tasks: tasks.map(([task_id, task_type, description]) => ({ task_id, task_type, description })) });

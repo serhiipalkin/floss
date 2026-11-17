@@ -8,7 +8,7 @@ import { procs } from '../../server/store/state.js';
 const fresh = () => {
   let idle = 0;
   const a = { id: 'agent-sn', wf: 'none', items: [], status: 'working' };
-  const p = { busy: true, bg: [], tools: {}, subs: {}, queue: [], fx: { onIdle() { idle++; p.busy = false; a.status = 'waiting'; }, place() {}, setCommands() {}, toolPlaces() {} } };
+  const p = { busy: true, bg: [], tools: {}, subs: {}, queue: [], fx: { onIdle() { idle++; p.busy = false; a.status = 'waiting'; }, next() {}, place() {}, setCommands() {}, toolPlaces() {} } };
   return [a, p, () => idle];
 };
 const early = { type: 'poc', subtype: 'early', text: 'skip the tests', item: { k: 'user', from: 'you' } };

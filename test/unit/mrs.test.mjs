@@ -7,7 +7,7 @@ import { agents } from '../../server/store/state.js';
 test('an MR link past the clipped output is still kept', () => {
   const a = { id: 'agent-mr', wf: 'none', items: [], status: 'working' };
   agents[a.id] = a;
-  const p = { busy: true, bg: [], tools: {}, subs: {}, queue: [], fx: { onIdle() {}, place() {}, setCommands() {}, toolPlaces() {} } };
+  const p = { busy: true, bg: [], tools: {}, subs: {}, queue: [], fx: { onIdle() {}, next() {}, place() {}, setCommands() {}, toolPlaces() {} } };
   onEvent(a, p, { type: 'assistant', message: { id: 'm1', content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'glab mr create' } }] } });
   const out = 'remote: To create a merge request for feat/x, visit:\nremote:   https://gitlab.com/o/r/-/merge_requests/new?merge_request%5Bsource_branch%5D=feat%2Fx\n'
     + 'remote: '.repeat(40) + '\nhttps://gitlab.com/o/r/-/merge_requests/177\nand https://github.com/o/r/pull/12';

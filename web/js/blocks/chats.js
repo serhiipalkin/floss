@@ -29,7 +29,7 @@ function colHead(a, blk) {
 Click to rename">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</button></h2>${kids}${fst(a)}${name}${boxActs(a, 'ghost')}${move}</header>`;
 }
 function colBody(a) {
-  const hint = !running(a) ? 'Not running: Enter resumes its saved session' : a.status === 'working' ? 'Busy: your message waits for the end of its turn · Esc stops the turn' : 'Enter to send · Shift+Enter for a new line';
+  const hint = !running(a) ? 'Not running: Enter resumes its saved session' : a.status === 'working' && !a.waitBg ? 'Busy: your message waits for the end of its turn · Esc stops the turn' : 'Enter to send · Shift+Enter for a new line';
   const foot = a.kind === 'builtin' ? '' : `<div class="fcomp" data-comp="${a.id}">${tplComposerHTML(a.id)}${thumbsHTML(a.id)}${histHTML(a.id)}<div class="fpr"><span class="pr" aria-hidden="true">❯</span><textarea rows="1" data-draft="${a.id}" aria-label="Message ${esc(a.id)}" placeholder="Message ${esc(a.id)}…">${esc(UI.drafts[a.id] || '')}</textarea></div>${slashHTML(a.id)}${atHTML(a.id)}<div class="row">${attachBtn(a.id)}${tplBtn(a.id)}<span class="faint" style="font-size:11px">${hint}</span></div><div class="row">${modeBtn(a)}</div></div>`;
   return `${a.usage && UI.use[a.id] ? `<div class="cuse" title="${esc(a.cmd || '')}">${esc(a.id)}${a.sessionId ? ` · session ${esc(a.sessionId)}` : ''} · ${esc(usageText(a))}</div>` : ''}
     <div class="fconv" data-conv="${a.id}">${convHTML(a)}</div>${foot}${subsHTML(a)}`;
