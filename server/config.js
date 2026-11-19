@@ -48,6 +48,7 @@ export const BASE_ARGS = [
   '--permission-prompt-tool', 'stdio',    // permission prompts come to us as control_requests
   '--setting-sources', 'user,project,local',
   '--strict-mcp-config',                  // only the Floss relay, no other MCP servers
+  '--chrome',                             // ...plus Claude in Chrome, which -p leaves off even when /chrome enables it by default
   // Sessions are persisted (no --no-session-persistence) so "New sub-agent" can fork them.
 ];
 // Slash commands the CLI accepts ({ name, description, argumentHint }), for the composer's autocomplete. Every process is

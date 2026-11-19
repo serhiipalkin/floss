@@ -1,0 +1,33 @@
+{
+  "base_commit": "261e229ef2ebdc7508f5f3b8acaca87c84eba722",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:f1f5ebd155721e051fec20d02e941eb479c6704387367be3398bcc45191814bc",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-19T111552Z-why-doesn-t-the-agent-has-no-acces-to-the-tool-it-works-in-d-38e7",
+  "request_slug": "why-doesn-t-the-agent-has-no-acces-to-the-tool-it-works-in-d",
+  "session_id": "13b852d0-53d6-49cb-aa41-6d97be54f96f",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-19T11:15:52Z"
+}
