@@ -54,10 +54,14 @@ function bellPaint() {
 // After every paint: the view may have changed (workflow, phase, layout, archive), and with it what the map marks.
 export function notifyPaint() { rebuild(); bellPaint(); }
 // Go to an item: its workflow, then (a doc or visual) its view, then its block (an ask: its chat); everything in that block leaves the bell.
+// Mark the items picked as seen: they leave the bell, as on a jump.
+function clear(pick) {
+  for (const x of all) if (pick(x)) { if (x.kind === 'ask') gone.add(x.key); else files = files.filter((f) => f.key !== x.key); }
+  keep();
+}
 export function notifyGo(it) {
   const tag = tagOf(it);
-  for (const x of all) if (tagOf(x) === tag) { if (x.kind === 'ask') gone.add(x.key); else files = files.filter((f) => f.key !== x.key); }
-  keep();
+  clear((x) => tagOf(x) === tag);
   if (it.wf !== UI.wf) switchWf(it.wf);
   if (it.kind !== 'ask' && it.phase !== curPhase()) { setWf({ phase: it.phase }); render(true); phasesPaint(); }
   goTo(it.kind === 'ask' ? 'chats' : it.block, it.kind === 'ask' ? it.chat : undefined);
@@ -165,7 +169,7 @@ export function notifyHTML() {
   const other = all.filter((it) => it.wf === UI.wf && it.kind !== 'ask' && it.phase !== curPhase());
   const otherHTML = other.length ? `<div class="nother"><span class="muted">In other views</span>${other.map((it) => `<button class="ghost" data-act="bellit" data-id="${esc(it.key)}" title="Go to it">${esc(PH[it.phase] ? PH[it.phase].n : '')}: ${esc(it.name)} ${it.label}</button>`).join('')}</div>` : '';
   return `<h2>Needs you</h2>${permHTML()}<div class="seg ntabs" role="group" aria-label="Workflows">${tabs}</div><p>${its.length ? 'Click a marked block to go to it, or move with the arrow keys and press Enter.' : other.length ? 'Nothing on this view.' : 'Nothing needs you in this workflow.'}</p>
-    <div class="arrs nmap">${mapHTML({ act: 'bellgo', hot: new Set(pending.keys()), asks })}</div>${otherHTML}<div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
+    <div class="arrs nmap">${mapHTML({ act: 'bellgo', hot: new Set(pending.keys()), asks })}</div>${otherHTML}<div class="acts">${n(UI.wf) ? '<button data-act="bellclear" title="Mark everything waiting in this workflow as seen">Clear this workflow</button>' : ''}<button class="pri" data-act="dlgx">Done</button></div>`;
 }
 export const openNotify = (cur) => openDlg({ kind: 'notify', cur });
 // Alt+B; the arrows move between the workflow tabs, the blocks, the marked chats and the other views' items. Focus starts on a marked one.
@@ -178,6 +182,8 @@ on('bellperm', (b, id, e) => { return Notification.requestPermission().then(() =
 // A tab: that workflow, behind the dialog. A listed item in another view: go to it.
 on('bellwf', (b, id, e) => { switchWf(id); return openNotify(keyOf(b)); });
 on('bellit', (b, id, e) => { const it = all.find((x) => x.key === id); closeDlg(); return it && notifyGo(it); });
+// Clear: everything waiting in the workflow on screen, in every view, leaves the bell; the dialog stays open on it.
+on('bellclear', (b, id, e) => { clear((x) => x.wf === UI.wf); rebuild(); bellPaint(); return openDlg(UI.dlg); });
 // A card: go to its block, through its first item if it has one (clearing it); a marked chat in Chats: to that chat.
 on('bellgo', (b, id, e) => {
   const l = pending.get(id) || [], it = b.dataset.chat ? l.find((x) => x.chat === b.dataset.chat) : l[0];
