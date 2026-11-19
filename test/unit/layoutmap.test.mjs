@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LAYOUT_KEY, fromProjLayout, ownBlock, toProjLayout } from '../../web/js/layoutmap.js';
 
-const bound = ['c:a1', 'f:/x/y.md', 'graph~r1', 'find~q'];
+const bound = ['c:a1', 'f:/x/y.md', 'graph~r1', 'files~r1', 'find~q'];
 const entries = {
   'floss.lay@w1': [{ id: 'chats', col: 0 }, ...bound.map((id) => ({ id, col: 1 })), { id: 'docs', col: 1 }],
   'floss.lay.2@w1': [{ id: 'mock', col: 0 }],
@@ -15,7 +15,7 @@ const entries = {
   'floss.cColl@w1': { x: 1 }, 'floss.chatH@w1': 480, 'floss.gRepo@w1': 'r', 'floss.wf': 'w1',
 };
 
-test('toProjLayout drops c:, f:, graph~ and find~ blocks from lay', () => {
+test('toProjLayout drops c:, f:, graph~, files~ and find~ blocks from lay', () => {
   const out = toProjLayout(entries, 'w1');
   assert.deepEqual(out['floss.lay'].map((p) => p.id), ['chats', 'docs']);
   assert.ok(bound.every(ownBlock));

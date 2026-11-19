@@ -5,7 +5,7 @@
 // search saved in floss.find.<id> and run again when the page loads; each click adds another block. A Find block shows its results
 // as a tree, grouped as its "Group by" menu says (shared by all Find blocks, floss.findGroup), with a toolbar at its left: search
 // again, settings (the popup with this block's search, which then updates this block), group by, expand all and collapse all.
-import { FX, fxIcon } from './files.js';
+import { fxBlk, fxIcon, fxs } from './files.js';
 import { flash } from './chats.js';
 import { linkBtn, openVisual } from './floating.js';
 import { gget } from './graph.js';
@@ -60,8 +60,9 @@ function openRow(x) {
 /* ---------- the popup ---------- */
 // The folder Directory starts at: the one selected in Files, the selected file's folder, else the workflow's first folder.
 function selDir() {
-  if (!FX.sel) return wfDirs()[0] || '';
-  const [root, path] = FX.sel.split('\n'), row = $(`#b-files [data-id="${CSS.escape(FX.sel)}"]`);
+  const b = fxBlk(), F = fxs(b);
+  if (!F.sel) return wfDirs()[0] || '';
+  const [root, path] = F.sel.split('\n'), row = $(`#b-${b} [data-id="${CSS.escape(F.sel)}"]`);
   const p = row && row.dataset.dir ? path : path.split('/').slice(0, -1).join('/');
   return p ? `${root}/${p}` : root;
 }

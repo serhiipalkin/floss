@@ -163,18 +163,25 @@ export function goTo(k, chatId) {
 }
 // A graph block's section; copies have a × that takes them out of the view.
 export function graphSection(k) {
-  $('#live').insertAdjacentHTML('beforeend', `<section class="panel" data-blk="${esc(k)}" aria-label="Git graph"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I('branch')}<h2>Git graph</h2><span class="cnt" id="cnt-${esc(k)}"></span><span style="flex:1"></span><span id="sort-${esc(k)}"></span><button class="ghost gdup" data-act="gdup" aria-label="Duplicate" title="Add a copy of this block below it, to show another repo or worktree side by side">${I('copy')}<span class="bl">Duplicate</span></button>${k === 'graph' ? '' : `<button class="ghost" data-act="bclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button>`}</header><div class="pb gpb" id="b-${esc(k)}"></div></section>`);
+  $('#live').insertAdjacentHTML('beforeend', `<section class="panel" data-blk="${esc(k)}" aria-label="Git graph"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I('branch')}<h2>Git graph</h2><span class="cnt" id="cnt-${esc(k)}"></span><span style="flex:1"></span><span id="sort-${esc(k)}"></span>${dupBtn('gdup', 'to show another repo or worktree side by side')}${k === 'graph' ? '' : closeBtn(k)}</header><div class="pb gpb" id="b-${esc(k)}"></div></section>`);
   graphPaint(k); if (S.workflows.length) graphLoad(k); // before the snapshot the repo list is unknown; it loads them all
 }
 // Copies saved in this view's layout get their sections back.
 export function graphSections() { for (const p of UI.lay) if (p.id.startsWith('graph~') && !$(`#live [data-blk="${CSS.escape(p.id)}"]`)) graphSection(p.id); }
-// The copy starts on the same repo, right below the block it came from.
+// A duplicable block's Duplicate (act: its action; tip says what the copy is for) and a copy's ×.
+export const dupBtn = (act, tip) => `<button class="ghost gdup" data-act="${act}" aria-label="Duplicate" title="Add a copy of this block below it, ${tip}">${I('copy')}<span class="bl">Duplicate</span></button>`;
+export const closeBtn = (k) => `<button class="ghost" data-act="bclose" data-id="${esc(k)}" aria-label="Close this block" title="Close this block">×</button>`;
+// Copy c of block k, made by section(c), right below k, scrolled to and flashed.
+export function blkDup(k, c, section) {
+  section(c);
+  addBlock(c, k);
+  const b = $(`#live [data-blk="${CSS.escape(c)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
+}
+// The copy starts on the same repo.
 export function graphDup(k) {
   const c = `graph~${Date.now().toString(36)}`;
   store.set(gKey(c), gst(k).repo);
-  graphSection(c);
-  addBlock(c, k);
-  const b = $(`#live [data-blk="${CSS.escape(c)}"]`); b.scrollIntoView({ behavior: 'smooth', block: 'start' }); flash(b);
+  blkDup(k, c, graphSection);
 }
 
 on('graph', (b, id, e) => { return graphOpen(id); });

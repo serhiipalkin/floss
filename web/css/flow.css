@@ -42,7 +42,7 @@
 .farch{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px} .farch[aria-pressed="true"],.vrow .pin[aria-pressed="true"]{background:var(--accent-bg);border-color:var(--accent);color:var(--accent)}
 .panel[data-blk="flow"] > header,.panel[data-blk="vis"] > header{container-type:inline-size}
 @container (max-width:640px){.farch .bl{display:none}}
-.panel[data-blk^="graph"] > header{container-type:inline-size} .gdup,.tplb{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
+.panel[data-blk^="graph"] > header,.panel[data-blk^="files"] > header{container-type:inline-size} .gdup,.tplb{white-space:nowrap;flex:none;display:inline-flex;align-items:center;gap:4px}
 @container (max-width:520px){.gdup .bl,.tplb .bl{display:none}}
 .vrow{container:vrow/inline-size} @container vrow (max-width:420px){.vrow .bl{display:none}}
 .vrow.arch{background:var(--bg);border-style:dashed;border-color:var(--line-2)} .vrow.arch b{color:var(--faint)}

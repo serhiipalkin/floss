@@ -3,7 +3,7 @@
 import { byAge } from './agents.js';
 import { setChatH } from './blocks/chats.js';
 import { archToggleHTML } from './blocks/flow.js';
-import { FX } from './blocks/files.js';
+import { FXS, fxKey } from './blocks/files.js';
 import { swapPanel } from './blocks/floating.js';
 import { GS, gKey, graphLoad } from './blocks/graph.js';
 import { TK } from './blocks/tasks.js';
@@ -48,7 +48,7 @@ function backWfScroll(id) {
 // the graphs' repos, and which task outputs are open.
 export function wfLook() {
   for (const [k, d] of Object.entries({ coll: {}, cColl: {}, chatH: 480, cols: 0, cSort: 0, dSort: 0, fSort: 0, rSort: 0, vSort: 0, showArch: false, showDArch: false, showVArch: false, fbh: {}, lw: {} })) UI[k] = store.get(`floss.${k}`, d);
-  FX.open = store.get('floss.fx', {});
+  for (const [k, F] of Object.entries(FXS)) Object.assign(F, { open: store.get(fxKey(k), {}), sel: '', key: '', q: '', reveal: '' });
   TK.open = (TK.openBy ||= {})[UI.wf] ||= {}; TK.edit = false;
   for (const [k, G] of Object.entries(GS)) Object.assign(G, { repo: store.get(gKey(k), ''), data: null, err: '', sel: null, det: {}, diff: {}, n: 300, opts: '' });
   for (const pb of document.querySelectorAll('#live [data-blk] > .pb[data-kh]')) pb.style.height = UI.fbh[pb.parentElement.dataset.blk] ? `${UI.fbh[pb.parentElement.dataset.blk]}px` : '';

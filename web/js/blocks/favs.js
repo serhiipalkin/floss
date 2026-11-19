@@ -2,7 +2,7 @@
 // floss.favs: workflow id -> [{ id, t, name }]). Files and folders are "fx:" + their Files key, chats their agent id; t is chat, file, dir, doc or vis.
 import { A, nameOf } from '../agents.js';
 import { openChat } from './chats.js';
-import { FX, filesPaint, fxIcon, fxKeyOf, fxOpen } from './files.js';
+import { filesPaint, fxBlk, fxIcon, fxKeyOf, fxOpen, fxSave, fxs } from './files.js';
 import { openVisual } from './floating.js';
 import { blkShow } from './graph.js';
 import { base } from './repos.js';
@@ -42,19 +42,20 @@ export function favsHTML() {
   };
   return FAV_G.map(([h, ts]) => { const g = l.filter((f) => ts.includes(f.t)); return g.length ? `<div class="sgrp"><div class="lbl">${h}</div>${g.map(row).join('')}</div>` : ''; }).join('');
 }
-// A starred folder, or a file on show: open the folders above it (and a folder itself) in Files, select it and scroll to it.
+// A starred folder, or a file on show: open the folders above it (and a folder itself) in Files (the block used last), select it and scroll to it.
 export function fxReveal(k, file) {
-  const [root, path] = k.split('\n'), ps = path.split('/');
-  for (let i = 1; i <= ps.length - !!file; i++) FX.open[`${root}\n${ps.slice(0, i).join('/')}`] = true;
-  delete FX.open[`${root}\n`]; store.set('floss.fx', FX.open);
-  FX.sel = k; FX.reveal = k; blkShow('files', 'wdirs'); filesPaint(true);
+  const b = fxBlk(), F = fxs(b), [root, path] = k.split('\n'), ps = path.split('/');
+  for (let i = 1; i <= ps.length - !!file; i++) F.open[`${root}\n${ps.slice(0, i).join('/')}`] = true;
+  delete F.open[`${root}\n`]; fxSave(b);
+  F.sel = k; F.reveal = k; blkShow(b, 'wdirs'); filesPaint(true, b);
 }
-// A click selects; a click on the selected file opens it in the floating panel, as visuals and docs open.
-export function fxClick(k, dir) {
-  if (!dir && FX.sel === k) return openVisual(`fx:${k}`);
-  FX.sel = k;
-  if (dir) { FX.open[k] = !fxOpen(k); if (FX.open[k] === k.endsWith('\n')) delete FX.open[k]; store.set('floss.fx', FX.open); }
-  filesPaint(true);
+// A click selects; a click on the selected file opens it in the floating panel, as visuals and docs open. b: the Files block.
+export function fxClick(b, k, dir) {
+  const F = fxs(b);
+  if (!dir && F.sel === k) return openVisual(`fx:${k}`);
+  F.sel = k;
+  if (dir) { F.open[k] = !fxOpen(F, k); if (F.open[k] === k.endsWith('\n')) delete F.open[k]; fxSave(b); }
+  filesPaint(true, b);
 }
 
 on('fxsel', (b, id, e) => { const k = fxKeyOf(b.dataset.file); return k && fxReveal(k, true); });

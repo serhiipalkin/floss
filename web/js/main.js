@@ -35,7 +35,7 @@ import './pointer.js';
 import { onClick } from './router.js';
 import { setChatH } from './blocks/chats.js';
 import { VF, linkBtn, vfFitted } from './blocks/floating.js';
-import { fxSelBtn } from './blocks/files.js';
+import { filesSections, fxSelBtn } from './blocks/files.js';
 import { findSections } from './blocks/find.js';
 import { graphSection, graphSections } from './blocks/graph.js';
 import { layoutPaint } from './layout.js';
@@ -58,7 +58,7 @@ $('#live').insertAdjacentHTML('beforeend', `<section class="panel" data-blk="moc
 document.body.insertAdjacentHTML('beforeend', `<section class="vfloat" id="vf" hidden aria-label="Visual"><header>${I('eye')}<div class="vfhd"><h2 class="ell"></h2><button class="faint mono ell vfp" id="vfp" data-act="pcopy" hidden></button></div><span class="faint" style="font-size:11px" id="vft"></span><select data-vver aria-label="Version" title="Earlier versions of this visual: the companion writes each update as a new file" hidden></select><button class="vfhist" data-act="vopen" style="display:inline-flex;align-items:center;gap:4px" title="Show this file's git history" hidden>${I('clock')}History</button>${fxSelBtn()}<button data-act="vedit" style="display:inline-flex;align-items:center;gap:4px" hidden>${I('pen')}Edit</button><button class="ghost" data-act="veditor" title="Choose the editor Edit opens files in" aria-label="Choose the editor" hidden>…</button><button data-act="vblock" data-move="1" title="Close this panel and show it in the layout as a block of its own">Move to a block</button>${linkBtn()}<button data-act="vwin" style="display:inline-flex;align-items:center;gap:4px">${I('ext')}Open in window</button><button class="ghost" data-act="vclose" aria-label="Close this panel">×</button></header><div class="vftabs" role="tablist" aria-label="Open in this panel" hidden></div></section>`);
 new ResizeObserver(() => { const p = $('#vf'); if (p.hidden || (p.offsetWidth === vfFitted.w && p.offsetHeight === vfFitted.h)) return; VF.w = p.offsetWidth; VF.h = p.offsetHeight; store.set('floss.vf', VF); }).observe($('#vf'));
 setChatH(UI.chatH);
-graphSections(); findSections(); layoutPaint(); collPaint();
+graphSections(); filesSections(); findSections(); layoutPaint(); collPaint();
 if (typeof EventSource !== 'undefined') {
   const es = new EventSource('/events');
   es.onopen = () => { setLive(true); render(); };

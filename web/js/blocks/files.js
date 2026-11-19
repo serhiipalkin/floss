@@ -2,14 +2,21 @@
 // first, then files, by name; a folder's entries are read when it first opens (↻ reads the opened ones again). Painted on its own,
 // like the graph, so the rest of the page re-rendering keeps its scroll. A row's key is "<root>\n<path>" ("" for the root itself);
 // open folders are kept in floss.fx (key -> true; a root is open unless set false).
+// The block can be duplicated ("files~<id>"), each copy with its own open folders (floss.fx.files~<id>), selection and speed search;
+// FXS holds each one's state by block id, FX what they share: the folders read, and the block used last (find and ⌖ go to it).
 import { fxClick, fxStar } from './favs.js';
-import { gget } from './graph.js';
+import { blkDup, closeBtn, dupBtn, gget } from './graph.js';
 import { base, wfDirs } from './repos.js';
 import { on } from '../router.js';
 import { UI, curWf } from '../state.js';
 import { $, I, copyText, esc, store } from '../util.js';
 
-export const FX = { open: store.get('floss.fx', {}), dirs: {}, sel: '', key: '', q: '', act: false };
+export const FX = { dirs: {}, act: '', last: 'files' }, FXS = {}, isFiles = (k) => k === 'files' || k.startsWith('files~');
+export const fxKey = (k) => k === 'files' ? 'floss.fx' : `floss.fx.${k}`;
+export const fxs = (k) => FXS[k] || (FXS[k] = { open: store.get(fxKey(k), {}), sel: '', key: '', q: '', reveal: '' });
+export const fxSave = (k) => store.set(fxKey(k), fxs(k).open);
+// The Files block find and ⌖ use: the one clicked last while it is still in this view, else the first.
+export const fxBlk = () => UI.lay.some((p) => p.id === FX.last) ? FX.last : 'files';
 // A file's Files key, under the workflow folder that holds it (the innermost); '' when it is in none.
 export function fxKeyOf(file) {
   const d = file && wfDirs().filter((x) => file.startsWith(`${x}/`)).sort((x, y) => y.length - x.length)[0];
@@ -17,7 +24,7 @@ export function fxKeyOf(file) {
 }
 // The button that selects a file on show (in the floating panel or a file block) in Files.
 export const fxSelBtn = (file) => `<button class="ghost" data-act="fxsel" data-file="${esc(file || '')}" title="Select this file in Files" aria-label="Select in Files"${fxKeyOf(file) ? '' : ' hidden'}>${I('locate')}</button>`;
-export const fxOpen = (k) => FX.open[k] ?? k.endsWith('\n');
+export const fxOpen = (F, k) => F.open[k] ?? k.endsWith('\n');
 export async function fxLoad(k) {
   const w = curWf(), [root, path] = k.split('\n');
   if (!w) return;
@@ -62,65 +69,82 @@ export function fxIcon(name, dir, o) {
   return t ? `<span class="fxi"><svg class="ft" viewBox="0 0 16 16" aria-hidden="true">${FT[t[1]]}</svg></span>` : `<span class="fxi">${I('doc')}</span>`;
 }
 // A row's name with the speed search's text marked, when it has it (any case).
-const fxHit = (n) => {
-  const i = FX.q ? n.toLowerCase().indexOf(FX.q.toLowerCase()) : -1, j = i + FX.q.length;
+const fxHit = (F, n) => {
+  const i = F.q ? n.toLowerCase().indexOf(F.q.toLowerCase()) : -1, j = i + F.q.length;
   return i < 0 ? esc(n) : `${esc(n.slice(0, i))}<mark>${esc(n.slice(i, j))}</mark>${esc(n.slice(j))}`;
 };
-export function fxRow(k, name, lv, dir, title) {
-  const o = dir && fxOpen(k);
-  return `<button class="fxr${FX.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(name)}</span>${dir ? '' : `<span class="fxcp" data-act="vopen" data-id="${esc(`fh:${k}`)}" title="Show this file's git history">${I('clock')}</span>`}<span class="fxcp" data-act="fxcopy" data-path="${esc(title)}" title="Copy the full path">${I('copy')}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(k, lv + 1) : ''}`;
+export function fxRow(F, k, name, lv, dir, title) {
+  const o = dir && fxOpen(F, k);
+  return `<button class="fxr${F.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(F, name)}</span>${dir ? '' : `<span class="fxcp" data-act="vopen" data-id="${esc(`fh:${k}`)}" title="Show this file's git history">${I('clock')}</span>`}<span class="fxcp" data-act="fxcopy" data-path="${esc(title)}" title="Copy the full path">${I('copy')}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(F, k, lv + 1) : ''}`;
 }
-export function fxRows(k, lv) {
+export function fxRows(F, k, lv) {
   const d = FX.dirs[k];
   if (!d) { FX.dirs[k] = 1; fxLoad(k); }
   if (!d || d === 1) return fxNote('Loading…', lv);
   if (d.err) return fxNote(`Couldn't read this folder: ${d.err}`, lv, true);
   if (!d.length) return fxNote('Empty folder', lv);
   const [root, path] = k.split('\n');
-  return d.map((e) => { const p = path ? `${path}/${e.n}` : e.n; return fxRow(`${root}\n${p}`, e.n, lv, e.d, `${root}/${p}`); }).join('');
+  return d.map((e) => { const p = path ? `${path}/${e.n}` : e.n; return fxRow(F, `${root}\n${p}`, e.n, lv, e.d, `${root}/${p}`); }).join('');
 }
-// Repainted only when the workflow or its folders change, or (force) when a folder opens, closes or loads.
-export function filesPaint(force) {
-  const w = curWf(), ds = wfDirs(), key = JSON.stringify([w && w.id, ds]);
-  if (!force && key === FX.key) return; if (key !== FX.key) FX.q = ''; FX.key = key;
-  const el = $('#b-files'), top = el.scrollTop;
-  $('#sort-files').innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="find" style="display:inline-flex;align-items:center;gap:4px" title="Find text in the workflow's files" aria-label="Find in files"${w ? '' : ' disabled'}>${I('search')}Find</button><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button></span>`;
+// Repainted only when the workflow or its folders change, or (force) when a folder opens, closes or loads; without k, every Files block.
+export function filesPaint(force, k) {
+  if (!k) return void document.querySelectorAll('#live [data-blk]').forEach((b) => isFiles(b.dataset.blk) && filesPaint(force, b.dataset.blk));
+  const F = fxs(k), w = curWf(), ds = wfDirs(), key = JSON.stringify([w && w.id, ds]);
+  if (!force && key === F.key) return; if (key !== F.key) F.q = ''; F.key = key;
+  const el = document.getElementById(`b-${k}`), top = el.scrollTop;
+  document.getElementById(`sort-${k}`).innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="find" style="display:inline-flex;align-items:center;gap:4px" title="Find text in the workflow's files" aria-label="Find in files"${w ? '' : ' disabled'}>${I('search')}Find</button><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button>${dupBtn('fxdup', 'to open other folders side by side')}${k === 'files' ? '' : closeBtn(k)}</span>`;
   el.innerHTML = !w ? `<div class="empty">The workflow's folders show here as a file tree.</div>`
-    : `${FX.q ? `<div class="fxq"><span role="status">${I('search')}${esc(FX.q)}</span></div>` : ''}<div class="fxt" role="tree" aria-label="Files">${ds.map((d) => fxRow(`${d}\n`, base(d), 0, true, d)).join('')}</div>`;
+    : `${F.q ? `<div class="fxq"><span role="status">${I('search')}${esc(F.q)}</span></div>` : ''}<div class="fxt" role="tree" aria-label="Files">${ds.map((d) => fxRow(F, `${d}\n`, base(d), 0, true, d)).join('')}</div>`;
   el.scrollTop = top;
-  if (FX.q) el.querySelector('.fxq span').classList.toggle('none', !el.querySelector('.fxr mark'));
-  const r = FX.reveal && el.querySelector(`[data-id="${CSS.escape(FX.reveal)}"]`); // a folder opened from Favourites, once its row is loaded
-  if (r) { FX.reveal = ''; r.scrollIntoView({ block: 'nearest' }); }
+  if (F.q) el.querySelector('.fxq span').classList.toggle('none', !el.querySelector('.fxr mark'));
+  const r = F.reveal && el.querySelector(`[data-id="${CSS.escape(F.reveal)}"]`); // a folder opened from Favourites, once its row is loaded
+  if (r) { F.reveal = ''; r.scrollIntoView({ block: 'nearest' }); }
+}
+// A Files copy's section, like the one main.js makes for Files; copies saved in this view's layout get theirs back.
+export function filesSection(k) {
+  $('#live').insertAdjacentHTML('beforeend', `<section class="panel" data-blk="${esc(k)}" aria-label="Files"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}${I('doc')}<h2>Files</h2><span class="cnt" id="cnt-${esc(k)}"></span><span style="flex:1"></span><span id="sort-${esc(k)}"></span></header><div class="pb" id="b-${esc(k)}"></div></section>`);
+  filesPaint(true, k);
+}
+export function filesSections() { for (const p of UI.lay) if (p.id.startsWith('files~') && !$(`#live [data-blk="${CSS.escape(p.id)}"]`)) filesSection(p.id); }
+// The copy starts with the same folders open, right below the block it came from.
+export function filesDup(k) {
+  const c = `files~${Date.now().toString(36)}`;
+  store.set(fxKey(c), fxs(k).open);
+  blkDup(k, c, filesSection);
 }
 
-on('fx', (b, id, e) => { return fxClick(id, !!b.dataset.dir); });
+const blkOf = (b) => b.closest('[data-blk]').dataset.blk;
+on('fx', (b, id, e) => { return fxClick(blkOf(b), id, !!b.dataset.dir); });
 on('fxrefresh', (b, id, e) => { return Object.keys(FX.dirs).forEach(fxLoad); });
 on('fxcopy', (b, id, e) => copyText(b, b.dataset.path));
-on('fxcollapse', (b, id, e) => { FX.open = {}; store.set('floss.fx', FX.open); return filesPaint(true); });
+on('fxcollapse', (b, id, e) => { const k = blkOf(b); fxs(k).open = {}; fxSave(k); return filesPaint(true, k); });
+on('fxdup', (b, id, e) => { return filesDup(blkOf(b)); });
 
 // Speed search, as in WebStorm: typing while the block is active (clicked or focused last) searches the rows on show, so open folders
 // only; matches are marked and the selection moves to the first one from it. ↑/↓ step through the matches, Enter opens the selected
 // row, Backspace edits, Esc or a click outside the block ends it. Runs before keys.js's listener, so its keys stop there.
-function fxSeek(d) { // 0: keep the selection if it matches, else the next match; 1 or -1: the next or previous match, wrapping
-  const rows = [...$('#b-files').querySelectorAll('.fxr')], hits = rows.filter((r) => r.querySelector('mark')), i = rows.findIndex((r) => r.dataset.id === FX.sel);
+function fxSeek(k, d) { // 0: keep the selection if it matches, else the next match; 1 or -1: the next or previous match, wrapping
+  const F = fxs(k), rows = [...document.getElementById(`b-${k}`).querySelectorAll('.fxr')], hits = rows.filter((r) => r.querySelector('mark')), i = rows.findIndex((r) => r.dataset.id === F.sel);
   const h = d < 0 ? hits.findLast((r) => rows.indexOf(r) < i) || hits.at(-1) : hits.find((r) => d ? rows.indexOf(r) > i : rows.indexOf(r) >= i) || hits[0];
-  if (h) { FX.sel = FX.reveal = h.dataset.id; filesPaint(true); }
+  if (h) { F.sel = F.reveal = h.dataset.id; filesPaint(true, k); }
 }
-const fxFind = (q) => { FX.q = q; filesPaint(true); if (q) fxSeek(0); };
+const fxFind = (k, q) => { fxs(k).q = q; filesPaint(true, k); if (q) fxSeek(k, 0); };
 const fxActive = (e) => {
-  const inb = !!(e.target.closest && e.target.closest('[data-blk="files"]'));
-  if (!inb && FX.q) fxFind(''); FX.act = inb;
+  const b = e.target.closest && e.target.closest('[data-blk]'), k = b && isFiles(b.dataset.blk) ? b.dataset.blk : '';
+  if (FX.act && FX.act !== k && FXS[FX.act] && FXS[FX.act].q) fxFind(FX.act, '');
+  FX.act = k; if (k) FX.last = k;
 };
 document.addEventListener('mousedown', fxActive);
 document.addEventListener('focusin', fxActive);
 document.addEventListener('keydown', (e) => {
-  if (!FX.act || UI.dlg || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || !$('#b-files').offsetParent || e.target.closest('input, textarea, select, [contenteditable]')) return;
-  const k = e.key, q = FX.q;
-  if (k.length === 1 && (q || k !== ' ')) fxFind(q + k);
-  else if (k === 'Backspace' && q) fxFind(q.slice(0, -1));
-  else if (k === 'Escape' && q) fxFind('');
-  else if ((k === 'ArrowDown' || k === 'ArrowUp') && q) fxSeek(k === 'ArrowDown' ? 1 : -1);
-  else if (k === 'Enter' && q && FX.sel) { const r = $('#b-files').querySelector(`[data-id="${CSS.escape(FX.sel)}"]`); fxFind(''); if (r) fxClick(FX.sel, !!r.dataset.dir); }
+  const b = FX.act, el = b && document.getElementById(`b-${b}`);
+  if (!el || UI.dlg || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || !el.offsetParent || e.target.closest('input, textarea, select, [contenteditable]')) return;
+  const F = fxs(b), k = e.key, q = F.q;
+  if (k.length === 1 && (q || k !== ' ')) fxFind(b, q + k);
+  else if (k === 'Backspace' && q) fxFind(b, q.slice(0, -1));
+  else if (k === 'Escape' && q) fxFind(b, '');
+  else if ((k === 'ArrowDown' || k === 'ArrowUp') && q) fxSeek(b, k === 'ArrowDown' ? 1 : -1);
+  else if (k === 'Enter' && q && F.sel) { const r = el.querySelector(`[data-id="${CSS.escape(F.sel)}"]`), s = F.sel; fxFind(b, ''); if (r) fxClick(b, s, !!r.dataset.dir); }
   else return;
   e.preventDefault(); e.stopImmediatePropagation();
 });

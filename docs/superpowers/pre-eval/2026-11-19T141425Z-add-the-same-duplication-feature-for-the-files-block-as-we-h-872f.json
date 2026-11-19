@@ -1,0 +1,33 @@
+{
+  "base_commit": "b3419a6a9835c7599a09dbf263f91160597138e6",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:22d29ec91a74b74e5bad248f4d86f5e53c7771122a71db41fcbe7afa1adf8c25",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-19T141425Z-add-the-same-duplication-feature-for-the-files-block-as-we-h-872f",
+  "request_slug": "add-the-same-duplication-feature-for-the-files-block-as-we-h",
+  "session_id": "8a3e5bff-366b-417a-8ea3-95547479119e",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-19T14:14:25Z"
+}
