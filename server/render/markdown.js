@@ -18,7 +18,7 @@ export function mdHTML(src) {
     if (!l.trim()) i++;
     else if ((m = l.match(FENCE))) {
       const b = []; for (i++; i < L.length && !L[i].trim().startsWith(m[1]); i++) b.push(L[i]);
-      i++; out.push(`<pre><code>${escH(b.join('\n'))}</code></pre>`);
+      i++; out.push(/^ *(?:`{3,}|~{3,}) *mermaid\b/i.test(l) ? `<pre class="mermaid">${escH(b.join('\n'))}</pre>` : `<pre><code>${escH(b.join('\n'))}</code></pre>`);
     } else if ((m = l.match(/^ *(#{1,6}) +(.*?)(?: +#+)? *$/))) { out.push(`<h${m[1].length}>${mdInline(m[2])}</h${m[1].length}>`); i++; }
     else if (HR.test(l)) { out.push('<hr>'); i++; }
     else if (/^ *>/.test(l)) {

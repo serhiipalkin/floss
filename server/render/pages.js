@@ -39,6 +39,8 @@ export async function fileDiff(res, id, rel, view, ctx) {
 // The h2 and h3 headings get ids and a contents list on the right (plain links: no script). Hidden when narrow.
 // A relative link (mockup.html, ../plans/p.md#step) points at a file next to the doc: it becomes vscode://file/<full path>, the link
 // the page's click handler opens in the floating panel (a relative one would resolve against the page's own address and break).
+// A ```mermaid fence is drawn by mermaid from a CDN with a pinned version, in the page's light or dark scheme; only pages that have one load it.
+const MERMAID = `<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});await mermaid.run({querySelector:'pre.mermaid'});</script>`;
 export function docPage(d) {
   const toc = [], used = new Set(), dir = path.dirname(d.file);
   const body = mdHTML(fs.readFileSync(d.file, 'utf8')).replace(/<a href="(?![a-z][\w+.-]*:|[#/])([^"?#]+)[^"]*">/gi, (m, rel) => {
@@ -51,7 +53,7 @@ export function docPage(d) {
     return `<h${n} id="${id}">${h}</h${n}>`;
   });
   const nav = toc.length > 1 ? `<nav aria-label="Contents"><b>Contents</b>${toc.join('')}</nav>` : '';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(d.title)}</title><style>${DOC_CSS}</style></head><body><div${nav ? ' class="toc"' : ''}><main>${body}</main>${nav}</div></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(d.title)}</title><style>${DOC_CSS}</style></head><body><div${nav ? ' class="toc"' : ''}><main>${body}</main>${nav}</div>${body.includes('<pre class="mermaid">') ? MERMAID : ''}</body></html>`;
 }
 
 // One background task of an agent (a shell, as in the CLI's /tasks detail view): its description and the end of its output,
