@@ -3,7 +3,7 @@ import { flash, openChat } from './blocks/chats.js';
 import { tplsFor } from './blocks/composer.js';
 import { openVisual } from './blocks/floating.js';
 import { archUp } from './blocks/repos.js';
-import { taskDlgHTML, taskFromDlg, taskSave } from './blocks/tasks.js';
+import { taskDlgHTML, taskFromDlg, taskRunDlgHTML, taskSave, taskStart } from './blocks/tasks.js';
 import { navFocus } from './dlgnav.js';
 import { arrangeHTML, placeHTML } from './layout.js';
 import { modelHTML, modelOk, openModel } from './model.js';
@@ -62,6 +62,7 @@ export function dlgHTML(d) {
   if (d.kind === 'tpl') return tplDlgHTML(d);
   if (d.kind === 'tpls') return tplsDlgHTML(d);
   if (d.kind === 'task') return taskDlgHTML(d);
+  if (d.kind === 'taskrun') return taskRunDlgHTML(d);
   if (d.kind === 'editor') return `<h2>Editor</h2><p>The command Edit runs to open a file. <span class="mono">{file}</span> is the file's full path; without it the path goes at the end. Quotes group words; no shell.</p>
     <label>Command<input data-f="editor" value="${esc(S.editor)}" placeholder="neovide {file}" class="mono" style="background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 8px;font-size:12px"></label>
     <p class="faint" style="font-size:11px">For example <span class="mono">neovide {file}</span>, <span class="mono">code -g {file}</span>, <span class="mono">idea {file}</span>, <span class="mono">open -a TextEdit {file}</span>.</p>${d.err ? `<div class="err">${esc(d.err)}</div>` : ''}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Save editor</button></div>`;
@@ -156,6 +157,7 @@ export async function dlgOk() {
   try {
     if (d.kind === 'model') await modelOk(d);
     else if (d.kind === 'task') { await taskSave(d.root, { op: 'put', i: d.i, label: d.label, task: taskFromDlg(d) }); closeDlg(); }
+    else if (d.kind === 'taskrun') { await taskStart(d.via, d.root, d.label, f); closeDlg(); }
     else if (d.kind === 'editor') { await post('/api/editor', { editor: f.editor }); closeDlg(); }
     else if (d.kind === 'proj') { if (!f.name) throw new Error('Write a name first.'); const p = d.made ||= await post('/api/projects', f), w = await post('/api/workflows', { name: p.name, project: p.id }); have(S.projects, p); have(S.workflows, w); closeDlg(); switchWf(w.id); }
     else if (d.kind === 'projedit') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/projects/${d.id}`, f); closeDlg(); }

@@ -85,8 +85,23 @@ export function taskFromDlg(d) {
   return t;
 }
 
-on('trun', (b, id, e) => { { const k = `${b.dataset.root}\n${b.dataset.label}`; TK.open[k] = true; return post('/api/tasks/run', { wf: UI.wf, root: b.dataset.root, label: b.dataset.label }).then((r) => { S.runs[k] = r; convScroll[`task:${k}`] = 'end'; render(); }, (er) => alert(er.message)); } });
-on('tghostty', (b, id, e) => { return post('/api/tasks/ghostty', { wf: UI.wf, root: b.dataset.root, label: b.dataset.label }).catch((er) => alert(er.message)); });
+// Run and Open in Ghostty. A task with ${input:…} variables asks for their values first, in a dialog.
+export async function taskStart(via, root, label, values) {
+  const k = `${root}\n${label}`, body = { wf: UI.wf, root, label, values };
+  if (via === 'ghostty') return post('/api/tasks/ghostty', body);
+  TK.open[k] = true;
+  S.runs[k] = await post('/api/tasks/run', body); convScroll[`task:${k}`] = 'end'; render();
+}
+const ask = (via, b) => {
+  const { root, label } = b.dataset, t = ((TK.roots.find((g) => g.root === root) || {}).tasks || []).find((x) => x.label === label);
+  return t && t.need.length ? openDlg({ kind: 'taskrun', via, root, label, need: t.need }) : taskStart(via, root, label, {}).catch((er) => alert(er.message));
+};
+export function taskRunDlgHTML(d) {
+  const field = (n) => `<label>${esc(n.description || n.id)}${n.options ? `<select data-f="${esc(n.id)}">${n.options.map((o) => `<option value="${esc(o.value)}" ${o.value === n.default ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select>` : `<input class="tin mono" data-f="${esc(n.id)}" value="${esc(n.default)}" ${n.password ? 'type="password"' : ''}>`}</label>`;
+  return `<h2>${esc(d.label)}</h2><p>Values for the variables this task asks for in ${esc(base(d.root))}/.vscode/tasks.json.</p>${d.need.map(field).join('')}${d.err ? `<div class="err">${esc(d.err)}</div>` : ''}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">${d.via === 'ghostty' ? 'Open in Ghostty' : 'Run'}</button></div>`;
+}
+on('trun', (b, id, e) => ask('run', b));
+on('tghostty', (b, id, e) => ask('ghostty', b));
 on('tstop', (b, id, e) => { return post('/api/tasks/stop', { root: b.dataset.root, label: b.dataset.label }).catch((er) => alert(er.message)); });
 on('tout', (b, id, e) => { if (TK.open[id]) delete TK.open[id]; else { TK.open[id] = true; convScroll[`task:${id}`] = 'end'; } return render(); });
 on('treload', (b, id, e) => { return tasksLoad(); });

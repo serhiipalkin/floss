@@ -189,7 +189,7 @@
   "call": "GET /api/tasks?wf=wf-1",
   "status": 200,
   "type": "application/json",
-  "body": "{\"roots\":[{\"root\":\"@WORK@\",\"tasks\":[{\"i\":0,\"raw\":{\"label\":\"Say hello\",\"type\":\"shell\",\"command\":\"echo hello\"},\"plat\":false,\"label\":\"Say hello\",\"type\":\"shell\",\"cmd\":\"echo hello\",\"cwd\":\"@WORK@\",\"deps\":[],\"seq\":false,\"bg\":false,\"group\":\"\",\"def\":false,\"detail\":\"\",\"hide\":false,\"why\":\"\"}]}]}"
+  "body": "{\"roots\":[{\"root\":\"@WORK@\",\"tasks\":[{\"i\":0,\"raw\":{\"label\":\"Say hello\",\"type\":\"shell\",\"command\":\"echo hello\"},\"plat\":false,\"label\":\"Say hello\",\"type\":\"shell\",\"cmd\":\"echo hello\",\"cwd\":\"@WORK@\",\"deps\":[],\"seq\":false,\"bg\":false,\"group\":\"\",\"def\":false,\"detail\":\"\",\"hide\":false,\"why\":\"\",\"need\":[]}]}]}"
  },
  {
   "call": "GET /api/agents?self=agent-1",

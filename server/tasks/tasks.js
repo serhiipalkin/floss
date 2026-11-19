@@ -1,7 +1,8 @@
 // The Tasks block: each workflow folder's .vscode/tasks.json, in VS Code's format (JSON with comments and trailing commas), so the same
 // file works in VS Code. Shell, process and npm tasks run here, in that folder; dependsOn runs first (dependsOrder "sequence" one at a
 // time, else together); a background dependency is started, not waited for. ${workspaceFolder}, ${workspaceFolderBasename},
-// ${userHome}, ${pathSeparator} and ${env:NAME} are filled in; a task using any other variable (${file}, ${input:…}) can't run here.
+// ${userHome}, ${pathSeparator} and ${env:NAME} are filled in; ${input:ID} is asked for first when the file's "inputs" has it as a
+// promptString or pickString; a task using any other variable (${file}, ${command:…}) can't run here.
 // The platform's block (osx, linux, windows) overrides the task's fields. One run per task is kept, its output capped at TASK_OUT.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +12,10 @@ import { wfFolders, workflows } from '../store/state.js';
 import { argOf, ghosttyArgv, jsonc, shq, taskLabel, taskVars, tasksSpan } from './tasksjson.js';
 
 export const TASK_OUT = 200000, PLAT = { darwin: 'osx', win32: 'windows' }[process.platform] || 'linux';
+const VSCODE_VAR = /\$\{(?:(?:command|config|env):[^}]*|workspaceFolder:[^}]*|(?:file|fileBasename|fileBasenameNoExtension|fileExtname|fileDirname|fileDirnameBasename|fileWorkspaceFolder|relativeFile|relativeFileDirname|cwd|lineNumber|selectedText|execPath|defaultBuildTask|pathSeparator|workspaceFolderBasename|workspaceFolder|workspaceRoot|userHome))\}/;
+const INPUT = /\$\{input:([^}]+)\}/g;
+// The file's "inputs" a task needs, as the page asks for them: id, description, default, options (pickString), password.
+const inputDef = (d) => ({ id: d.id, description: d.description || '', default: d.default == null ? '' : String(d.default), options: d.type === 'pickString' ? (d.options || []).map((o) => (o && typeof o === 'object' ? { label: String(o.label ?? o.value), value: String(o.value) } : { label: String(o), value: String(o) })) : null, password: !!d.password });
 export const runs = {}; // `${root}\n${label}` -> { id, root, label, status: running | done | failed | stopped, code, t0, t1, out }, child kept off the wire
 export const runPub = ({ child, ...r }) => r;
 // One folder's tasks, as the page shows them: what runs (cmd), where (cwd), or why it can't run here (why).
@@ -20,6 +25,7 @@ export function readTasks(root) {
   let j;
   try { j = jsonc(fs.readFileSync(f, 'utf8')); } catch (e) { return { root, err: `.vscode/tasks.json: ${e.message}`, tasks: [] }; }
   const g = { ...j, ...(j[PLAT] || {}) };
+  const owns = {}; // label -> its own input definitions
   const tasks = (Array.isArray(j.tasks) ? j.tasks : []).map((t0, i) => {
     const t = { ...t0, ...(t0[PLAT] || {}), options: { ...g.options, ...t0.options, ...(t0[PLAT] || {}).options } };
     const type = t.type || (t.command ? 'process' : ''), label = taskLabel(t);
@@ -32,10 +38,21 @@ export function readTasks(root) {
     if (!type && !deps.length) why = 'No command';
     const cwd = taskVars(type === 'npm' && t.path ? path.join(root, t.path) : t.options.cwd || root, root);
     cmd = taskVars(cmd, root);
-    const unknown = `${cmd} ${cwd}`.match(/\$\{[^}]*\}/);
+    const ids = [...new Set([...`${cmd} ${cwd}`.matchAll(INPUT)].map((m) => m[1]))], defs = [];
+    for (const id of ids) {
+      const d = (Array.isArray(j.inputs) ? j.inputs : []).find((x) => x && x.id === id);
+      if (d && (d.type === 'promptString' || d.type === 'pickString')) defs.push(inputDef(d));
+      else if (!why) why = d ? `Uses ${'${input:' + id}}, a "${d.type}" input; only promptString and pickString inputs work here` : `Uses ${'${input:' + id}}, which tasks.json doesn't define in "inputs"`;
+    }
+    const unknown = `${cmd} ${cwd}`.replace(INPUT, '').match(VSCODE_VAR); // shell expansions like ${X:-default} are left to the shell
     if (unknown) why = `Uses ${unknown[0]}, which only VS Code can fill in`;
+    owns[label] = defs;
     return { i, raw: t0, plat: !!t0[PLAT], label, type, cmd, cwd, env: t.options.env, deps, seq: t.dependsOrder === 'sequence', bg: !!t.isBackground, group: group || '', def: !!(t.group && t.group.isDefault), detail: t.detail || '', hide: !!t.hide, why };
   }).filter((t) => t.label && !t.hide);
+  // need: the inputs to ask for before running it, its dependencies' too.
+  const by = Object.fromEntries(tasks.map((t) => [t.label, t]));
+  const needOf = (t, seen) => (seen.has(t.label) ? [] : (seen.add(t.label), [...owns[t.label], ...t.deps.flatMap((d) => (by[d] ? needOf(by[d], seen) : []))]));
+  for (const t of tasks) t.need = needOf(t, new Set()).filter((d, k, a) => a.findIndex((x) => x.id === d.id) === k);
   return { root, tasks };
 }
 // Saves an edit from the Tasks block: put (b.i null: a new task at the end), del or move (to b.to) one task, found by its index and
@@ -77,8 +94,14 @@ export function findTask(wf, root, label) {
   if (t.why) throw new Error(t.why);
   return t;
 }
-export async function runTask(wf, root, label, seen = new Set()) {
-  const t = findTask(wf, root, label);
+// The task with the values the person gave (or the inputs' defaults) put in.
+export function withInputs(t, vals = {}) {
+  const v = Object.fromEntries(t.need.map((d) => [d.id, vals[d.id] ?? d.default]));
+  const fill = (x) => String(x).replace(INPUT, (m, id) => v[id] ?? m);
+  return { ...t, cmd: fill(t.cmd), cwd: fill(t.cwd), env: t.env && Object.fromEntries(Object.entries(t.env).map(([k, x]) => [k, fill(x)])) };
+}
+export async function runTask(wf, root, label, seen = new Set(), vals = {}) {
+  const t = withInputs(findTask(wf, root, label), vals);
   if (seen.has(label)) throw new Error(`"${label}" depends on itself`);
   seen.add(label);
   const id = `${root}\n${label}`;
@@ -89,7 +112,7 @@ export async function runTask(wf, root, label, seen = new Set()) {
   // Stop marks it stopped at once; its end only adds the exit code and time then.
   const end = (status, code) => { if (r.t1) return; Object.assign(r, { status: r.status === 'stopped' ? 'stopped' : status, code, t1: Date.now(), child: null }); emit({ t: 'run', run: runPub(r) }); };
   try {
-    const go = (d) => runTask(wf, root, d, new Set(seen));
+    const go = (d) => runTask(wf, root, d, new Set(seen), vals);
     const ok = t.seq ? await t.deps.reduce((p, d) => p.then((k) => k && go(d)), Promise.resolve(true)) : (await Promise.all(t.deps.map(go))).every(Boolean);
     if (!ok) { out('A task it depends on failed.\n'); end('failed', null); return false; }
   } catch (e) { out(`${e.message}\n`); end('failed', null); return false; }
@@ -108,8 +131,8 @@ export async function runTask(wf, root, label, seen = new Set()) {
 }
 // Opens a task in a Ghostty window instead of running it here: Floss gives a task no terminal, so a TUI or a prompt can't work in it.
 // Only the task's own command: one that runs other tasks first is run with Run. Floss doesn't follow or stop it.
-export function openInGhostty(wf, root, label) {
-  const t = findTask(wf, root, label);
+export function openInGhostty(wf, root, label, vals) {
+  const t = withInputs(findTask(wf, root, label), vals);
   if (process.platform !== 'darwin') throw new Error('Opening in Ghostty works on macOS only');
   if (t.deps.length || !t.cmd) throw new Error(`"${label}" runs other tasks first; use Run`);
   return new Promise((ok, no) => execFile('osascript', ghosttyArgv(t, process.env.SHELL || '/bin/sh'), (e, so, se) => (e ? no(new Error(String(se).trim() || e.message)) : ok())));
