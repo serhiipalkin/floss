@@ -67,12 +67,14 @@ const projList = () => shown(S.projects, UI.showProjArch, (projOf(UI.wf) || {}).
 const wfList = () => { const pid = (curWf() || {}).project; return shown(S.workflows.filter((w) => w.project === pid), UI.showWfArch, UI.wf).sort(byWfOrder); };
 const unarchBtn = (act, id) => `<button class="ghost" data-act="${act}" data-id="${id}">Unarchive</button>`;
 const keyHint = (shift, i) => (i < 9 ? ` title="${isMac ? `⌥${shift ? '⇧' : ''}` : `Alt+${shift ? 'Shift+' : ''}`}${i + 1}"` : '');
+// The open tab has no Edit button beside it (switching tabs would shift the row): clicking it again opens its Edit dialog.
+const editHint = (what) => ` title="Edit this ${what}"`;
 function projsHTML() {
   const cur = projOf(UI.wf);
   return projList().map((p, i) => {
     const n = S.workflows.filter((w) => w.project === p.id).length, on = p === cur;
     // A project with no workflows has nothing to open: its chip opens the project's Edit dialog, where a workflow can be added.
-    return `<button class="proj${on ? ' on' : ''}${p.archived ? ' arch' : ''}" draggable="true" data-act="${n ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${n ? keyHint(true, i) : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b></button>${on ? `<button class="ghost" data-act="projedit" data-id="${p.id}" aria-label="Edit this project">Edit</button>${p.archived ? unarchBtn('projunarch', p.id) : ''}` : ''}`;
+    return `<button class="proj${on ? ' on' : ''}${p.archived ? ' arch' : ''}" draggable="true" data-act="${n && !on ? 'proj' : 'projedit'}" data-id="${p.id}" aria-current="${on}"${on ? editHint('project') : n ? keyHint(true, i) : ' title="No workflows yet: edit the project to add one"'}><b class="ell">${esc(p.name)}</b></button>${on && p.archived ? unarchBtn('projunarch', p.id) : ''}`;
   }).join('');
 }
 // Show archived at the end of a row, only while that row has archived tabs.
@@ -82,7 +84,7 @@ const archRowHTML = (n, on, act) => (n ? archToggleHTML(n, on, act) : '');
 export function wfsHTML() {
   const rows = wfList().map((w, i) => {
     const work = Object.values(S.agents).some((a) => a.wf === w.id && a.status === 'working');
-    return `<button class="wf${w.id === UI.wf ? ' on' : ''}${w.archived ? ' arch' : ''}" draggable="true" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}"${keyHint(false, i)} style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf ? `<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>${w.archived ? unarchBtn('wfunarch', w.id) : ''}` : ''}`;
+    return `<button class="wf${w.id === UI.wf ? ' on' : ''}${w.archived ? ' arch' : ''}" draggable="true" data-act="${w.id === UI.wf ? 'wfrename' : 'wf'}" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}"${w.id === UI.wf ? editHint('workflow') : keyHint(false, i)} style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf && w.archived ? unarchBtn('wfunarch', w.id) : ''}`;
   }).join('');
   const pid = (curWf() || {}).project, nw = S.workflows.filter((w) => w.project === pid && w.archived).length, np = S.projects.filter((p) => p.archived).length;
   return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button class="ghost" data-act="projnew">New project</button>${archRowHTML(np, UI.showProjArch, 'showprojarch')}</div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button class="ghost" data-act="wfnew">New workflow</button>${archRowHTML(nw, UI.showWfArch, 'showwfarch')}</div>`;
