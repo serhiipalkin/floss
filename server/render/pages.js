@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { chgTop } from '../changes/changes.js';
@@ -40,7 +41,10 @@ export async function fileDiff(res, id, rel, view, ctx) {
 // A relative link (mockup.html, ../plans/p.md#step) points at a file next to the doc: it becomes vscode://file/<full path>, the link
 // the page's click handler opens in the floating panel (a relative one would resolve against the page's own address and break).
 // A ```mermaid fence is drawn by mermaid from a CDN with a pinned version, in the page's light or dark scheme; only pages that have one load it.
-const MERMAID = `<script type="module">import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs';mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});await mermaid.run({querySelector:'pre.mermaid'});</script>`;
+const MERMAID_LIB = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/', MERMAID_RUN = `import mermaid from '${MERMAID_LIB}dist/mermaid.esm.min.mjs';mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});await mermaid.run({querySelector:'pre.mermaid'});`;
+const MERMAID = `<script type="module">${MERMAID_RUN}</script>`;
+// What a doc page may load: styles and images, and for a page with a mermaid fence that one inline script (by its hash) and mermaid's own files.
+export const docCsp = (html) => `default-src 'none'; style-src 'unsafe-inline'; img-src * data:${html.includes(MERMAID) ? `; script-src ${MERMAID_LIB} 'sha256-${crypto.createHash('sha256').update(MERMAID_RUN).digest('base64')}'` : ''}`;
 export function docPage(d) {
   const toc = [], used = new Set(), dir = path.dirname(d.file);
   const body = mdHTML(fs.readFileSync(d.file, 'utf8')).replace(/<a href="(?![a-z][\w+.-]*:|[#/])([^"?#]+)[^"]*">/gi, (m, rel) => {

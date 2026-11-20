@@ -7,7 +7,7 @@ import { OUT_RUN, OUT_RUN_HASH, fxOutline } from './outline.js';
 import { git } from '../git/git.js';
 import { HLJS, HLJS_SRI, HL_RUN, HL_RUN_HASH } from '../render/csp.js';
 import { escH } from '../render/markdown.js';
-import { docPage } from '../render/pages.js';
+import { docCsp, docPage } from '../render/pages.js';
 import { FX_CSS } from '../render/styles.js';
 import { scan, wfFolders, workflows } from '../store/state.js';
 
@@ -81,7 +81,7 @@ export function fileView(res, root, rel) {
   if (st.size > 2 << 20) return page(`<p>${escH(name)} is ${(st.size / 1048576).toFixed(1)} MB, too large to show here.</p>`);
   const buf = fs.readFileSync(f);
   if (buf.subarray(0, 8000).includes(0)) return page(`<p>${escH(name)} is a binary file.</p>`);
-  if (ext === 'md') { res.writeHead(200, { ...head, 'content-type': 'text/html; charset=utf-8' }); return res.end(docPage({ file: f, title: name })); }
+  if (ext === 'md') { const html = docPage({ file: f, title: name }); res.writeHead(200, { ...head, 'content-security-policy': docCsp(html), 'content-type': 'text/html; charset=utf-8' }); return res.end(html); }
   const text = buf.toString('utf8').replace(/\n$/, ''), lines = text.split('\n'), lang = st.size <= 512 << 10 && fxLang(name, ext), nav = fxOutline(f, ext, lines);
   const src = [lang && `${HLJS} '${HL_RUN_HASH}'`, nav && `'${OUT_RUN_HASH}'`].filter(Boolean).join(' ');
   if (src) head['content-security-policy'] = `default-src 'none'; style-src 'unsafe-inline'; script-src ${src}`;
