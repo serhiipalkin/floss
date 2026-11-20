@@ -1,0 +1,33 @@
+{
+  "base_commit": "049b7f5cef4fea31049eec91a1f076a353ab68d8",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:f8f13fa6797d290ade67b1948d50d4c443fa81bda0c9c34b6ee1abc65a756151",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-20T102125Z-bug-with-two-columns-row-layout-when-column-2-resized-vertic-1501",
+  "request_slug": "bug-with-two-columns-row-layout-when-column-2-resized-vertic",
+  "session_id": "f03938ca-1d51-4632-bc6b-96603285c696",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-20T10:21:25Z"
+}

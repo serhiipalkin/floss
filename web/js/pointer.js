@@ -16,6 +16,14 @@ document.addEventListener('pointerdown', (e) => {
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up, { once: true }); document.addEventListener('pointercancel', up, { once: true });
 });
+// A press on a resizable box that holds an iframe can only be its CSS resize grip (the iframe covers the rest). Ending that resize over
+// the iframe would hand it the mouseup and leave the resize running into the next drag, so iframes ignore the pointer until it ends.
+document.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || !e.target.querySelector?.(':scope > iframe') || getComputedStyle(e.target).resize === 'none') return;
+  document.body.classList.add('dragging');
+  const up = () => { document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); document.body.classList.remove('dragging'); };
+  document.addEventListener('pointerup', up, { once: true }); document.addEventListener('pointercancel', up, { once: true });
+});
 document.addEventListener('pointerdown', (e) => {
   if (!e.target.matches('.csplit') || e.button !== 0) return;
   e.preventDefault();
