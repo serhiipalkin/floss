@@ -117,7 +117,8 @@ const blkOf = (b) => b.closest('[data-blk]').dataset.blk;
 on('fx', (b, id, e) => { return fxClick(blkOf(b), id, !!b.dataset.dir); });
 on('fxrefresh', (b, id, e) => { return Object.keys(FX.dirs).forEach(fxLoad); });
 on('fxcopy', (b, id, e) => copyText(b, b.dataset.path));
-on('fxcollapse', (b, id, e) => { const k = blkOf(b); fxs(k).open = {}; fxSave(k); return filesPaint(true, k); });
+// Roots are open unless set false, so closing every folder sets each one false.
+on('fxcollapse', (b, id, e) => { const k = blkOf(b); fxs(k).open = Object.fromEntries(wfDirs().map((d) => [`${d}\n`, false])); fxSave(k); return filesPaint(true, k); });
 on('fxdup', (b, id, e) => { return filesDup(blkOf(b)); });
 
 // Speed search, as in WebStorm: typing while the block is active (clicked or focused last) searches the rows on show, so open folders
