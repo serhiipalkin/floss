@@ -16,8 +16,10 @@ textarea{width:100%;resize:vertical;line-height:1.4}
 .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .lu{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .hd{position:sticky;top:0;z-index:5}
-.top{background:hsl(var(--wf-h) var(--wf-bg-sl));border-bottom:1px solid hsl(var(--wf-h) var(--wf-line-sl));padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
-.top h1{font-size:14px;font-weight:600;margin:0}
+.top{background:var(--surface);border-bottom:1px solid var(--line);padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;column-gap:12px;align-items:center}
+/* the nav's two rows sit in the bar's grid: projects as tabs on the first row beside the meters and buttons, the workflow strip full width below */
+.top .wfs{display:contents} .top > *,.top .projs{grid-row:1} .top .wfrow{grid-row:2}
+@media (max-width:800px){.top{grid-template-columns:minmax(0,1fr) auto auto} .top #sum{padding-top:6px} .top .projs{grid-column:1/-1;grid-row:2} .top .wfrow{grid-row:3}}
 button.bell{display:inline-flex;align-items:center;gap:6px;color:var(--warn);background:var(--warn-bg);font-weight:600} button.bell:hover{color:var(--warn);border-color:var(--warn)}
 .belln{min-width:18px;padding:0 5px;border-radius:9px;background:var(--warn);color:var(--surface);font-size:11px;font-weight:600;line-height:18px;text-align:center}
 .lim{display:inline-flex;align-items:center;gap:6px;margin-right:14px;white-space:nowrap;color:var(--fg)}
@@ -32,13 +34,15 @@ button.bell{display:inline-flex;align-items:center;gap:6px;color:var(--warn);bac
 /* the bell in the middle of the screen; phases on the left, layout controls on the right. Narrow: the bell on its own line above them */
 .sub .bell{grid-column:2;grid-row:1} .sub .steps{grid-column:1;grid-row:1} .sub .lcw{grid-column:3;grid-row:1;justify-self:end}
 @media (max-width:800px){.sub{grid-template-columns:1fr} .sub .bell{grid-column:1;justify-self:center} .sub .steps{grid-row:2} .sub .lcw{grid-column:1;grid-row:3}}
-.wfs{display:flex;flex-direction:column;gap:4px;min-width:0}
-.projs,.wfrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
-.wfrow{border-top:1px solid hsl(var(--wf-h) var(--wf-line-sl));padding-top:4px}
-.proj{display:flex;align-items:baseline;gap:6px;border:1px solid transparent;background:transparent;border-radius:6px;padding:2px 8px;min-width:0;max-width:260px}
-.proj b{font-size:12px;font-weight:600}.proj.on{background:var(--surface);border-color:var(--line-2)}
-.wf{display:flex;align-items:baseline;gap:8px;border:1px solid hsl(var(--wf-h) var(--wf-line-sl));background:hsl(var(--wf-h) var(--wf-bg-sl));border-radius:8px;padding:5px 10px;min-width:0;max-width:320px}
-.wf b{font-size:12.5px;font-weight:600}.wf.on{border-color:hsl(var(--wf-h) 65% var(--wf-dot-l));box-shadow:inset 0 0 0 1px hsl(var(--wf-h) 65% var(--wf-dot-l))}
+.projs,.wfrow{display:flex;flex-wrap:wrap;gap:2px 4px;align-items:center;min-width:0}
+.projs{align-self:end;padding-top:4px}
+.wfrow{grid-column:1/-1;margin:0 -16px;padding:6px 16px;background:var(--surface-2);border-top:1px solid var(--line)}
+.proj{display:flex;align-items:baseline;gap:6px;border:0;border-bottom:2px solid transparent;background:transparent;border-radius:0;padding:6px 10px 6px;min-width:0;max-width:260px;color:var(--muted)}
+.proj b{font-size:12.5px;font-weight:400}.proj:hover{color:var(--fg)}
+.proj.on{color:var(--fg);border-bottom-color:var(--accent)} .proj.on b{font-weight:600}
+.wf{display:flex;align-items:baseline;gap:6px;border:1px solid transparent;background:transparent;border-radius:6px;padding:4px 10px;min-width:0;max-width:320px;color:var(--muted)}
+.wf b{font-size:12.5px;font-weight:400}.wf:hover{color:var(--fg);background:var(--surface)}
+.wf.on{color:var(--fg);background:var(--surface);border-color:var(--line-2);box-shadow:inset 0 -2px 0 hsl(var(--wf-h) 65% var(--wf-dot-l))} .wf.on b{font-weight:600}
 .wf .fst{align-self:center}
 .proj.dragging,.wf.dragging{opacity:.5} .proj.dropl,.wf.dropl{box-shadow:inset 3px 0 0 var(--accent)} .proj.dropr,.wf.dropr{box-shadow:inset -3px 0 0 var(--accent)}
 .proj.arch,.wf.arch{border-style:dashed;border-color:var(--line-2);background:transparent;box-shadow:none} .proj.arch b,.wf.arch b{color:var(--faint)}

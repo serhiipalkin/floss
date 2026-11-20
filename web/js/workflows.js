@@ -85,7 +85,7 @@ export function wfsHTML() {
     return `<button class="wf${w.id === UI.wf ? ' on' : ''}${w.archived ? ' arch' : ''}" draggable="true" data-act="wf" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}"${keyHint(false, i)} style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf ? `<button class="ghost" data-act="wfrename" aria-label="Edit this workflow">Edit</button>${w.archived ? unarchBtn('wfunarch', w.id) : ''}` : ''}`;
   }).join('');
   const pid = (curWf() || {}).project, nw = S.workflows.filter((w) => w.project === pid && w.archived).length, np = S.projects.filter((p) => p.archived).length;
-  return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button data-act="projnew">New project</button>${archRowHTML(np, UI.showProjArch, 'showprojarch')}</div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button data-act="wfnew">New workflow</button>${archRowHTML(nw, UI.showWfArch, 'showwfarch')}</div>`;
+  return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button class="ghost" data-act="projnew">New project</button>${archRowHTML(np, UI.showProjArch, 'showprojarch')}</div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button class="ghost" data-act="wfnew">New workflow</button>${archRowHTML(nw, UI.showWfArch, 'showwfarch')}</div>`;
 }
 
 // A project opens at the workflow last open in it that is not archived; with only archived ones, at one of those, so they can be unarchived.
