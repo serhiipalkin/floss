@@ -1,4 +1,5 @@
-/* Design tokens: every color and font, light and dark (dark twice: by system preference unless light is picked, and when dark is picked). */
+/* Design tokens: every color and font, light and dark (dark twice: by system preference unless light is picked, and when dark is picked).
+   Each dark theme other than Floss's own (picked in Settings, set as data-dark on the root) follows the same two selectors. */
 :root{
   --bg:#EEF1F2; --surface:#FFFFFF; --surface-2:#F4F6F7; --line:#D3DADE; --line-2:#BCC6CC;
   --fg:#16212A; --muted:#55636E; --faint:#85939D;
@@ -41,4 +42,29 @@
   --scrim:rgba(0,0,0,.6);
   --wf-dot-l:62%;
   --shadow:0 4px 14px rgba(0,0,0,.55);
+  color-scheme:dark}
+/* Sublime: Sublime Text's Adaptive theme with the Mariana color scheme */
+@media (prefers-color-scheme: dark){:root[data-dark="sublime"]:not([data-theme="light"]){
+  --bg:#262C33; --surface:#303841; --surface-2:#38414B; --line:#434D58; --line-2:#525E6B;
+  --fg:#D8DEE9; --muted:#A6ACB9; --faint:#78828E;
+  --accent:#6699CC; --accent-bg:#33435A; --on-accent:#1B2128;
+  --ok:#99C794; --ok-bg:#33463A; --warn:#F9AE58; --warn-bg:#4A3B29; --bad:#EC5F66; --bad-bg:#4C2F35;
+  --sub:#C695C6; --sub-bg:#45394B;
+  --ft-yellow:#FAC863; --ft-on-yellow:#2A2200; --ft-blue:#6699CC; --ft-orange:#F9AE58;
+  --fam1:#5FB4B4; --fam1-bg:#2E4547; --fam2:#F9AE58; --fam2-bg:#4A3B29; --fam3:#99C794; --fam3-bg:#33463A; --fam4:#C695C6; --fam4-bg:#45394B;
+  --scrim:rgba(0,0,0,.55);
+  --wf-dot-l:66%;
+  --shadow:0 4px 14px rgba(0,0,0,.45);
+  color-scheme:dark}}
+:root[data-dark="sublime"][data-theme="dark"]{
+  --bg:#262C33; --surface:#303841; --surface-2:#38414B; --line:#434D58; --line-2:#525E6B;
+  --fg:#D8DEE9; --muted:#A6ACB9; --faint:#78828E;
+  --accent:#6699CC; --accent-bg:#33435A; --on-accent:#1B2128;
+  --ok:#99C794; --ok-bg:#33463A; --warn:#F9AE58; --warn-bg:#4A3B29; --bad:#EC5F66; --bad-bg:#4C2F35;
+  --sub:#C695C6; --sub-bg:#45394B;
+  --ft-yellow:#FAC863; --ft-on-yellow:#2A2200; --ft-blue:#6699CC; --ft-orange:#F9AE58;
+  --fam1:#5FB4B4; --fam1-bg:#2E4547; --fam2:#F9AE58; --fam2-bg:#4A3B29; --fam3:#99C794; --fam3-bg:#33463A; --fam4:#C695C6; --fam4-bg:#45394B;
+  --scrim:rgba(0,0,0,.55);
+  --wf-dot-l:66%;
+  --shadow:0 4px 14px rgba(0,0,0,.45);
   color-scheme:dark}
