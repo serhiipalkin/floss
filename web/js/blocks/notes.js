@@ -2,9 +2,10 @@
 // in the floating panel (its Edit button works there too) or opens it in the editor.
 import { ago } from './docs.js';
 import { favBtn } from './favs.js';
+import { blockOf } from '../fbtabs.js';
+import { fbDropTab } from './fileblock.js';
 import { closeTab } from './floating.js';
 import { post } from '../dialogs.js';
-import { setLayout } from '../layout.js';
 import { on } from '../router.js';
 import { S, UI } from '../state.js';
 import { $, I, esc, store } from '../util.js';
@@ -29,11 +30,11 @@ on('noteadd', (b, id, e) => { return edit(post('/api/notes', { wf: UI.wf })); })
 on('notepin', (b, id, e) => { if (UI.npins[id]) delete UI.npins[id]; else UI.npins[id] = true; store.set('floss.npins', UI.npins); return paint(); });
 on('notedel', (b, id, e) => { UI.noteDel = id; return paint(); });
 on('notedelno', (b, id, e) => { UI.noteDel = null; return paint(); });
-// Its preview goes too: its tab in the floating panel closes, and a block of it leaves the layout.
+// Its preview goes too: its tab in the floating panel closes, and so does its tab in a block (a block of only it leaves the layout).
 on('notedelok', (b, id, e) => {
   UI.noteDel = null;
   closeTab(id);
-  if (UI.lay.some((p) => p.id === `f:${id}`)) setLayout(UI.lay.filter((p) => p.id !== `f:${id}`));
+  const p = blockOf(UI.lay, id); if (p) fbDropTab(p.id, id);
   return edit(post(`/api/notes/${id}`, {}, 'DELETE'));
 });
 on('noteedit', (b, id, e) => { const n = S.notes.find((x) => x.id === id); return n && edit(post('/api/edit', { file: n.file })); });

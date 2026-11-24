@@ -1,0 +1,33 @@
+{
+  "base_commit": "be66893cc5b31353971d19bd69e7eefe8d52bb58",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:b9431b06344a2055ade058bd68df6350cbd63c416a52e9d9aa47bcbe92c98c84",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-11-24T142558Z-create-a-feature-similar-to-add-as-a-block-but-for-merging-b-ffa7",
+  "request_slug": "create-a-feature-similar-to-add-as-a-block-but-for-merging-b",
+  "session_id": "e8f0541d-a662-4124-a02c-3fe5efbad1be",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-11-24T14:25:58Z"
+}

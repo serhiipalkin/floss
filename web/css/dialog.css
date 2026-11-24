@@ -38,6 +38,9 @@
 /* placing a block: each column is a button listing its blocks' names */
 .plc{min-height:56px;font:inherit;font-size:12px;color:var(--fg);text-align:left;cursor:pointer} .plc span{display:block}
 .plc:hover,.plc:focus-visible{border-color:var(--accent);border-style:solid;background:var(--accent-bg)}
+/* Merge: the same map, with each file block a button to pick and the rest only named */
+.plm{min-height:56px} .plm > .plc{display:block;min-height:0;padding:6px 8px;background:var(--surface);border:1px solid var(--line-2);border-radius:6px}
+.plm > span{font-size:12px;color:var(--faint);padding:6px 8px} .plm > span.cur{color:var(--muted);font-style:italic}
 .plnew{min-height:0;align-items:center;color:var(--muted)}
 .nmap .arrc .ask{color:var(--fg);font-weight:600} .nmap .arrc .ask::before{content:"● ";color:var(--warn)}
 

@@ -185,12 +185,16 @@ export function mapHTML(ro) {
   return UI.lr.map((k, r) => `<div class="arrrow${fold(r) ? ' fold' : ''}" data-arow="${r}"><div class="arrrh">${many ? `<span draggable="true" data-arowgrip="${r}" title="Drag onto another row to move this row there"><button class="ghost arrf" data-act="arrrowfold" data-i="${r}" aria-expanded="${!fold(r)}" aria-label="${fold(r) ? 'Unfold' : 'Fold'} row ${r + 1}" title="${fold(r) ? 'Show this row\'s columns' : 'Show only this row\'s title'}">${fold(r) ? '▸' : '▾'}</button><span aria-hidden="true">⠿</span>Row ${r + 1}${fold(r) ? `<small class="ell">${names(r)}</small>` : ''}</span>` : '<span></span>'}<button data-act="arrcoladd" data-i="${r}" title="Split this row: one more column at its right end">Add column</button>${many ? `<button data-act="arrrowdel" data-i="${r}" title="Its blocks move to the row above">Remove row</button>` : ''}</div>${fold(r) ? '' : `<div class="arr" style="--lc:${k}">${cols(r, k)}</div>`}</div>`).join('');
 }
 // Where a new block goes: the view's rows of columns, each a button listing its blocks; picking one runs go(col) with that column,
-// "New row" with a new bottom row's.
+// "New row" with a new bottom row's. With d.merge (a file block's id) the same map picks a block instead: each other file block is a button.
 export const pickPlace = (title, go) => openDlg({ kind: 'place', title, go });
 export function placeHTML(d) {
   const n = UI.lc, name = (id) => { const b = $(`#live [data-blk="${CSS.escape(id)}"]`); return b ? esc(b.getAttribute('aria-label')) : ''; };
-  const col = (r, j) => { const c = rowStart(r) + j, l = UI.lay.filter((p) => Math.min(p.col, n - 1) === c).map((p) => name(p.id)).filter(Boolean);
+  const col = (r, j) => { const c = rowStart(r) + j, ps = UI.lay.filter((p) => Math.min(p.col, n - 1) === c && name(p.id)), l = ps.map((p) => name(p.id));
+    if (d.merge) return `<div class="arrcol plm">${ps.map((p) => p.id.startsWith('f:') && p.id !== d.merge ? `<button class="plc ell" data-act="fbmergeto" data-id="${esc(p.id)}" title="Merge into this block">${name(p.id)}</button>` : `<span class="ell${p.id === d.merge ? ' cur' : ''}">${name(p.id)}</span>`).join('') || '<span>Empty</span>'}</div>`;
     return `<button class="arrcol plc" data-act="place" data-i="${c}" title="Put it at the end of row ${r + 1}, column ${j + 1}">${l.map((x) => `<span class="ell">${x}</span>`).join('') || '<span class="faint">Empty</span>'}</button>`; };
+  if (d.merge) return `<h2>Merge into a block</h2><p>Pick the block to merge ${esc(d.title)} into; it becomes a tab there. Only blocks that show a file can take it.</p>
+    <div class="arrs nmap">${UI.lr.map((k, r) => `<div class="arr" style="--lc:${k}">${[...Array(k)].map((_, j) => col(r, j)).join('')}</div>`).join('')}</div>
+    <div class="acts"><button data-act="dlgx">Cancel</button></div>`;
   return `<h2>Move to a block</h2><p>Pick the column for ${esc(d.title)}; it goes at the end of that column.</p>
     <div class="arrs nmap">${UI.lr.map((k, r) => `<div class="arr" style="--lc:${k}">${[...Array(k)].map((_, j) => col(r, j)).join('')}</div>`).join('')}
     <button class="arrcol plc plnew" data-act="place" data-i="new" title="Add a row at the bottom and put it there"><span>New row</span></button></div>
