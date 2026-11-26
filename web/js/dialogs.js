@@ -14,7 +14,7 @@ import { on } from './router.js';
 import { S, UI, curWf, inWf, projOf } from './state.js';
 import { $, I, esc, raw } from './util.js';
 import { byProjOrder, byWfOrder, running } from './tabs.js';
-import { switchWf } from './workflows.js';
+import { archSelHTML, switchWf } from './workflows.js';
 
 /* ---------- dialogs ---------- */
 // Top bar color for a workflow: 24 hues 15° apart, shown in this theme's shade. Hues other workflows use are dimmed but still pickable.
@@ -61,6 +61,7 @@ export function dlgHTML(d) {
   if (d.kind === 'model') return modelHTML(d);
   if (d.kind === 'tpl') return tplDlgHTML(d);
   if (d.kind === 'tpls') return tplsDlgHTML(d);
+  if (d.kind === 'archsel') return archSelHTML(d);
   if (d.kind === 'task') return taskDlgHTML(d);
   if (d.kind === 'taskrun') return taskRunDlgHTML(d);
   if (d.kind === 'editor') return `<h2>Editor</h2><p>The command Edit runs to open a file. <span class="mono">{file}</span> is the file's full path; without it the path goes at the end. Quotes group words; no shell.</p>
@@ -134,7 +135,7 @@ export function dlgSay(text, ok) {
 // The page hears of a new project or workflow over SSE, maybe after the answer: add it now so switchWf finds its project's layout.
 const have = (list, x) => { if (!list.some((y) => y.id === x.id)) list.push(x); };
 export const sameDirs = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
-export function openDlg(d) { UI.dlg = d; $('#dlg').innerHTML = `<div class="scrim" data-act="dlgx"><div class="dlg${d.kind === 'arrange' || d.kind === 'notify' ? ' wide' : ''}" role="dialog" aria-modal="true">${dlgHTML(d)}</div></div>`; const t = $('#dlg input, #dlg textarea'); if (t) t.focus(); else navFocus(); }
+export function openDlg(d) { UI.dlg = d; $('#dlg').innerHTML = `<div class="scrim" data-act="dlgx"><div class="dlg${d.kind === 'arrange' || d.kind === 'notify' || d.kind === 'archsel' ? ' wide' : ''}" role="dialog" aria-modal="true">${dlgHTML(d)}</div></div>`; const t = $('#dlg input, #dlg textarea'); if (t) t.focus(); else navFocus(); }
 export function closeDlg() { UI.dlg = null; $('#dlg').innerHTML = ''; }
 // Back to the template list the edit dialog came from, refreshed; else closed.
 export function tplBack() { const b = UI.dlg && UI.dlg.back; if (b) { delete b.del; delete b.err; openDlg(b); } else closeDlg(); }
@@ -146,7 +147,7 @@ export async function post(url, data, method = 'POST') {
 }
 export async function dlgOk() {
   const d = UI.dlg, f = {};
-  if (d.confirm || d.del || d.kind === 'arrange' || d.kind === 'tpls' || d.kind === 'notify' || d.kind === 'settings' || d.kind === 'place') return; // deleting needs the button, not Ctrl+Enter; arranging, "Needs you", Settings and placing a block have nothing to submit
+  if (d.confirm || d.del || d.kind === 'arrange' || d.kind === 'tpls' || d.kind === 'archsel' || d.kind === 'notify' || d.kind === 'settings' || d.kind === 'place') return; // deleting and unarchiving need the button, not Ctrl+Enter; arranging, "Needs you", Settings and placing a block have nothing to submit
   document.querySelectorAll('#dlg [data-f]').forEach((x) => (f[x.dataset.f] = x.value.trim()));
   const hue = $('#dlg input[name=wfhue]:checked'); if (hue) f.hue = +hue.value;
   const scope = $('#dlg input[name=tplscope]:checked'); if (scope) f.wf = scope.value || null;

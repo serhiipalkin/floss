@@ -1,11 +1,12 @@
 // Showing another workflow: nothing of the one left stays on screen. The floating panel shows that workflow's own (tabs, place, size), an unsent "New agent" (its
 // task, images and templates) waits for that workflow, its own layout loads, and the graphs read this one's repos.
-import { byAge } from './agents.js';
+import { byAge, lastAt } from './agents.js';
+import { archSorted } from './archsel.js';
 import { setChatH } from './blocks/chats.js';
 import { archToggleHTML } from './blocks/flow.js';
 import { FXS, fxKey } from './blocks/files.js';
 import { swapPanel } from './blocks/floating.js';
-import { GS, gKey, graphLoad } from './blocks/graph.js';
+import { GS, gKey, gdate, graphLoad } from './blocks/graph.js';
 import { TK } from './blocks/tasks.js';
 import { addDirs, closeDlg, dirsHTML, dlgSay, openDlg, pickDirs, post, sameDirs } from './dialogs.js';
 import { phasesPaint } from './phases.js';
@@ -87,7 +88,42 @@ export function wfsHTML() {
     return `<button class="wf${w.id === UI.wf ? ' on' : ''}${w.archived ? ' arch' : ''}" draggable="true" data-act="${w.id === UI.wf ? 'wfrename' : 'wf'}" data-id="${w.id}" aria-current="${w.id === UI.wf ? 'page' : 'false'}"${w.id === UI.wf ? editHint('workflow') : keyHint(false, i)} style="--wf-h:${w.hue ?? 195}">${work ? '<span class="fst working" title="Working"></span>' : '<span class="sw" aria-hidden="true"></span>'}<b class="ell">${esc(w.name)}</b></button>${w.id === UI.wf && w.archived ? unarchBtn('wfunarch', w.id) : ''}`;
   }).join('');
   const pid = (curWf() || {}).project, nw = S.workflows.filter((w) => w.project === pid && w.archived).length, np = S.projects.filter((p) => p.archived).length;
-  return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button class="ghost" data-act="projnew">New project</button>${archRowHTML(np, UI.showProjArch, 'showprojarch')}</div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button class="ghost" data-act="wfnew">New workflow</button>${archRowHTML(nw, UI.showWfArch, 'showwfarch')}</div>`;
+  return `<div class="projs" id="projs" role="group" aria-label="Projects">${projsHTML()}<button class="ghost" data-act="projnew">New project</button>${archRowHTML(np, UI.showProjArch, 'showprojarch')}</div><div class="wfrow" role="group" aria-label="Workflows of this project">${rows}<button class="ghost" data-act="wfnew">New workflow</button>${wfArchHTML(nw)}</div>`;
+}
+// The workflows row's Show archived: the button shows them all in the row, its menu does that too (All) or lists them to unarchive some (Select…).
+function wfArchHTML(n) {
+  if (!n) { UI.wfArchMenu = false; return ''; } // the last one unarchived: the menu does not come back open with the next
+  const on = UI.showWfArch, open = UI.wfArchMenu;
+  return `<span class="farchsp">${archToggleHTML(n, on, 'showwfarch')}<button class="farch pinm" data-act="wfarchmenu" aria-pressed="${on}" aria-haspopup="menu" aria-expanded="${!!open}" aria-label="Which archived workflows" title="Show all archived workflows, or pick some to unarchive">▾</button>${open ? `<div class="fbm wfam" role="menu" aria-label="Archived workflows">
+    <button role="menuitemcheckbox" aria-checked="${on}" data-act="showwfarch"><span class="fbck">${on ? '✓' : ''}</span>All</button>
+    <button role="menuitem" data-act="wfarchsel"><span class="fbck"></span>Select…</button></div>` : ''}</span>`;
+}
+const closeWfArchMenu = () => { UI.wfArchMenu = false; render(true); };
+
+/* ---------- the Select… dialog: this project's archived workflows, sorted by a column, some picked to unarchive ---------- */
+// Modified is the last message or tool call of any of its agents, else when the workflow was made.
+const wfModified = (w) => { const ts = Object.values(S.agents).filter((a) => a.wf === w.id).map(lastAt); return ts.length ? Math.max(...ts) : w.created || 0; };
+const archOf = () => { const pid = (curWf() || {}).project; return S.workflows.filter((w) => w.project === pid && w.archived); };
+const unarchLabel = (n) => (n ? `Unarchive ${n}` : 'Unarchive selected');
+export function archSelHTML(d) {
+  const list = archOf(), { by, dir } = UI.archSort;
+  d.sel = d.sel.filter((id) => list.some((w) => w.id === id)); // unarchived or deleted meanwhile
+  const col = (k, l) => `<th scope="col"${k === by ? ` aria-sort="${dir > 0 ? 'ascending' : 'descending'}"` : ''}><button class="archsb" data-act="archsort" data-s="${k}">${l}<span aria-hidden="true">${k === by ? (dir > 0 ? '▲' : '▼') : ''}</span></button></th>`;
+  const row = (w) => `<tr><td><input type="checkbox" data-archsel="${w.id}" aria-label="${esc(w.name)}"${d.sel.includes(w.id) ? ' checked' : ''}></td><td class="archn">${esc(w.name)}</td>
+    <td class="archd">${w.description ? esc(w.description) : '<span class="faint">No description yet</span>'}</td><td class="archw">${gdate(w.created)}</td><td class="archw">${gdate(wfModified(w))}</td></tr>`;
+  const err = d.err ? `<div class="err">${esc(d.err)}</div>` : '';
+  if (!list.length) return `<h2>Archived workflows</h2><p>No archived workflows in this project.</p>${err}<div class="acts"><button data-act="dlgx">Close</button></div>`;
+  return `<h2>Archived workflows</h2><p>Pick the ones to bring back to the row. The others stay archived.</p>
+    <div class="archtw"><table class="archt"><thead><tr><th scope="col" aria-label="Select"></th>${col('name', 'Name')}<th scope="col">Description</th>${col('created', 'Created')}${col('modified', 'Modified')}</tr></thead>
+    <tbody>${archSorted(list, by, dir, wfModified).map(row).join('')}</tbody></table></div>
+    ${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="archunarch"${d.sel.length ? '' : ' disabled'}>${unarchLabel(d.sel.length)}</button></div>`;
+}
+// A patch or a sort re-draws the dialog: the list keeps its scroll and focus stays on the same checkbox or sort button.
+export function archSelRedraw() {
+  const s = $('#dlg .archtw'), top = s ? s.scrollTop : 0, f = document.activeElement, key = f && (f.dataset.archsel ? `[data-archsel="${f.dataset.archsel}"]` : f.dataset.s ? `[data-act="archsort"][data-s="${f.dataset.s}"]` : '');
+  openDlg(UI.dlg);
+  const t = $('#dlg .archtw'); if (t) t.scrollTop = top;
+  const g = key && $(`#dlg ${key}`); if (g) g.focus();
 }
 
 // A project opens at the workflow last open in it that is not archived; with only archived ones, at one of those, so they can be unarchived.
@@ -163,7 +199,21 @@ on('projarchok', (b, id, e) => archDone(setArch('projects', id, true)));
 on('archno', (b, id, e) => { UI.dlg.confirm = false; return openDlg(UI.dlg); });
 on('wfunarch', (b, id, e) => archDone(setArch('workflows', id, false)));
 on('projunarch', (b, id, e) => archDone(setArch('projects', id, false)));
-on('showwfarch', (b, id, e) => { UI.showWfArch = !UI.showWfArch; store.set('floss.showWfArch', UI.showWfArch); return render(); });
+on('showwfarch', (b, id, e) => { UI.showWfArch = !UI.showWfArch; UI.wfArchMenu = false; store.set('floss.showWfArch', UI.showWfArch); return render(); });
+on('wfarchmenu', (b, id, e) => { UI.wfArchMenu = !UI.wfArchMenu; return render(true); });
+on('wfarchsel', (b, id, e) => { closeWfArchMenu(); return openDlg({ kind: 'archsel', sel: [] }); });
+// The menu closes on a click outside it, or Esc (focus goes back to its button).
+document.addEventListener('mousedown', (e) => { if (UI.wfArchMenu && !(e.target.closest && e.target.closest('.farchsp'))) closeWfArchMenu(); });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !UI.wfArchMenu) return; closeWfArchMenu(); const b = $('#wfs [data-act="wfarchmenu"]'); if (b) b.focus(); });
+// The same column again flips its order; another one starts A to Z, or newest first.
+on('archsort', (b, id, e) => { const s = b.dataset.s, o = UI.archSort; UI.archSort = { by: s, dir: o.by === s ? -o.dir : s === 'name' ? 1 : -1 }; store.set('floss.archSort', UI.archSort); return archSelRedraw(); });
+document.addEventListener('change', (e) => {
+  const d = UI.dlg, x = e.target;
+  if (!d || d.kind !== 'archsel' || !x.matches('#dlg [data-archsel]')) return;
+  d.sel = d.sel.filter((id) => id !== x.dataset.archsel).concat(x.checked ? [x.dataset.archsel] : []);
+  const b = $('#dlg [data-act="archunarch"]'); b.disabled = !d.sel.length; b.textContent = unarchLabel(d.sel.length);
+});
+on('archunarch', (b, id, e) => { const d = UI.dlg; if (!d.sel.length) return; b.disabled = true; return archDone(Promise.all(d.sel.map((x) => setArch('workflows', x, false)))); });
 on('showprojarch', (b, id, e) => { UI.showProjArch = !UI.showProjArch; store.set('floss.showProjArch', UI.showProjArch); return render(); });
 // A new workflow starts in a project (the current one, or the one whose dialog asked) with that project's folders.
 const newWfDlg = (p = shown(S.projects, false).sort(byProjOrder)[0]) => openDlg({ kind: 'wf', project: p && p.id, dirs: [...((p && p.dirs) || [])] });

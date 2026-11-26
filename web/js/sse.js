@@ -10,7 +10,7 @@ import { applyIfNew, uploadMissing } from './projlayout.js';
 import { collPaint } from './side.js';
 import { S, UI, setS } from './state.js';
 import { store } from './util.js';
-import { firstWf, leaveArchived, wfLook } from './workflows.js';
+import { archSelRedraw, firstWf, leaveArchived, wfLook } from './workflows.js';
 
 /* ---------- server state over SSE ---------- */
 export function apply(p) {
@@ -46,6 +46,7 @@ export function apply(p) {
   if (p.t === 'snapshot' || p.t === 'projects') uploadMissing();
   if (p.t === 'snapshot' || p.t === 'repos') graphLoad(); // an agent worked in a repo: it may have committed; after the workflow is known, its repos are
   if ((p.t === 'snapshot' || p.t === 'templates') && UI.dlg && UI.dlg.kind === 'tpls') openDlg(UI.dlg); // the list follows saves, edits and deletes
+  if ((p.t === 'snapshot' || p.t === 'workflows') && UI.dlg && UI.dlg.kind === 'archsel') archSelRedraw(); // rows follow summaries, unarchives and deletes
   if (p.t === 'snapshot' || p.t === 'workflows') phasesPaint(); // the phase lives in the workflow
   if (p.t === 'snapshot') { fileSections(); chatSections(); layoutPaint(); collPaint(); }
   // Last, once state and layout are settled: a snapshot only sets the baseline; patches may raise notifications.
