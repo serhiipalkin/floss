@@ -1,7 +1,7 @@
 // Merged file blocks: one block, several files as tabs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blockOf, dropTab, mergeLay, tabsOf } from '../../web/js/fbtabs.js';
+import { blockOf, dropTab, mergeLay, swapTab, tabsOf } from '../../web/js/fbtabs.js';
 
 const lay = [{ id: 'chats', col: 0 }, { id: 'f:a', col: 1 }, { id: 'f:b', col: 0 }, { id: 'f:c', col: 1, tabs: ['c', 'd'] }];
 
@@ -25,4 +25,13 @@ test('closing a tab keeps the rest; closing the one the id names renames the blo
   const g = dropTab(lay, 'f:b', 'b');
   assert.equal(g.id, null);
   assert.equal(g.lay.length, 3);
+});
+
+test('swapping a tab keeps its place; swapping the one the id names renames the block', () => {
+  assert.deepEqual(swapTab(lay, 'f:c', 'd', 'e').lay[3], { id: 'f:c', col: 1, tabs: ['c', 'e'] });
+  const r = swapTab(lay, 'f:c', 'c', 'e');
+  assert.equal(r.id, 'f:e');
+  assert.deepEqual(r.lay[3], { id: 'f:e', col: 1, tabs: ['e', 'd'] });
+  assert.deepEqual(swapTab(lay, 'f:c', 'c', 'd').lay[3], { id: 'f:d', col: 1 });
+  assert.deepEqual(swapTab(lay, 'f:a', 'a', 'b').lay[1], { id: 'f:b', col: 1 });
 });

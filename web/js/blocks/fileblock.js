@@ -3,9 +3,9 @@
 import { A } from '../agents.js';
 import { flash } from './chats.js';
 import { closeDlg, openDlg } from '../dialogs.js';
-import { blockOf, dropTab, mergeLay, tabsOf, withTabs } from '../fbtabs.js';
+import { blockOf, dropTab, mergeLay, swapTab, tabsOf, withTabs } from '../fbtabs.js';
 import { fxKeyOf, fxSelBtn } from './files.js';
-import { fileLinks, fileOf, linkBtn, vfFit } from './floating.js';
+import { fileLinks, fileOf, latest, linkBtn, vfFit } from './floating.js';
 import { gst } from './graph.js';
 import { foldersOf } from './repos.js';
 import { addBlock, setLayout } from '../layout.js';
@@ -26,7 +26,7 @@ export function keepHeights() {
 // Merging it into another file block makes it a tab there (see fbtabs.js); each tab keeps its own iframe, so switching keeps its scroll.
 const sec = (k) => $(`#live [data-blk="${CSS.escape(k)}"]`);
 export function fileSection(k) {
-  $('#live').insertAdjacentHTML('beforeend', `<section class="panel fblk" data-blk="${esc(k)}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}<span class="fbic"></span><h2 class="ell" style="flex:1"></h2>${fxSelBtn()}${linkBtn()}<button class="ghost" data-act="fbmerge" title="Merge into another block: it becomes a tab there" aria-label="Merge into another block">${I('merge')}</button><button class="ghost" data-act="vwin" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button><button class="ghost" data-act="fbclose" aria-label="Close this block" title="Close this block">×</button></header><div class="vftabs fbtabs" role="tablist" aria-label="Files in this block" hidden></div><div class="pb"></div></section>`);
+  $('#live').insertAdjacentHTML('beforeend', `<section class="panel fblk" data-blk="${esc(k)}"><header><span class="bgrip" draggable="true" title="Drag to move this block" aria-hidden="true">⠿</span>${$('#live .bcoll').outerHTML}<span class="fbic"></span><h2 class="ell" style="flex:1"></h2>${fxSelBtn()}${linkBtn()}<button class="ghost" data-act="fbrefresh" title="Refresh: reload it, a visual at its newest version" aria-label="Refresh">${I('refresh')}</button><button class="ghost" data-act="fbmerge" title="Merge into another block: it becomes a tab there" aria-label="Merge into another block">${I('merge')}</button><button class="ghost" data-act="vwin" title="Open in its own window" aria-label="Open in its own window">${I('ext')}</button><button class="ghost" data-act="fbclose" aria-label="Close this block" title="Close this block">×</button></header><div class="vftabs fbtabs" role="tablist" aria-label="Files in this block" hidden></div><div class="pb"></div></section>`);
   fbPaint(k);
 }
 // Block k gets an iframe per tab (and loses those of tabs that left) and shows tab at, else the one it showed, else its first;
@@ -45,7 +45,7 @@ export function fbPaint(k, at) {
   h.querySelector('.fbic').innerHTML = I(v.ic); h.querySelector('h2').textContent = v.title;
   const fs = h.querySelector('[data-act="fxsel"]'); fs.dataset.file = v.file || ''; fs.hidden = !fxKeyOf(v.file);
   h.querySelector('[data-act="vwin"]').dataset.id = on;
-  for (const a of ['fbmerge', 'fbclose']) h.querySelector(`[data-act="${a}"]`).dataset.id = k;
+  for (const a of ['fbrefresh', 'fbmerge', 'fbclose']) h.querySelector(`[data-act="${a}"]`).dataset.id = k;
   const st = s.querySelector('.fbtabs'); st.hidden = tabs.length < 2;
   st.innerHTML = tabs.length < 2 ? '' : tabs.map((x) => { const t = vOf(x);
     return `<div class="vftab" role="presentation"><button class="ghost" role="tab" aria-selected="${x === on}" data-act="fbtab" data-id="${esc(x)}" title="${esc(t.title)}">${I(t.ic)}<span class="ell">${esc(t.title)}</span></button><button class="ghost" data-act="fbtabx" data-id="${esc(x)}" aria-label="Close ${esc(t.title)}" title="Close this tab">×</button></div>`; }).join('');
@@ -102,6 +102,12 @@ addEventListener('resize', () => { if (!$('#vf').hidden) vfFit(); });
 
 on('fbclose', (b, id, e) => { delete UI.fbh[id]; store.set('floss.fbh', UI.fbh); return setLayout(UI.lay.filter((p) => p.id !== id)); });
 on('fbtab', (b, id, e) => { return fbPaint(b.closest('[data-blk]').dataset.blk, id); });
+// Refresh: the tab on show reloads; a visual on an older version than its newest switches to the newest instead.
+on('fbrefresh', (b, id, e) => {
+  const at = sec(id).dataset.at, v = S.visuals.find((x) => x.id === at), now = v && latest(v);
+  if (now && now.id !== at) { const r = swapTab(UI.lay, id, at, now.id); rekey(id, r.id); setLayout(r.lay); return fbPaint(r.id, now.id); }
+  const f = sec(id).querySelector(`.pb iframe[data-fid="${CSS.escape(at)}"]`); if (f) f.src = f.src;
+});
 on('fbtabx', (b, id, e) => { return fbDropTab(b.closest('[data-blk]').dataset.blk, id); });
 // Merge: the layout map again, where only the other file blocks can be picked; this block's tabs join the picked one's, which shows the first of them.
 on('fbmerge', (b, id, e) => { return openDlg({ kind: 'place', merge: id, title: `“${sec(id).getAttribute('aria-label')}”` }); });

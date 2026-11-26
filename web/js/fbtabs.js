@@ -19,3 +19,8 @@ export function dropTab(lay, k, fid) {
   const n = withTabs(p, tabs);
   return { lay: lay.map((x) => (x === p ? n : x)), id: n.id };
 }
+// In block k, tab from becomes tab to (in its place; once, if to is already a tab): { lay, id } as dropTab gives.
+export function swapTab(lay, k, from, to) {
+  const p = lay.find((x) => x.id === k), n = withTabs(p, [...new Set(tabsOf(p).map((x) => (x === from ? to : x)))]);
+  return { lay: lay.map((x) => (x === p ? n : x)), id: n.id };
+}
