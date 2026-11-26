@@ -77,6 +77,7 @@ function show(id) {
   ed.title = `Open ${v.title.replace(/ · diff$/, '')} in ${(S.editor || 'the editor').split(/\s/)[0]} to edit it`;
   verPaint(); tabsPaint();
   p.classList.toggle('ondlg', !!UI.dlg); // opened from a dialog (a template's preview): over it, so the dialog stays open underneath
+  fold(false); // showing a page is wanting to see it
   if (p.hidden) { p.hidden = false; vfFit(); }
 }
 function tabsPaint() {
@@ -146,13 +147,13 @@ export function fileLinks(f) {
 }
 // Copy link: the address of the page a preview shows (the floating panel, a file block, a Find preview at its line), to open in a browser.
 export const linkBtn = () => `<button class="ghost" data-act="linkcopy" title="Copy a link to this page" aria-label="Copy link">${I('link')}</button>`;
-export function closeVisual() { $('#vf').hidden = true; shown = null; TABS.splice(0).forEach((t) => t.f.remove()); }
+export function closeVisual() { $('#vf').hidden = true; fold(false); shown = null; TABS.splice(0).forEach((t) => t.f.remove()); }
 // Each workflow has its own panel: its tabs and the one on show, kept in memory with their iframes (hidden, so each keeps its scroll
 // and state), and its place and size (floss.vf, per workflow). Switching hides the one left and brings back the one shown, if it had any.
 const byWf = {};
 export function swapPanel(from, to) {
   if (from) { byWf[from] = { tabs: TABS.splice(0), shown }; byWf[from].tabs.forEach((t) => { t.f.hidden = true; }); }
-  $('#vf').hidden = true; shown = null;
+  $('#vf').hidden = true; fold(false); shown = null;
   Object.assign(VF, VF0, store.get('floss.vf', {}));
   const s = byWf[to]; delete byWf[to];
   if (s && s.tabs.length) { TABS.push(...s.tabs); show(s.shown); }
@@ -167,11 +168,26 @@ on('vimg', (b, id, e) => {
 on('vwin', (b, id, e) => { return popVisual(id); });
 on('vvers', (b, id, e) => { openVisual(id); const s = $('#vf [data-vver]'); s.focus(); try { s.showPicker(); } catch {} });
 on('linkcopy', (b, id, e) => { const f = b.closest('#vf') ? vfFrame() : b.closest('.fdp, section').querySelector('iframe:not([hidden])'), u = new URL(f.src); if (f.dataset.n) u.hash = `L${f.dataset.n}`; return copyText(b, u.href); });
+// Collapsed, the panel shows only its header and tabs, to make room for what is below it for a moment. Not kept: closing or showing a page expands it.
+function fold(on) {
+  const p = $('#vf'), b = p.querySelector('[data-act="vfold"]');
+  p.classList.toggle('folded', on);
+  b.innerHTML = I(on ? 'expand' : 'collapse');
+  b.title = on ? 'Expand the panel' : 'Collapse to its header, to see what is below';
+  b.setAttribute('aria-label', on ? 'Expand this panel' : 'Collapse this panel');
+}
+on('vfold', (b, id, e) => { return fold(!$('#vf').classList.contains('folded')); });
 on('vclose', (b, id, e) => { return closeVisual(); });
 // A file that isn't in a block yet asks which column to go to first.
 on('vblock', (b, id, e) => {
   const v = fileOf(id), go = (col) => { if (b.dataset.move) closeTab(id); return fileBlock(id, col); };
   return v && !blockOf(UI.lay, id) ? pickPlace(`“${v.title}”`, go) : go();
+});
+// Refresh: the tab on show reloads where it is scrolled; a visual on an older version than its newest switches to the newest instead.
+on('vrefresh', (b, id, e) => {
+  const v = S.visuals.find((x) => x.id === shown);
+  if (v && latest(v).id !== shown) return openVisual(shown);
+  vfFrame().contentWindow.location.reload();
 });
 on('vtab', (b, id, e) => { return show(id); });
 on('vtabx', (b, id, e) => { return closeTab(id); });
