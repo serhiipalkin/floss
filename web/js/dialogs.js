@@ -12,7 +12,7 @@ import { settingsHTML } from './settings.js';
 import { render, toEnd } from './render.js';
 import { on } from './router.js';
 import { S, UI, curWf, inWf, projOf } from './state.js';
-import { $, I, esc } from './util.js';
+import { $, I, esc, raw } from './util.js';
 import { byProjOrder, byWfOrder, running } from './tabs.js';
 import { switchWf } from './workflows.js';
 
@@ -174,16 +174,16 @@ export async function dlgOk() {
   finally { d.busy = false; }
 }
 export function openNew() {
-  // Preselect the model of the agent started most recently, in any workflow.
+  // Preselect the model last picked in this browser (starting a chat or /model), else that of the agent started most recently.
   const last = Object.values(S.agents).filter((a) => a.kind === 'top').sort(byAge).pop();
-  UI.newChat ||= { model: last ? last.model : S.defaultModel };
+  UI.newChat ||= { model: raw.get('floss.model', null) || (last ? last.model : S.defaultModel) };
   render(true);
   requestAnimationFrame(() => { const c = $('[data-col="new"]'); if (!c) return; c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); flash(c); c.querySelector('textarea').focus(); });
 }
 export async function startNew() {
   const task = (UI.drafts.new || '').trim(), atts = UI.atts.new || [];
   if (!task) { UI.newChat.err = 'Write a task first.'; return render(true); }
-  try { const r = await post('/api/agents', { task, model: UI.newChat.model, wf: UI.wf, images: atts.map(({ type, data }) => ({ type, data })), templates: tplsFor('new') }); UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; delete UI.tpl.new; openChat(r.id, true); }
+  try { const r = await post('/api/agents', { task, model: UI.newChat.model, wf: UI.wf, images: atts.map(({ type, data }) => ({ type, data })), templates: tplsFor('new') }); raw.set('floss.model', UI.newChat.model); UI.newChat = null; delete UI.drafts.new; delete UI.atts.new; delete UI.tpl.new; openChat(r.id, true); }
   catch (e) { UI.newChat.err = e.message; render(true); }
 }
 export async function send(id) {

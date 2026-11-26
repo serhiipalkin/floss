@@ -3,7 +3,7 @@ import { closeDlg, openDlg, post } from './dialogs.js';
 import { render } from './render.js';
 import { on } from './router.js';
 import { S, UI } from './state.js';
-import { $, esc } from './util.js';
+import { $, esc, raw } from './util.js';
 
 /* ---------- /model: the models the CLI lists for this login, as in Claude Code's picker ---------- */
 // Aliases (default, opus, fable, sonnet, haiku) come first; full ids of older versions sit behind "More models".
@@ -37,6 +37,7 @@ export async function modelOk(d) {
   const effort = effortOf(d, m) && d.effort;
   if (d.id === 'new') { UI.newChat.model = m.value; closeDlg(); return render(true); }
   await post(`/api/agents/${d.id}/model`, { model: m.value, effort });
+  raw.set('floss.model', m.value);
   closeDlg();
 }
 const step = (d, n) => { const m = rows(d)[d.sel], e = effortOf(d, m); if (!e) return; d.effort = m.efforts[Math.min(m.efforts.length - 1, Math.max(0, m.efforts.indexOf(e) + n))]; redraw(d); };
