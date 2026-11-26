@@ -15,7 +15,8 @@ export function cleanDesc(s) {
   return cps.length > 600 ? `${cps.slice(0, 599).join('')}…` : t;
 }
 
-// What was said in a workflow, oldest first: every message to an agent and every final reply. Over budget, the newest lines are kept.
+// What was said in a workflow, oldest first: every message to an agent and every final reply. Over budget, the newest lines are kept;
+// a newest line over budget on its own keeps its tail.
 export function transcript(wfId, budget = 40000) {
   const lines = [];
   for (const a of Object.values(agents)) {
@@ -29,7 +30,7 @@ export function transcript(wfId, budget = 40000) {
   const kept = [];
   for (let i = lines.length - 1, n = 0; i >= 0; i--) {
     n += lines[i].s.length + 1;
-    if (n > budget) break;
+    if (n > budget) { if (!kept.length) kept.push(lines[i].s.slice(-budget)); break; }
     kept.unshift(lines[i].s);
   }
   return kept.join('\n');
@@ -48,14 +49,19 @@ export function queueSummary(wfId) {
   queue.push(wfId);
   next();
 }
+const isArchived = (w) => !!(w.archived || projects[w.project]?.archived);
 // Every workflow that is archived or sits in an archived project.
 export function summarizeArchived() {
-  for (const w of Object.values(workflows)) if (w.archived || projects[w.project]?.archived) queueSummary(w.id);
+  for (const w of Object.values(workflows)) if (isArchived(w)) queueSummary(w.id);
 }
-// On shutdown: nothing more is started and running children are killed.
+// On shutdown: nothing more is started, running children are killed and their temporary folders removed.
 export function stopSummaries() {
   queue.length = 0;
-  for (const c of children) { c.stopped = true; c.kill('SIGTERM'); }
+  for (const c of children) {
+    c.stopped = true;
+    c.kill('SIGTERM');
+    try { fs.rmSync(c.dir, { recursive: true, force: true }); } catch {}
+  }
 }
 
 function mark(w) {
@@ -68,9 +74,9 @@ function next() {
   const id = queue.shift();
   if (!id) return;
   const w = workflows[id];
-  if (!w || w.description || w.summarized) return next();
+  if (!w || w.description || w.summarized || !isArchived(w)) return next();
   const text = transcript(id);
-  if (!text) { mark(w); return next(); }
+  if (!text) return next(); // nothing said yet: no run and no mark, so what is said later still counts
   running = id;
   run(id, text).finally(() => { running = null; next(); });
 }
@@ -83,6 +89,7 @@ function run(id, text) {
   return new Promise((resolve) => {
     let out = '', done = false;
     const child = spawn(CLAUDE, ARGS, { cwd: dir, env, stdio: ['pipe', 'pipe', 'ignore'] });
+    child.dir = dir;
     children.add(child);
     const timer = setTimeout(() => { finish('timed out'); child.kill('SIGKILL'); }, TIMEOUT);
     function finish(reason, result) {
@@ -92,7 +99,7 @@ function run(id, text) {
       children.delete(child);
       try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
       const w = workflows[id];
-      if (!reason) { if (w && !w.description && !w.summarized) { w.description = result; mark(w); } }
+      if (!reason) { if (w && !w.description && !w.summarized && isArchived(w)) { w.description = result; mark(w); } }
       else if (!flags.closing && !child.stopped) log(id, reason); // a run killed on shutdown did not fail
       resolve();
     }

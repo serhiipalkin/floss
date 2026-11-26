@@ -118,9 +118,11 @@ export function archSelHTML(d) {
     <tbody>${archSorted(list, by, dir, wfModified).map(row).join('')}</tbody></table></div>
     ${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="archunarch"${d.sel.length && !d.busy ? '' : ' disabled'}>${unarchLabel(d.sel.length)}</button></div>`;
 }
-// A patch or a sort re-draws the dialog: the list keeps its scroll and focus stays on the same checkbox or sort button.
+// A patch or a sort re-draws the dialog: the list keeps its scroll and focus stays on the same checkbox, sort button, Cancel or Unarchive.
+const archFocusKey = (f) => (!f || !f.dataset ? '' : f.dataset.archsel ? `[data-archsel="${f.dataset.archsel}"]` : f.dataset.s ? `[data-act="archsort"][data-s="${f.dataset.s}"]`
+  : f.closest('#dlg .acts') && f.dataset.act ? `.acts [data-act="${f.dataset.act}"]` : '');
 export function archSelRedraw() {
-  const s = $('#dlg .archtw'), top = s ? s.scrollTop : 0, f = document.activeElement, key = f && (f.dataset.archsel ? `[data-archsel="${f.dataset.archsel}"]` : f.dataset.s ? `[data-act="archsort"][data-s="${f.dataset.s}"]` : '');
+  const s = $('#dlg .archtw'), top = s ? s.scrollTop : 0, key = archFocusKey(document.activeElement);
   openDlg(UI.dlg);
   const t = $('#dlg .archtw'); if (t) t.scrollTop = top;
   const g = key && $(`#dlg ${key}`); if (g) g.focus();

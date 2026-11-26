@@ -1,5 +1,5 @@
 // Archiving writes a workflow's description with a one-off claude run (a stub here), through the real server on the fixture store.
-import { test, describe, before, after } from 'node:test';
+import { test, describe, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -15,9 +15,9 @@ async function boot(env = {}, setup) {
     return { status: r.status, body: await r.json().catch(() => null) };
   };
   srv.wf = async (id) => (await srv.call('GET', '/api/state')).body.workflows.find((w) => w.id === id);
-  // Polls up to 5 s for the workflow to match.
+  // Polls up to 8 s for the workflow to match.
   srv.until = async (id, ok) => {
-    for (let t0 = Date.now(); Date.now() - t0 < 5000; await sleep(100)) { const w = await srv.wf(id); if (w && ok(w)) return w; }
+    for (let t0 = Date.now(); Date.now() - t0 < 8000; await sleep(100)) { const w = await srv.wf(id); if (w && ok(w)) return w; }
     return srv.wf(id);
   };
   return srv;
@@ -50,11 +50,11 @@ describe('archiving a workflow', () => {
     assert.equal(marks(mark).length, 1);
   });
 
-  test('with no agents marks it summarized and runs nothing', async () => {
+  test('with no agents runs nothing and stays unmarked', async () => {
     const n = (await srv.call('POST', '/api/workflows', { name: 'Empty' })).body;
     await srv.call('POST', `/api/workflows/${n.id}`, { archived: true });
-    const w = await srv.until(n.id, (x) => x.summarized);
-    assert.equal(w.summarized, true);
+    const w = await srv.wf(n.id);
+    assert.ok(!('summarized' in w));
     assert.ok(!('description' in w));
     assert.equal(marks(mark).length, 1);
   });
@@ -69,16 +69,23 @@ test('archiving a project queues its workflows', async () => {
   } finally { await srv.stop(); }
 });
 
+// Runs go one at a time, so once a workflow archived after it has its description, the run under test has ended.
 describe('while a summary runs (the stub takes 1 s)', () => {
-  let srv;
-  before(async () => { srv = await boot({ SUMMARY_SLEEP: '1' }); });
-  after(() => srv.stop());
+  let srv, dir;
+  const mark = () => path.join(dir, 'mark');
+  beforeEach(async () => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'floss-mark-')); srv = await boot({ SUMMARY_SLEEP: '1', MARK: mark() }); });
+  afterEach(async () => { await srv.stop(); fs.rmSync(dir, { recursive: true, force: true }); });
+  const thenDone = async (other) => {
+    await srv.call('POST', `/api/workflows/${other}`, { archived: true });
+    assert.equal((await srv.until(other, (x) => x.description)).description, 'It fixed login.');
+    assert.equal(marks(mark()).length, 2);
+  };
 
   test('a description written and cleared by hand stays empty', async () => {
     await srv.call('POST', '/api/workflows/wf-2', { archived: true });
     await srv.call('POST', '/api/workflows/wf-2', { description: 'Mine' });
     await srv.call('POST', '/api/workflows/wf-2', { description: '' });
-    await sleep(1800);
+    await thenDone('wf-1');
     const w = await srv.wf('wf-2');
     assert.ok(!('description' in w));
     assert.equal(w.summarized, true);
@@ -87,16 +94,24 @@ describe('while a summary runs (the stub takes 1 s)', () => {
   test('a deleted workflow stays deleted', async () => {
     await srv.call('POST', '/api/workflows/wf-1', { archived: true });
     assert.equal((await srv.call('DELETE', '/api/workflows/wf-1')).status, 200);
-    await sleep(1800);
-    assert.equal((await srv.call('GET', '/api/state')).status, 200);
+    await thenDone('wf-2');
     assert.ok(!fs.existsSync(path.join(srv.home, ROOT.replace(/[^a-zA-Z0-9]/g, '-'), 'workflows', 'wf-1.json')));
+  });
+
+  test('a workflow unarchived meanwhile gets nothing', async () => {
+    await srv.call('POST', '/api/workflows/wf-1', { archived: true });
+    await srv.call('POST', '/api/workflows/wf-1', { archived: false });
+    await thenDone('wf-2');
+    const w = await srv.wf('wf-1');
+    assert.ok(!('description' in w));
+    assert.ok(!('summarized' in w));
   });
 });
 
 test('a failed run sets nothing and the server keeps answering', async () => {
   const srv = await boot({ SUMMARY_FAIL: '1' });
   await srv.call('POST', '/api/workflows/wf-1', { archived: true });
-  await sleep(2000);
+  for (let t0 = Date.now(); !/Summary for wf-1 failed/.test(srv.stderr()) && Date.now() - t0 < 8000; ) await sleep(100);
   const w = await srv.wf('wf-1');
   assert.ok(!('description' in w));
   assert.ok(!('summarized' in w));

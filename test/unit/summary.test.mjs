@@ -43,6 +43,13 @@ test('over budget the newest lines are kept', () => {
   assert.equal(transcript('wf-1', 2 * (line.length + 1)), `agent-1 (user): message 2\n${line}`);
 });
 
+test('a newest line over budget on its own keeps its tail', () => {
+  seed('agent-1', 'wf-1', [{ k: 'user', text: 'x'.repeat(50) + 'end', at: 1 }]);
+  const t = transcript('wf-1', 20);
+  assert.equal(t.length, 20);
+  assert.ok(t.endsWith('xend'));
+});
+
 test('a workflow with no agents has an empty transcript', () => {
   assert.equal(transcript('wf-1'), '');
 });

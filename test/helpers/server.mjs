@@ -65,6 +65,7 @@ export async function startServer({ entry = process.env.TEST_ENTRY || 'server/ma
   return {
     port, url, tmp, home, work,
     get: (p) => fetch(url + p),
+    stderr: () => stderr, // what the server has written to stderr so far
     async stop() {
       child.kill('SIGTERM');
       await exited;
