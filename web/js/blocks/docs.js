@@ -22,28 +22,39 @@ export const FILES = {
 // pinned ones (floss.pins, page-only like archiving), by the pin's scope: Stage (true) on every view of its workflow, Workflows ('wfs')
 // on every workflow of its project, Global ('all') on every workflow of every project.
 export const viewOf = (v) => rootOf(A(v.agent)).phase || 0;
-const PINS = [[true, 'Stage', 'All views of its workflow'], ['wfs', 'Workflows', 'All workflows in its project'], ['all', 'Global', 'All workflows in all projects']];
+const WIDE = [['wfs', 'Workflows', 'All workflows in its project'], ['all', 'Global', 'All workflows in all projects']];
+const PINS = [[true, 'Stage', 'All views of its workflow'], ...WIDE];
+// Notes have no views: their narrowest pin keeps one at the top of its own workflow (floss.npins).
+export const NOTE_PINS = [[true, 'Workflow', 'At the top of its own workflow'], ...WIDE];
+// Whether a pin of this scope shows a file of workflow wf on the open workflow (not its own).
+export const pinShows = (p, wf) => p === 'all' || (p === 'wfs' && !!projOf(wf) && projOf(wf) === projOf(UI.wf));
 const pinOf = (v) => markOf(UI.pins, v.id);
 function shows(v) {
   const a = A(v.agent), p = pinOf(v);
   if (!a) return false;
   if (inWf(a)) return viewOf(v) === curPhase() || !!p;
-  return p === 'all' || (p === 'wfs' && !!projOf(a.wf) && projOf(a.wf) === projOf(UI.wf));
+  return pinShows(p, a.wf);
 }
 // Pinned rows go above the others: any scope, or just Pin to top (floss.ptop, page-only, for a row kept on its own view).
 const topOf = (v) => !!(pinOf(v) || markOf(UI.ptop, v.id));
 export const wfFiles = (blk) => FILES[blk][0]().filter(shows).sort((a, b) => topOf(b) - topOf(a) || b.t - a.t);
+export function pinnedFromHTML(wf) { const w = S.workflows.find((x) => x.id === wf), p = projOf(wf); return `<span class="ell">Pinned from ${esc(w ? w.name : 'another workflow')}${p && p !== projOf(UI.wf) ? ` in ${esc(p.name)}` : ''}</span>`; }
 // Where a row shown here comes from, when not this view: "Pinned from <view>", or its workflow (and project, if another one).
 function fromHTML(v) {
   const a = A(v.agent);
-  if (!inWf(a)) { const w = S.workflows.find((x) => x.id === a.wf), p = projOf(a.wf); return `<span class="ell">Pinned from ${esc(w ? w.name : 'another workflow')}${p && p !== projOf(UI.wf) ? ` in ${esc(p.name)}` : ''}</span>`; }
+  if (!inWf(a)) return pinnedFromHTML(a.wf);
   return viewOf(v) !== curPhase() ? `<span>Pinned from ${PH[viewOf(v)].n}</span>` : '';
 }
 // The pin: a click pins it for Stage or unpins it; ▾ next to it opens a menu of the scopes (open on one row at a time, in memory;
-// above the button when the block has no room for it below, UI.pinUp).
+// above the button when the block has no room for it below, UI.pinUp). Notes use it too: their own scopes and map (floss.npins), no Pin to top.
 function pinHTML(v) {
-  const p = pinOf(v), top = !!markOf(UI.ptop, v.id), sc = PINS.find(([k]) => k === p), open = UI.pinMenu === v.id;
-  return `<span class="pinsp"><button class="pin" data-act="pin" data-id="${v.id}" aria-pressed="${!!p}" aria-label="${p ? 'Unpin' : 'Pin'}" title="${p ? `Unpin: show it only on the view it was made on (pinned for ${sc[1]}: ${sc[2].toLowerCase()})` : 'Pin: also show it on the other views of this workflow'}">${I('pin')}<span class="bl">${p ? 'Pinned' : 'Pin'}</span></button><button class="pin pinm" data-act="pinmenu" data-id="${v.id}" aria-pressed="${!!p || top}" aria-haspopup="menu" aria-expanded="${open}" aria-label="Where to pin it" title="Where to pin it: views, workflows or every project, and whether at the top">▾</button>${open ? `<div class="fbm pinmn${UI.pinUp ? ' up' : ''}" role="menu" aria-label="Pin to"><div class="fbmh">Pin to</div>${PINS.map(([k, n, hint]) => `<button role="menuitemradio" aria-checked="${p === k}" data-act="pinset" data-id="${v.id}" data-s="${k}" title="${hint}"><span class="fbck">${p === k ? '✓' : ''}</span><span>${n}<small>${hint}</small></span></button>`).join('')}<button role="menuitemcheckbox" class="fbsep" aria-checked="${top}" data-act="pintop" data-id="${v.id}" title="Show it above the other rows of the block"><span class="fbck">${top ? '✓' : ''}</span><span>Pin to top<small>Above the other rows, on its own view only</small></span></button>${p ? `<button role="menuitem" class="fbsep" data-act="pinset" data-id="${v.id}" data-s=""><span class="fbck"></span>Unpin</button>` : ''}</div>` : ''}</span>`;
+  const p = pinOf(v), top = !!markOf(UI.ptop, v.id);
+  return pinMenuHTML(v.id, p, PINS, { act: 'pin', what: 'views, workflows or every project, and whether at the top', on: 'show it only on the view it was made on', off: 'also show it on the other views of this workflow',
+    extra: `<button role="menuitemcheckbox" class="fbsep" aria-checked="${top}" data-act="pintop" data-id="${v.id}" title="Show it above the other rows of the block"><span class="fbck">${top ? '✓' : ''}</span><span>Pin to top<small>Above the other rows, on its own view only</small></span></button>`, lit: top });
+}
+export function pinMenuHTML(id, p, scopes, o) {
+  const sc = scopes.find(([k]) => k === p), open = UI.pinMenu === id, m = o.map ? ` data-m="${o.map}"` : '';
+  return `<span class="pinsp"><button class="pin" data-act="${o.act}" data-id="${id}" aria-pressed="${!!p}" aria-label="${p ? 'Unpin' : 'Pin'}" title="${p ? `Unpin: ${o.on} (pinned for ${sc[1]}: ${sc[2].toLowerCase()})` : `Pin: ${o.off}`}">${I('pin')}<span class="bl">${p ? 'Pinned' : 'Pin'}</span></button><button class="pin pinm" data-act="pinmenu" data-id="${id}" aria-pressed="${!!p || !!o.lit}" aria-haspopup="menu" aria-expanded="${open}" aria-label="Where to pin it" title="Where to pin it: ${o.what}">▾</button>${open ? `<div class="fbm pinmn${UI.pinUp ? ' up' : ''}" role="menu" aria-label="Pin to"><div class="fbmh">Pin to</div>${scopes.map(([k, n, hint]) => `<button role="menuitemradio" aria-checked="${p === k}" data-act="pinset" data-id="${id}"${m} data-s="${k}" title="${hint}"><span class="fbck">${p === k ? '✓' : ''}</span><span>${n}<small>${hint}</small></span></button>`).join('')}${o.extra || ''}${p ? `<button role="menuitem" class="fbsep" data-act="pinset" data-id="${id}"${m} data-s=""><span class="fbck"></span>Unpin</button>` : ''}</div>` : ''}</span>`;
 }
 // "By agent" groups files under the main agent of whoever wrote them (sub-agents and forks count as theirs). A group's time is the latest
 // of its files and of any message or tool call (not notes like "Stopped with the server") by that agent, its sub-agents, or agents connected
@@ -83,7 +94,7 @@ on('pinmenu', (b, id, e) => {
   const r = m.getBoundingClientRect(), box = pb.getBoundingClientRect();
   if (r.bottom > box.bottom && r.top - box.top > r.height) { UI.pinUp = true; m.classList.add('up'); }
 });
-on('pinset', (b, id, e) => { const s = b.dataset.s; setMark(UI.pins, id, s === 'true' || s); store.set('floss.pins', UI.pins); UI.pinMenu = null; return render(true); });
+on('pinset', (b, id, e) => { const s = b.dataset.s, k = b.dataset.m || 'pins'; setMark(UI[k], id, s === 'true' || s); store.set(`floss.${k}`, UI[k]); UI.pinMenu = null; return render(true); });
 on('pintop', (b, id, e) => { setMark(UI.ptop, id, !markOf(UI.ptop, id)); store.set('floss.ptop', UI.ptop); UI.pinMenu = null; return render(true); });
 // The pin menu closes on a click anywhere outside it.
 document.addEventListener('mousedown', (e) => { if (UI.pinMenu && !(e.target.closest && e.target.closest('.pinsp'))) { UI.pinMenu = null; render(true); } });
