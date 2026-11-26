@@ -7,7 +7,8 @@ import { startServer, ROOT } from '../helpers/server.mjs';
 // Archiving and ordering workflows and projects, through the real server on a copy of the fixture store.
 let srv;
 before(async () => { srv = await startServer(); });
-after(() => srv.stop());
+// The summary runs find no claude binary: logged once, then not tried again.
+after(async () => { const { stderr } = await srv.stop(); assert.ok((stderr.match(/Summary/g) || []).length <= 1, stderr); });
 const call = async (method, p, b) => {
   const r = await fetch(srv.url + p, { method, headers: { 'content-type': 'application/json' }, body: b === undefined ? undefined : JSON.stringify(b) });
   return { status: r.status, body: await r.json().catch(() => null) };

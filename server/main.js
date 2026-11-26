@@ -32,6 +32,7 @@ import { pollFiles } from './poll.js';
 import { stopTasks } from './tasks/tasks.js';
 import { migrateProjects } from './projects/migrate.js';
 import { newWorkflow, pickHue } from './workflows/workflows.js';
+import { stopSummaries, summarizeArchived } from './workflows/summary.js';
 
 
 
@@ -82,6 +83,7 @@ loadPrefs();
 initOutline();
 restore({ onLine, asksEnd, pickHue, fx: replayFx });
 migrateProjects();
+summarizeArchived();
 if (!Object.keys(workflows).length) newWorkflow('First workflow');
 pollFiles();
 fetchCommands();
@@ -96,6 +98,7 @@ function shutdown() {
   flush();
   for (const p of Object.values(procs)) { p.stopped = 'server'; p.child.kill('SIGTERM'); }
   stopTasks();
+  stopSummaries();
   const t0 = Date.now();
   (function wait() {
     if (Object.keys(procs).length && Date.now() - t0 < 3000) return setTimeout(wait, 50);
@@ -103,6 +106,6 @@ function shutdown() {
     process.exit(0);
   })();
 }
-process.on('exit', () => { for (const p of Object.values(procs)) p.child.kill('SIGTERM'); stopTasks(); });
+process.on('exit', () => { for (const p of Object.values(procs)) p.child.kill('SIGTERM'); stopTasks(); stopSummaries(); });
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);

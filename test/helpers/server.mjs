@@ -34,12 +34,15 @@ function gitFixture(work) {
 }
 
 // entry: the server's main file, relative to the checkout. env: extra environment for the child.
+// setup(storeDir): changes the copied store (home/<repo key>) before the server starts.
 // TEST_ENTRY runs the tests against another entry (e.g. the pre-refactor server) to re-baseline goldens.
-export async function startServer({ entry = process.env.TEST_ENTRY || 'server/main.js', env = {} } = {}) {
+export async function startServer({ entry = process.env.TEST_ENTRY || 'server/main.js', env = {}, setup } = {}) {
   const tmp = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'floss-test-'));
   const home = path.join(tmp, 'home'), work = path.join(tmp, 'work');
   const swap = (s) => s.replaceAll('@REPO@', ROOT).replaceAll('@WORK@', work);
-  copy(path.join(FIX, 'home'), path.join(home, ROOT.replace(/[^a-zA-Z0-9]/g, '-')), swap);
+  const store = path.join(home, ROOT.replace(/[^a-zA-Z0-9]/g, '-'));
+  copy(path.join(FIX, 'home'), store, swap);
+  if (setup) setup(store);
   copy(path.join(FIX, 'work'), work, swap);
   gitFixture(work);
   const port = 20000 + Math.floor(Math.random() * 20000);

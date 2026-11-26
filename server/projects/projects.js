@@ -7,6 +7,7 @@ import { REPO, TRASH, PROJ_DIR } from '../config.js';
 import { emit } from '../http/sse.js';
 import { flush, saveProject } from '../store/persist.js';
 import { projects, workflows, nextSeq } from '../store/state.js';
+import { queueSummary } from '../workflows/summary.js';
 
 // Folders typed by the user: one per line or as an array; ~ expands; each must be an existing directory.
 export function cleanDirs(v) {
@@ -68,9 +69,11 @@ export function editProject(p, b) {
   p.dirs = dirs;
   p.layout = layout;
   if (set) delete p.upload;
+  const archiving = b.archived === true && !p.archived;
   if ('archived' in b) setArchived(p, b.archived);
   send();
   saveProject(p.id);
+  if (archiving) for (const w of Object.values(workflows)) if (w.project === p.id) queueSummary(w.id);
   return p;
 }
 // Every project, in the order of ids.
