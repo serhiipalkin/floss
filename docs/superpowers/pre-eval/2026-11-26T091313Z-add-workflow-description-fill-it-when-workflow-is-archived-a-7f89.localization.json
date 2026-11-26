@@ -1,0 +1,33 @@
+{
+  "confidence": "ambiguous",
+  "digest": "sha256:2e0bbe7cba11d7fa33222454267d1962929a2909ea99c55273e411bee1b9b7a4",
+  "fan_out": 286,
+  "flags": [],
+  "resolved_paths": [
+    "CLAUDE.md",
+    "README.md",
+    "docs/app.md",
+    "docs/decisions.md",
+    "docs/prior-art.md",
+    "docs/superpowers/archaeology/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/archaeology/2026-11-10-2026-11-10-notifications-design.md",
+    "docs/superpowers/archaeology/2026-11-10-2026-11-10-projects-design.md",
+    "docs/superpowers/archaeology/2026-11-11-2026-11-11-archive-and-reorder-tabs-design.md",
+    "docs/superpowers/archaeology/2026-11-17-2026-11-17-file-history-design.md",
+    "docs/superpowers/expert/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/expert/2026-11-10-2026-11-10-notifications-design.md",
+    "docs/superpowers/expert/2026-11-10-2026-11-10-projects-design.md",
+    "docs/superpowers/expert/2026-11-11-2026-11-11-archive-and-reorder-tabs-design.md",
+    "docs/superpowers/expert/2026-11-17-2026-11-17-file-history-design.md",
+    "docs/superpowers/expert/_knowledge-base/browser-native-esm.md",
+    "docs/superpowers/expert/_knowledge-base/browser-notifications.md",
+    "docs/superpowers/expert/_knowledge-base/claude-code-local-state.md",
+    "docs/superpowers/expert/_knowledge-base/git-file-history.md",
+    "docs/superpowers/expert/_knowledge-base/html5-drag-reorder.md",
+    "docs/superpowers/library-audit/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/library-audit/2026-11-10-2026-11-10-notifications-design.md",
+    "docs/superpowers/library-audit/2026-11-10-2026-11-10-projects-design.md",
+    "docs/superpowers/library-audit/2026-11-11-2026-11-11-archive-and-reorder-tabs-design.md",
+    "docs/superpowers/library-audit/2026-11-17-2026-11-17-file-history-design.md"
+  ]
+}
