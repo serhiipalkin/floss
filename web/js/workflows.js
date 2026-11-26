@@ -116,7 +116,7 @@ export function archSelHTML(d) {
   return `<h2>Archived workflows</h2><p>Pick the ones to bring back to the row. The others stay archived.</p>
     <div class="archtw"><table class="archt"><thead><tr><th scope="col" aria-label="Select"></th>${col('name', 'Name')}<th scope="col">Description</th>${col('created', 'Created')}${col('modified', 'Modified')}</tr></thead>
     <tbody>${archSorted(list, by, dir, wfModified).map(row).join('')}</tbody></table></div>
-    ${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="archunarch"${d.sel.length ? '' : ' disabled'}>${unarchLabel(d.sel.length)}</button></div>`;
+    ${err}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="archunarch"${d.sel.length && !d.busy ? '' : ' disabled'}>${unarchLabel(d.sel.length)}</button></div>`;
 }
 // A patch or a sort re-draws the dialog: the list keeps its scroll and focus stays on the same checkbox or sort button.
 export function archSelRedraw() {
@@ -202,18 +202,20 @@ on('projunarch', (b, id, e) => archDone(setArch('projects', id, false)));
 on('showwfarch', (b, id, e) => { UI.showWfArch = !UI.showWfArch; UI.wfArchMenu = false; store.set('floss.showWfArch', UI.showWfArch); return render(); });
 on('wfarchmenu', (b, id, e) => { UI.wfArchMenu = !UI.wfArchMenu; return render(true); });
 on('wfarchsel', (b, id, e) => { closeWfArchMenu(); return openDlg({ kind: 'archsel', sel: [] }); });
-// The menu closes on a click outside it, or Esc (focus goes back to its button).
+// The menu closes on a click outside it, or Esc (focus goes back to its button; keys.js, which listens later, then does nothing with it).
 document.addEventListener('mousedown', (e) => { if (UI.wfArchMenu && !(e.target.closest && e.target.closest('.farchsp'))) closeWfArchMenu(); });
-document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !UI.wfArchMenu) return; closeWfArchMenu(); const b = $('#wfs [data-act="wfarchmenu"]'); if (b) b.focus(); });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape' || !UI.wfArchMenu) return; e.stopImmediatePropagation(); closeWfArchMenu(); const b = $('#wfs [data-act="wfarchmenu"]'); if (b) b.focus(); });
 // The same column again flips its order; another one starts A to Z, or newest first.
 on('archsort', (b, id, e) => { const s = b.dataset.s, o = UI.archSort; UI.archSort = { by: s, dir: o.by === s ? -o.dir : s === 'name' ? 1 : -1 }; store.set('floss.archSort', UI.archSort); return archSelRedraw(); });
 document.addEventListener('change', (e) => {
   const d = UI.dlg, x = e.target;
   if (!d || d.kind !== 'archsel' || !x.matches('#dlg [data-archsel]')) return;
   d.sel = d.sel.filter((id) => id !== x.dataset.archsel).concat(x.checked ? [x.dataset.archsel] : []);
-  const b = $('#dlg [data-act="archunarch"]'); b.disabled = !d.sel.length; b.textContent = unarchLabel(d.sel.length);
+  const b = $('#dlg [data-act="archunarch"]'); b.disabled = !d.sel.length || !!d.busy; b.textContent = unarchLabel(d.sel.length);
 });
-on('archunarch', (b, id, e) => { const d = UI.dlg; if (!d.sel.length) return; b.disabled = true; return archDone(Promise.all(d.sel.map((x) => setArch('workflows', x, false)))); });
+// While the requests are under way the button stays disabled, also when a patch redraws the dialog; an error re-opens it enabled.
+on('archunarch', (b, id, e) => { const d = UI.dlg; if (!d.sel.length || d.busy) return; d.busy = true; b.disabled = true;
+  return archDone(Promise.all(d.sel.map((x) => setArch('workflows', x, false))).finally(() => { d.busy = false; })); });
 on('showprojarch', (b, id, e) => { UI.showProjArch = !UI.showProjArch; store.set('floss.showProjArch', UI.showProjArch); return render(); });
 // A new workflow starts in a project (the current one, or the one whose dialog asked) with that project's folders.
 const newWfDlg = (p = shown(S.projects, false).sort(byProjOrder)[0]) => openDlg({ kind: 'wf', project: p && p.id, dirs: [...((p && p.dirs) || [])] });

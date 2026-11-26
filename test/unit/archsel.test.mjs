@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { archSorted } from '../../web/js/archsel.js';
+import { archSortOk, archSorted } from '../../web/js/archsel.js';
 
 const ids = (xs) => xs.map((x) => x.id);
 const none = () => 0;
@@ -28,4 +28,13 @@ test('ties keep the input order, and the input is not changed', () => {
   assert.deepEqual(ids(archSorted(xs, 'name', -1, none)), ['a', 'b', 'c']);
   assert.deepEqual(ids(archSorted(xs, 'created', 1, none)), ['a', 'b', 'c']);
   assert.deepEqual(ids(xs), ['a', 'b', 'c']);
+});
+
+test('an unknown saved column or direction falls back to modified, newest first', () => {
+  const xs = [{ id: 'a', name: 'b' }, { id: 'b', name: 'a' }], mod = { a: 1, b: 2 };
+  assert.deepEqual(ids(archSorted(xs, 'size', 0, (w) => mod[w.id])), ['b', 'a']);
+  assert.deepEqual(ids(archSorted(xs, undefined, undefined, (w) => mod[w.id])), ['b', 'a']);
+  assert.deepEqual(archSortOk({ by: 'toString', dir: 2 }), { by: 'modified', dir: -1 });
+  assert.deepEqual(archSortOk(null), { by: 'modified', dir: -1 });
+  assert.deepEqual(archSortOk({ by: 'name', dir: 1 }), { by: 'name', dir: 1 });
 });
