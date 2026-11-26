@@ -126,3 +126,26 @@ test('archived must be a boolean', async () => {
   const p = (await call('POST', '/api/projects', { name: 'Strings too' })).body;
   assert.equal((await call('POST', `/api/projects/${p.id}`, { archived: 1 })).status, 400);
 });
+
+test('a description is saved, marks summarized, and clearing it removes the key', async () => {
+  const w = (await call('POST', '/api/workflows', { name: 'Described' })).body;
+  const a = (await call('POST', `/api/workflows/${w.id}`, { description: '  Fixed login. ' })).body;
+  assert.equal(a.description, 'Fixed login.');
+  assert.equal(a.summarized, true);
+  const c = (await call('POST', `/api/workflows/${w.id}`, { description: '' })).body;
+  assert.ok(!('description' in c));
+  assert.equal(c.summarized, true);
+});
+
+test('sending the same description does not change summarized', async () => {
+  const w = (await call('POST', '/api/workflows', { name: 'Same' })).body;
+  const r = (await call('POST', `/api/workflows/${w.id}`, { name: 'X', description: '' })).body;
+  assert.ok(!('summarized' in r));
+});
+
+test('a non-string description is 400 and changes nothing', async () => {
+  const w = (await call('POST', '/api/workflows', { name: 'Typed' })).body;
+  const r = await call('POST', `/api/workflows/${w.id}`, { name: 'Y', description: 5 });
+  assert.equal(r.status, 400);
+  assert.equal((await state()).workflows.find((x) => x.id === w.id).name, 'Typed');
+});

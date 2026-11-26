@@ -4,18 +4,24 @@ import { save } from '../store/persist.js';
 import { clip } from '../agents/labels.js';
 import { body, json } from '../http/util.js';
 import { checkArchived, cleanDirs, lastOrder, reorder, setArchived } from '../projects/projects.js';
+import { cleanDesc } from './summary.js';
 import { deleteWorkflow, newWorkflow, okHue, pickFolders } from './workflows.js';
 
-// Edit: any of name, dirs, hue, archived, project (a move: the workflow keeps its own folders and goes last in the new project), openChats (the page's open chat columns), phase (the phase it shows).
+// Edit: any of name, description (setting it marks the workflow summarized), dirs, hue, archived, project (a move: the workflow keeps its own folders and goes last in the new project), openChats (the page's open chat columns), phase (the phase it shows).
 async function edit({ req, res, m }) {
   const w = workflows[decodeURIComponent(m[1])], b = await body(req), name = String(b.name || '').trim();
   if (!w) return json(res, 404, { error: 'No such workflow' });
   if ('name' in b && !name) return json(res, 400, { error: 'Write a name first' });
   checkArchived(b);
+  if ('description' in b && typeof b.description !== 'string') return json(res, 400, { error: 'description is text' });
   const dirs = 'dirs' in b ? cleanDirs(b.dirs) : w.dirs;
   if ('project' in b && !Object.hasOwn(projects, b.project)) return json(res, 400, { error: 'No such project' });
   if (name) w.name = clip(name, 60);
   w.dirs = dirs;
+  if ('description' in b) {
+    const desc = cleanDesc(b.description);
+    if (desc !== (w.description || '')) { if (desc) w.description = desc; else delete w.description; w.summarized = true; }
+  }
   if ('project' in b && b.project !== w.project) { w.order = lastOrder(Object.values(workflows).filter((x) => x.project === b.project)); w.project = b.project; }
   if ('archived' in b) setArchived(w, b.archived);
   if (Array.isArray(b.openChats)) w.openChats = b.openChats.filter((id) => agents[id] && agents[id].wf === w.id).slice(0, 3);
