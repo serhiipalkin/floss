@@ -32,7 +32,6 @@ export function transcript(wfId, budget = 40000) {
     if (n > budget) break;
     kept.unshift(lines[i].s);
   }
-  if (!kept.length && lines.length) kept.push(lines.at(-1).s.slice(-budget));
   return kept.join('\n');
 }
 
@@ -56,7 +55,7 @@ export function summarizeArchived() {
 // On shutdown: nothing more is started and running children are killed.
 export function stopSummaries() {
   queue.length = 0;
-  for (const c of children) c.kill('SIGTERM');
+  for (const c of children) { c.stopped = true; c.kill('SIGTERM'); }
 }
 
 function mark(w) {
@@ -92,11 +91,9 @@ function run(id, text) {
       clearTimeout(timer);
       children.delete(child);
       try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
-      if (reason) log(id, reason);
-      else {
-        const w = workflows[id];
-        if (w && !w.description) { w.description = result; mark(w); }
-      }
+      const w = workflows[id];
+      if (!reason) { if (w && !w.description && !w.summarized) { w.description = result; mark(w); } }
+      else if (!flags.closing && !child.stopped) log(id, reason); // a run killed on shutdown did not fail
       resolve();
     }
     child.on('error', (e) => {
@@ -106,11 +103,12 @@ function run(id, text) {
     child.stdin.on('error', (e) => finish(e.code || e.message));
     child.stdout.on('data', (d) => (out += d));
     child.on('close', (code, signal) => {
+      let r; try { r = JSON.parse(out); } catch {}
+      if (r && r.is_error) return finish(String(r.result || 'error'));
       if (code !== 0) return finish(`exit ${code ?? signal}`);
-      let r; try { r = JSON.parse(out); } catch { return finish('bad JSON'); }
-      if (Array.isArray(r)) r = r.findLast((x) => x && x.type === 'result');
-      const desc = r && r.is_error === false && typeof r.result === 'string' ? cleanDesc(r.result) : '';
-      if (!desc) return finish(r && r.is_error ? String(r.result || 'error') : 'empty result');
+      if (!r) return finish('bad JSON');
+      const desc = r.is_error === false && typeof r.result === 'string' ? cleanDesc(r.result) : '';
+      if (!desc) return finish('empty result');
       finish(null, desc);
     });
     child.stdin.end(`<transcript>\n${text}\n</transcript>\n`);

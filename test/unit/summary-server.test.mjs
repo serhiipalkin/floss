@@ -60,21 +60,34 @@ describe('archiving a workflow', () => {
   });
 });
 
-describe('archiving a project, and deleting right after archiving', () => {
-  let srv;
-  before(async () => { srv = await boot(); });
-  after(() => srv.stop());
-
-  test('archiving a project queues its workflows', async () => {
+test('archiving a project queues its workflows', async () => {
+  const srv = await boot();
+  try {
     const pid = (await srv.wf('wf-2')).project;
     assert.equal((await srv.call('POST', `/api/projects/${pid}`, { archived: true })).status, 200);
     assert.equal((await srv.until('wf-2', (x) => x.description)).description, 'It fixed login.');
+  } finally { await srv.stop(); }
+});
+
+describe('while a summary runs (the stub takes 1 s)', () => {
+  let srv;
+  before(async () => { srv = await boot({ SUMMARY_SLEEP: '1' }); });
+  after(() => srv.stop());
+
+  test('a description written and cleared by hand stays empty', async () => {
+    await srv.call('POST', '/api/workflows/wf-2', { archived: true });
+    await srv.call('POST', '/api/workflows/wf-2', { description: 'Mine' });
+    await srv.call('POST', '/api/workflows/wf-2', { description: '' });
+    await sleep(1800);
+    const w = await srv.wf('wf-2');
+    assert.ok(!('description' in w));
+    assert.equal(w.summarized, true);
   });
 
-  test('a workflow deleted while its summary runs stays deleted', async () => {
+  test('a deleted workflow stays deleted', async () => {
     await srv.call('POST', '/api/workflows/wf-1', { archived: true });
     assert.equal((await srv.call('DELETE', '/api/workflows/wf-1')).status, 200);
-    await sleep(1000);
+    await sleep(1800);
     assert.equal((await srv.call('GET', '/api/state')).status, 200);
     assert.ok(!fs.existsSync(path.join(srv.home, ROOT.replace(/[^a-zA-Z0-9]/g, '-'), 'workflows', 'wf-1.json')));
   });
@@ -89,6 +102,7 @@ test('a failed run sets nothing and the server keeps answering', async () => {
   assert.ok(!('summarized' in w));
   const { stderr } = await srv.stop();
   assert.equal(stderr.match(/Summary for wf-1 failed/g).length, 1);
+  assert.match(stderr, /Summary for wf-1 failed: Not logged in/);
 });
 
 test('at start an archived workflow without a summary gets one', async () => {
