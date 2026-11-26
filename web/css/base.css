@@ -1,6 +1,9 @@
 /* Base elements, buttons, the top bar, workflow switcher, phase steps, lists and task rows. */
 *{box-sizing:border-box} [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px;line-height:1.45;margin:0}
+/* the page scrollbar takes its own room instead of overlaying (macOS): an overlay one sits on the resize corner of every block at the right edge */
+html::-webkit-scrollbar{width:12px} html::-webkit-scrollbar-track{background:var(--bg)}
+html::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:6px;border:3px solid var(--bg)} html::-webkit-scrollbar-thumb:hover{background:var(--faint)}
 button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:4px 10px;font-size:12px}
 button:hover{border-color:var(--muted)}
