@@ -190,7 +190,7 @@ document.addEventListener('change', (e) => {
 on('wfdel', (b, id, e) => { UI.dlg.confirm = true; return openDlg(UI.dlg); });
 on('wfdelno', (b, id, e) => { UI.dlg.confirm = false; return openDlg(UI.dlg); });
 on('wfdelok', (b, id, e) => { return post(`/api/workflows/${UI.wf}`, {}, 'DELETE').then(closeDlg, (er) => { UI.dlg.err = er.message; openDlg(UI.dlg); }); });
-on('wfrename', (b, id, e) => { { const w = S.workflows.find((x) => x.id === UI.wf); return openDlg({ kind: 'wfname', dirs: [...((w && w.dirs) || [])] }); } });
+on('wfrename', (b, id, e) => { { const w = S.workflows.find((x) => x.id === UI.wf); return openDlg({ kind: 'wfname', desc0: (w && w.description) || '', dirs: [...((w && w.dirs) || [])] }); } });
 on('dirpick', (b, id, e) => { return pickDirs(b); });
 on('diradd', (b, id, e) => { { const i = $('#dlg [data-dirin]'); addDirs([i.value.trim()]); i.value = ''; return i.focus(); } });
 on('dirdel', (b, id, e) => { UI.dlg.dirs.splice(+b.dataset.i, 1); $('#dirlist').innerHTML = dirsHTML(UI.dlg); return; });

@@ -89,6 +89,7 @@ export function dlgHTML(d) {
   if (d.kind === 'wf' || d.kind === 'wfname') { const w = curWf(); const ed = d.kind === 'wfname' && w, p = ed ? projOf(UI.wf) : S.projects.find((x) => x.id === d.project);
     return `<h2>${ed ? 'Edit workflow' : 'New workflow'}</h2><p>A workflow holds its own agents, chats and phases. Agents only see and message agents in the same workflow.</p>
     <label>Name<input data-f="name" value="${ed ? esc(w.name) : ''}" placeholder="For example: Add OAuth login" style="${inp}"></label>
+    ${ed ? `<label>Description<textarea data-f="description" rows="3" maxlength="600" style="${inp}">${esc(w.description || '')}</textarea><span class="faint">Written for you when the workflow is archived, if empty.</span></label>` : ''}
     ${huesHTML(ed ? w : null)}
     ${S.projects.length ? `<label>${ed ? 'Move to project' : 'Project'}<select data-f="project" data-wfproj>${[...S.projects].sort(byProjOrder).map((x) => `<option value="${x.id}"${p === x ? ' selected' : ''}>${esc(x.name)}${x.archived ? ' (archived)' : ''}</option>`).join('')}</select>
       <span class="faint">${ed ? 'Moving it keeps its own folders and layout.' : "It starts with the project's folders and layout."}</span></label>` : ''}
@@ -165,7 +166,7 @@ export async function dlgOk() {
       // Folders left as the project's go unsent: the server copies those that still exist.
       const p = S.projects.find((x) => x.id === f.project); if (p && sameDirs(f.dirs, p.dirs)) delete f.dirs;
       const w = await post('/api/workflows', f); have(S.workflows, w); closeDlg(); switchWf(w.id); }
-    else if (d.kind === 'wfname') { if (!f.name) throw new Error('Write a name first.'); await post(`/api/workflows/${UI.wf}`, f); closeDlg(); }
+    else if (d.kind === 'wfname') { if (!f.name) throw new Error('Write a name first.'); if (f.description === d.desc0) delete f.description; await post(`/api/workflows/${UI.wf}`, f); closeDlg(); }
     else if (d.kind === 'tpl') { if (!f.name) throw new Error('Write a name first.'); await post(d.id ? `/api/templates/${d.id}` : '/api/templates', d.id ? f : { ...f, visual: d.src }); tplBack(); }
     else if (d.kind === 'rename') { if (!f.title) throw new Error('Write a name first.'); await post(`/api/agents/${d.id}/rename`, { title: f.title }); if (f.wf && f.wf !== A(d.id).wf) await post(`/api/agents/${d.id}/move`, { wf: f.wf }); closeDlg(); }
     else if (d.kind === 'sub') { if (!f.task) throw new Error('Write a task first.'); const r = await post(`/api/agents/${d.id}/sub`, f); closeDlg(); openChat(r.id); }
