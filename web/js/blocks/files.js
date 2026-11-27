@@ -76,7 +76,7 @@ const fxHit = (F, n) => {
 };
 export function fxRow(F, k, name, lv, dir, title) {
   const o = dir && fxOpen(F, k);
-  return `<button class="fxr${F.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(F, name)}</span>${dir ? `<span class="fxcp" data-act="fxnew" data-dir="" data-at="${esc(k)}" title="New file in this folder">${I('filenew')}</span><span class="fxcp" data-act="fxnew" data-dir="1" data-at="${esc(k)}" title="New folder in this folder">${I('foldernew')}</span>` : `<span class="fxcp" data-act="vopen" data-id="${esc(`fh:${k}`)}" title="Show this file's git history">${I('clock')}</span>`}<span class="fxcp" data-act="fxcopy" data-path="${esc(title)}" title="Copy the full path">${I('copy')}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(F, k, lv + 1) : ''}`;
+  return `<button class="fxr${F.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(F, name)}</span>${dir ? `<span class="fxcp" data-act="fxnew" data-dir="" data-at="${esc(k)}" title="New file in this folder">${I('filenew')}</span><span class="fxcp" data-act="fxnew" data-dir="1" data-at="${esc(k)}" title="New folder in this folder">${I('foldernew')}</span><span class="fxcp" data-act="fxterm" data-at="${esc(k)}" title="Open a terminal in this folder">${I('terminal')}</span>` : `<span class="fxcp" data-act="vopen" data-id="${esc(`fh:${k}`)}" title="Show this file's git history">${I('clock')}</span>`}<span class="fxcp" data-act="fxcopy" data-path="${esc(title)}" title="Copy the full path">${I('copy')}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(F, k, lv + 1) : ''}`;
 }
 export function fxRows(F, k, lv) {
   const d = FX.dirs[k];
@@ -134,6 +134,7 @@ export async function fxCreate(d, name) {
   F.open[pk] = true; fxSave(d.blk); F.sel = F.reveal = `${d.root}\n${d.path ? `${d.path}/` : ''}${name}`;
   fxLoad(pk);
 }
+on('fxterm', (b, id, e) => { const [root, path] = b.dataset.at.split('\n'); return post('/api/fs/terminal', { wf: curWf().id, root, path }); });
 on('fxdup', (b, id, e) => { return filesDup(blkOf(b)); });
 
 // Speed search, as in WebStorm: typing while the block is active (clicked or focused last) searches the rows on show, so open folders

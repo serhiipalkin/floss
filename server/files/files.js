@@ -2,6 +2,8 @@
 // Folders first, then files, by name; .git and .DS_Store left out, as VS Code's default files.exclude does. Only createEntry writes.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { ghosttyArgv, shq } from '../tasks/tasksjson.js';
 import { chgTop } from '../changes/changes.js';
 import { OUT_RUN, OUT_RUN_HASH, fxOutline } from './outline.js';
 import { git } from '../git/git.js';
@@ -35,6 +37,16 @@ export function createEntry(wf, root, rel, name, dir) {
   catch (e) { throw new Error(e.code === 'EEXIST' ? `${name} already exists here.` : e.message); }
   delete findCache[root];
   return { path: path.relative(root, f) };
+}
+// Opens a Ghostty window with a login shell in a folder of the workflow (the same window a task's Open in Ghostty makes).
+export function openTerminal(wf, root, rel) {
+  const w = workflows[wf];
+  if (!w || !wfFolders(w).includes(root)) throw Object.assign(new Error('Not a folder of this workflow'), { code: 404 });
+  const cwd = path.resolve(root, rel || '.');
+  if (cwd !== root && !cwd.startsWith(root + path.sep)) throw new Error('Outside the folder');
+  if (process.platform !== 'darwin') throw new Error('Opening a terminal works on macOS only');
+  const shell = process.env.SHELL || '/bin/sh';
+  return new Promise((ok, no) => execFile('osascript', ghosttyArgv({ cwd, cmd: `exec ${shq(shell)} -l` }, shell), (e, so, se) => (e ? no(new Error(String(se).trim() || e.message)) : ok({}))));
 }
 // Every file under a workflow's folders, for the composer's "@" menu: tracked and untracked files git doesn't ignore, or, outside a
 // git checkout, a walk that skips .git and node_modules (at most FIND_MAX files). Kept FIND_TTL ms per folder.
