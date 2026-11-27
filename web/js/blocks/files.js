@@ -4,6 +4,7 @@
 // open folders are kept in floss.fx (key -> true; a root is open unless set false).
 // The block can be duplicated ("files~<id>"), each copy with its own open folders (floss.fx.files~<id>), selection and speed search;
 // FXS holds each one's state by block id, FX what they share: the folders read, and the block used last (find and ⌖ go to it).
+import { openDlg, post } from '../dialogs.js';
 import { fxClick, fxStar } from './favs.js';
 import { blkDup, closeBtn, dupBtn, gget } from './graph.js';
 import { base, wfDirs } from './repos.js';
@@ -92,7 +93,7 @@ export function filesPaint(force, k) {
   const F = fxs(k), w = curWf(), ds = wfDirs(), key = JSON.stringify([w && w.id, ds]);
   if (!force && key === F.key) return; if (key !== F.key) F.q = ''; F.key = key;
   const el = document.getElementById(`b-${k}`), top = el.scrollTop;
-  document.getElementById(`sort-${k}`).innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="find" style="display:inline-flex;align-items:center;gap:4px" title="Find text in the workflow's files" aria-label="Find in files"${w ? '' : ' disabled'}>${I('search')}Find</button><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button>${dupBtn('fxdup', 'to open other folders side by side')}${k === 'files' ? '' : closeBtn(k)}</span>`;
+  document.getElementById(`sort-${k}`).innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="find" style="display:inline-flex;align-items:center;gap:4px" title="Find text in the workflow's files" aria-label="Find in files"${w ? '' : ' disabled'}>${I('search')}Find</button><button class="ghost" data-act="fxnew" data-dir="" title="Make a file in the selected folder" aria-label="New file"${w ? '' : ' disabled'}>New file</button><button class="ghost" data-act="fxnew" data-dir="1" title="Make a folder in the selected folder" aria-label="New folder"${w ? '' : ' disabled'}>New folder</button><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button>${dupBtn('fxdup', 'to open other folders side by side')}${k === 'files' ? '' : closeBtn(k)}</span>`;
   el.innerHTML = !w ? `<div class="empty">The workflow's folders show here as a file tree.</div>`
     : `${F.q ? `<div class="fxq"><span role="status">${I('search')}${esc(F.q)}</span></div>` : ''}<div class="fxt" role="tree" aria-label="Files">${ds.map((d) => fxRow(F, `${d}\n`, base(d), 0, true, d)).join('')}</div>`;
   el.scrollTop = top;
@@ -113,12 +114,26 @@ export function filesDup(k) {
   blkDup(k, c, filesSection);
 }
 
+// New file and New folder make it in the selected folder (a selected file's folder), else in the first root.
 const blkOf = (b) => b.closest('[data-blk]').dataset.blk;
 on('fx', (b, id, e) => { return fxClick(blkOf(b), id, !!b.dataset.dir); });
 on('fxrefresh', (b, id, e) => { return Object.keys(FX.dirs).forEach(fxLoad); });
 on('fxcopy', (b, id, e) => copyText(b, b.dataset.path));
 // Roots are open unless set false, so closing every folder sets each one false.
 on('fxcollapse', (b, id, e) => { const k = blkOf(b); fxs(k).open = Object.fromEntries(wfDirs().map((d) => [`${d}\n`, false])); fxSave(k); return filesPaint(true, k); });
+on('fxnew', (b, id, e) => {
+  const k = blkOf(b), F = fxs(k), r = F.sel && document.getElementById(`b-${k}`).querySelector(`[data-id="${CSS.escape(F.sel)}"]`), ds = wfDirs();
+  let [root, path] = r ? F.sel.split('\n') : [ds[0], ''];
+  if (r && !r.dataset.dir) path = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+  openDlg({ kind: 'fxnew', blk: k, root, path, dir: !!b.dataset.dir });
+});
+// Called by the dialog's OK: makes the entry, then opens its folder and selects it.
+export async function fxCreate(d, name) {
+  await post('/api/fs/create', { wf: curWf().id, root: d.root, path: d.path, name, dir: d.dir });
+  const pk = `${d.root}\n${d.path}`, F = fxs(d.blk);
+  F.open[pk] = true; fxSave(d.blk); F.sel = F.reveal = `${d.root}\n${d.path ? `${d.path}/` : ''}${name}`;
+  fxLoad(pk);
+}
 on('fxdup', (b, id, e) => { return filesDup(blkOf(b)); });
 
 // Speed search, as in WebStorm: typing while the block is active (clicked or focused last) searches the rows on show, so open folders

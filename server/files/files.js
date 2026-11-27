@@ -1,5 +1,5 @@
 // One folder's entries for the Files block: a folder of the workflow (wfFolders) and a path inside it.
-// Folders first, then files, by name; .git and .DS_Store left out, as VS Code's default files.exclude does. Read-only.
+// Folders first, then files, by name; .git and .DS_Store left out, as VS Code's default files.exclude does. Only createEntry writes.
 import fs from 'node:fs';
 import path from 'node:path';
 import { chgTop } from '../changes/changes.js';
@@ -22,6 +22,19 @@ export function listDir(wf, root, rel) {
     if (e.isSymbolicLink()) try { d = fs.statSync(path.join(dir, e.name)).isDirectory(); } catch {}
     return { n: e.name, d };
   }).sort((a, b) => b.d - a.d || a.n.localeCompare(b.n, undefined, { numeric: true, sensitivity: 'base' }));
+}
+// Makes an empty file or a folder called name inside a folder of the workflow; it must not exist yet, and name is one path segment.
+export function createEntry(wf, root, rel, name, dir) {
+  const w = workflows[wf];
+  if (!w || !wfFolders(w).includes(root)) throw Object.assign(new Error('Not a folder of this workflow'), { code: 404 });
+  if (!name || name === '.' || name === '..' || /[/\\\0]/.test(name)) throw new Error('Use a name without slashes.');
+  const parent = path.resolve(root, rel || '.');
+  if (parent !== root && !parent.startsWith(root + path.sep)) throw new Error('Outside the folder');
+  const f = path.join(parent, name);
+  try { if (dir) fs.mkdirSync(f); else fs.writeFileSync(f, '', { flag: 'wx' }); }
+  catch (e) { throw new Error(e.code === 'EEXIST' ? `${name} already exists here.` : e.message); }
+  delete findCache[root];
+  return { path: path.relative(root, f) };
 }
 // Every file under a workflow's folders, for the composer's "@" menu: tracked and untracked files git doesn't ignore, or, outside a
 // git checkout, a walk that skips .git and node_modules (at most FIND_MAX files). Kept FIND_TTL ms per folder.
