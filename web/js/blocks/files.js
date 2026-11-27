@@ -76,7 +76,7 @@ const fxHit = (F, n) => {
 };
 export function fxRow(F, k, name, lv, dir, title) {
   const o = dir && fxOpen(F, k);
-  return `<button class="fxr${F.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(F, name)}</span>${dir ? '' : `<span class="fxcp" data-act="vopen" data-id="${esc(`fh:${k}`)}" title="Show this file's git history">${I('clock')}</span>`}<span class="fxcp" data-act="fxcopy" data-path="${esc(title)}" title="Copy the full path">${I('copy')}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(F, k, lv + 1) : ''}`;
+  return `<button class="fxr${F.sel === k ? ' on' : ''}" role="treeitem" aria-level="${lv + 1}" data-act="fx" data-id="${esc(k)}" draggable="true" data-ref="${esc(k.replace(/\n$/, '').replace('\n', '/'))}"${dir ? ` data-dir="1" aria-expanded="${o}"` : ''} title="${esc(title)}">${'<span class="fxg"></span>'.repeat(lv)}<span class="fxc">${dir ? I('tri') : ''}</span>${fxIcon(name, dir, o)}<span class="ell">${fxHit(F, name)}</span>${dir ? `<span class="fxcp" data-act="fxnew" data-dir="" data-at="${esc(k)}" title="New file in this folder">${I('filenew')}</span><span class="fxcp" data-act="fxnew" data-dir="1" data-at="${esc(k)}" title="New folder in this folder">${I('foldernew')}</span>` : `<span class="fxcp" data-act="vopen" data-id="${esc(`fh:${k}`)}" title="Show this file's git history">${I('clock')}</span>`}<span class="fxcp" data-act="fxcopy" data-path="${esc(title)}" title="Copy the full path">${I('copy')}</span>${fxStar(k, name, dir)}</button>${o ? fxRows(F, k, lv + 1) : ''}`;
 }
 export function fxRows(F, k, lv) {
   const d = FX.dirs[k];
@@ -93,7 +93,7 @@ export function filesPaint(force, k) {
   const F = fxs(k), w = curWf(), ds = wfDirs(), key = JSON.stringify([w && w.id, ds]);
   if (!force && key === F.key) return; if (key !== F.key) F.q = ''; F.key = key;
   const el = document.getElementById(`b-${k}`), top = el.scrollTop;
-  document.getElementById(`sort-${k}`).innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="find" style="display:inline-flex;align-items:center;gap:4px" title="Find text in the workflow's files" aria-label="Find in files"${w ? '' : ' disabled'}>${I('search')}Find</button><button class="ghost" data-act="fxnew" data-dir="" title="Make a file in the selected folder" aria-label="New file"${w ? '' : ' disabled'}>New file</button><button class="ghost" data-act="fxnew" data-dir="1" title="Make a folder in the selected folder" aria-label="New folder"${w ? '' : ' disabled'}>New folder</button><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button>${dupBtn('fxdup', 'to open other folders side by side')}${k === 'files' ? '' : closeBtn(k)}</span>`;
+  document.getElementById(`sort-${k}`).innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="find" style="display:inline-flex;align-items:center;gap:4px" title="Find text in the workflow's files" aria-label="Find in files"${w ? '' : ' disabled'}>${I('search')}Find</button><button class="ghost" data-act="fxnew" data-dir="" title="Make a file in the selected folder" aria-label="New file"${w ? '' : ' disabled'}>${I('filenew')}</button><button class="ghost" data-act="fxnew" data-dir="1" title="Make a folder in the selected folder" aria-label="New folder"${w ? '' : ' disabled'}>${I('foldernew')}</button><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button>${dupBtn('fxdup', 'to open other folders side by side')}${k === 'files' ? '' : closeBtn(k)}</span>`;
   el.innerHTML = !w ? `<div class="empty">The workflow's folders show here as a file tree.</div>`
     : `${F.q ? `<div class="fxq"><span role="status">${I('search')}${esc(F.q)}</span></div>` : ''}<div class="fxt" role="tree" aria-label="Files">${ds.map((d) => fxRow(F, `${d}\n`, base(d), 0, true, d)).join('')}</div>`;
   el.scrollTop = top;
@@ -114,7 +114,7 @@ export function filesDup(k) {
   blkDup(k, c, filesSection);
 }
 
-// New file and New folder make it in the selected folder (a selected file's folder), else in the first root.
+// New file and New folder make it in the folder whose row icon was clicked, else the selected folder (a selected file's folder), else the first root.
 const blkOf = (b) => b.closest('[data-blk]').dataset.blk;
 on('fx', (b, id, e) => { return fxClick(blkOf(b), id, !!b.dataset.dir); });
 on('fxrefresh', (b, id, e) => { return Object.keys(FX.dirs).forEach(fxLoad); });
@@ -123,8 +123,8 @@ on('fxcopy', (b, id, e) => copyText(b, b.dataset.path));
 on('fxcollapse', (b, id, e) => { const k = blkOf(b); fxs(k).open = Object.fromEntries(wfDirs().map((d) => [`${d}\n`, false])); fxSave(k); return filesPaint(true, k); });
 on('fxnew', (b, id, e) => {
   const k = blkOf(b), F = fxs(k), r = F.sel && document.getElementById(`b-${k}`).querySelector(`[data-id="${CSS.escape(F.sel)}"]`), ds = wfDirs();
-  let [root, path] = r ? F.sel.split('\n') : [ds[0], ''];
-  if (r && !r.dataset.dir) path = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
+  let [root, path] = b.dataset.at ? b.dataset.at.split('\n') : r ? F.sel.split('\n') : [ds[0], ''];
+  if (!b.dataset.at && r && !r.dataset.dir) path = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
   openDlg({ kind: 'fxnew', blk: k, root, path, dir: !!b.dataset.dir });
 });
 // Called by the dialog's OK: makes the entry, then opens its folder and selects it.
