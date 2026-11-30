@@ -25,7 +25,7 @@ export function modelHTML(d) {
   const l = rows(d), cur = current(d), sel = l[d.sel], eff = effortOf(d, sel);
   return `<h2>Select model</h2><p>Switch the model of ${d.id === 'new' ? 'the new chat' : esc(d.id)}.</p>
     <div class="mdl" role="listbox" aria-label="Models">${l.map((m, n) => `<div class="mdr${n === d.sel ? ' on' : ''}" role="option" aria-selected="${n === d.sel}" data-act="mpick" data-n="${n}"><span class="mdp" aria-hidden="true">${n === d.sel ? '❯' : ''}</span><span class="mdn">${m ? esc(m.name) : 'More models'}${m && m.value === cur ? ' ✔' : ''}</span><span class="mdd faint">${m ? esc(m.description) : ''}</span></div>`).join('')}</div>
-    ${eff ? `<p class="mde"><button class="ghost" data-act="meff" data-n="-1" aria-label="Lower effort">‹</button> ${esc(eff[0].toUpperCase() + eff.slice(1))} effort <button class="ghost" data-act="meff" data-n="1" aria-label="Higher effort">›</button></p>` : ''}
+    ${eff ? `<p class="mde"><button class="ghost" data-act="meff" data-n="-1" aria-label="Lower effort" title="Lower effort">‹</button> ${esc(eff[0].toUpperCase() + eff.slice(1))} effort <button class="ghost" data-act="meff" data-n="1" aria-label="Higher effort" title="Higher effort">›</button></p>` : ''}
     ${d.err ? `<div class="err">${esc(d.err)}</div>` : ''}<p class="faint" style="font-size:11px">↑/↓ to choose · ←/→ to adjust effort · Enter to switch · Esc to cancel</p>
     <div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Switch model</button></div>`;
 }

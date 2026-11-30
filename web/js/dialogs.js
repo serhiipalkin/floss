@@ -121,7 +121,7 @@ const wfOptions = (sel) => [...S.projects].sort(byProjOrder).map((p) => {
 const foldersHTML = (d, label) => `<div class="flds"><span class="muted" style="font-size:12px">${label}</span><div id="dirlist">${dirsHTML(d)}</div>
       <div class="row"><button data-act="dirpick">${I('folder')}Choose folders…</button><input data-dirin class="mono" placeholder="or type a path, e.g. ~/projects/shared-lib" style="flex:1;min-width:0;${inp}"><button data-act="diradd">Add</button></div></div>`;
 // A dialog's folder list lives in UI.dlg.dirs until Save; only the list re-renders so typed text stays.
-export const dirsHTML = (d) => d.dirs.length ? `<ul class="dlist">${d.dirs.map((x, i) => `<li><span class="mono ell" title="${esc(x)}">${esc(x)}</span><button class="ghost" data-act="dirdel" data-i="${i}" aria-label="Remove ${esc(x)}">×</button></li>`).join('')}</ul>` : '<p class="faint" style="margin:4px 0">None yet: agents only see this repo.</p>';
+export const dirsHTML = (d) => d.dirs.length ? `<ul class="dlist">${d.dirs.map((x, i) => `<li><span class="mono ell" title="${esc(x)}">${esc(x)}</span><button class="ghost" data-act="dirdel" data-i="${i}" aria-label="Remove ${esc(x)}" title="Remove this folder">×</button></li>`).join('')}</ul>` : '<p class="faint" style="margin:4px 0">None yet: agents only see this repo.</p>';
 export function addDirs(list) { const d = UI.dlg; for (const x of list) if (x && !d.dirs.includes(x)) d.dirs.push(x); $('#dirlist').innerHTML = dirsHTML(d); }
 export async function pickDirs(btn) {
   btn.disabled = true; btn.lastChild.textContent = 'Waiting for the folder dialog…';
