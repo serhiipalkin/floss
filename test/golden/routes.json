@@ -18,6 +18,12 @@
   "body": ""
  },
  {
+  "call": "GET /{vispath}",
+  "status": 200,
+  "type": "text/html; charset=utf-8",
+  "body": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"></head><body style=\"font-family:system-ui,sans-serif;margin:24px\"><h1>Fixture page</h1>\n</body></html>"
+ },
+ {
   "call": "GET /docs/{doc}",
   "status": 200,
   "type": "text/html; charset=utf-8",

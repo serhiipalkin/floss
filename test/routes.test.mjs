@@ -17,13 +17,14 @@ after(() => srv.stop());
 test('routes match the golden', async () => {
   const norepo = path.join(srv.tmp, 'norepo'); fs.mkdirSync(norepo); fs.writeFileSync(path.join(norepo, 'x.txt'), 'x\n');
   // Calls are written with {placeholders} so the golden keeps the template, not this run's ids and paths.
-  const vars = { work: srv.work, repo: snap.repos[0].id, sha: snap.repos[0].sha, w: encodeURIComponent(srv.work), vis: snap.visuals[0].id, doc: snap.docs[0].id, fixtures: encodeURIComponent(path.join(ROOT, 'test', 'fixtures')), norepo: encodeURIComponent(norepo) };
+  const vars = { work: srv.work, repo: snap.repos[0].id, sha: snap.repos[0].sha, w: encodeURIComponent(srv.work), vis: snap.visuals[0].id, vispath: snap.visuals[0].path, doc: snap.docs[0].id, fixtures: encodeURIComponent(path.join(ROOT, 'test', 'fixtures')), norepo: encodeURIComponent(norepo) };
   const fill = (p) => p.replace(/\{(\w+)\}/g, (_, k) => vars[k]);
   const json = { 'content-type': 'application/json' }, text = { 'content-type': 'text/plain' };
   const calls = [
     ['GET', '/'],
     ['GET', '/visuals/{vis}'],
     ['GET', '/visuals/0000000000000000'],
+    ['GET', '/{vispath}'],
     ['GET', '/docs/{doc}'],
     ['GET', '/templates/0000000000000000'],
     ['GET', '/images/00000000000000000000000000000000.png'],
