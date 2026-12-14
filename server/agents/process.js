@@ -87,6 +87,7 @@ export function spawnAgent(a, { fork, resume } = {}) {
   child.on('close', (code, signal) => {
     delete procs[a.id];
     a.pid = null;
+    delete a.rc; // the connection died with the process
     if (a.gone) return;
     pocLine(a, p, { type: 'poc', subtype: 'exit', code, signal, by: p.stopped, at: Date.now() });
     // Messages still queued wait for the next resume instead of being dropped.
@@ -102,6 +103,13 @@ export function setModel(a, { model, effort }) {
   if (effort) a.effort = effort;
   if (p) { ask({ subtype: 'set_model', model }); if (effort) ask({ subtype: 'apply_flag_settings', settings: { effortLevel: effort } }); }
   touch(a); save(a.wf);
+}
+// /rc: connect the running process to claude.ai (Remote Control) or disconnect it. a.rc is the session's claude.ai link while
+// connected; not saved, since a restarted process starts disconnected.
+export async function setRemote(a, on) {
+  const r = await askCli(a, { subtype: 'remote_control', enabled: on });
+  if (on) a.rc = r.session_url; else delete a.rc;
+  touch(a);
 }
 // Shift+Tab: the mode you pick is kept (permMode) and given to every later start; a running process switches now. Its
 // status event then reports the mode, which is what the chat shows (a.mode).

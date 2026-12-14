@@ -8,6 +8,7 @@ import { taskDlgHTML, taskFromDlg, taskRunDlgHTML, taskSave, taskStart } from '.
 import { navFocus } from './dlgnav.js';
 import { arrangeHTML, placeHTML } from './layout.js';
 import { modelHTML, modelOk, openModel } from './model.js';
+import { rcHTML, openRc } from './remote.js';
 import { notifyHTML } from './notifications.js';
 import { settingsHTML } from './settings.js';
 import { render, toEnd } from './render.js';
@@ -61,6 +62,7 @@ export function dlgHTML(d) {
   if (d.kind === 'place') return placeHTML(d);
   if (d.kind === 'fxnew') return `<h2>New ${d.dir ? 'folder' : 'file'}</h2><p>In <span class="mono">${esc(`${d.root}${d.path ? `/${d.path}` : ''}`)}</span></p>\n    <label>Name<input data-f="name" placeholder="${d.dir ? 'src' : 'notes.md'}" style="${inp}"></label>\n    ${d.err ? `<div class="err">${esc(d.err)}</div>` : ''}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Make ${d.dir ? 'folder' : 'file'}</button></div>`;
   if (d.kind === 'model') return modelHTML(d);
+  if (d.kind === 'rc') return rcHTML(d);
   if (d.kind === 'tpl') return tplDlgHTML(d);
   if (d.kind === 'tpls') return tplsDlgHTML(d);
   if (d.kind === 'archsel') return archSelHTML(d);
@@ -193,6 +195,7 @@ export async function startNew() {
 }
 export async function send(id) {
   if ((UI.drafts[id] || '').trim() === '/model') { delete UI.drafts[id]; render(true); return openModel(id); }
+  if ((UI.drafts[id] || '').trim() === '/rc' && id !== 'new') { delete UI.drafts[id]; render(true); return openRc(id); }
   const ses = (UI.drafts[id] || '').trim().match(/^\/resume\s+(\S+)$/);
   if (ses) { try { const r = await post('/api/agents/resume', { wf: UI.wf, sessionId: ses[1] }); delete UI.drafts[id]; if (id === 'new') UI.newChat = null; openChat(r.id, true); } catch (e) { alert(e.message); } return; }
   if (id === 'new') return startNew();

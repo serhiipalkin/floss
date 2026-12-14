@@ -9,7 +9,7 @@ import { body, json } from '../http/util.js';
 import { connect, createFork, createTop, moveAgent, openSession, pickModel, relay } from './actions.js';
 import { deliver, imgType, permit, saveImages, sendNow, unqueue } from './delivery.js';
 import { clip } from './labels.js';
-import { askCli, interruptAgent, setMode, setModel, stopAgent, stopTask } from './process.js';
+import { askCli, interruptAgent, setMode, setModel, setRemote, stopAgent, stopTask } from './process.js';
 import { TASK_RUN_HASH } from '../render/csp.js';
 import { taskPage } from '../render/pages.js';
 
@@ -42,6 +42,11 @@ async function action({ res, m, req }) {
     if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; it runs in its parent's mode` });
     try { await setMode(a, b.mode); } catch (e) { return json(res, 400, { error: e.message }); }
     return json(res, 200, { ok: true });
+  }
+  if (m[2] === 'rc') {
+    if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; connect its parent` });
+    try { await setRemote(a, !!b.on); } catch (e) { return json(res, e.code || 400, { error: e.message }); }
+    return json(res, 200, { ok: true, url: a.rc || null });
   }
   if (m[2] === 'move') return json(res, 200, moveAgent(a, b.wf));
   if (a.kind === 'builtin') return json(res, 400, { error: `Started by ${a.owner}; message it through its parent` });
@@ -76,7 +81,7 @@ export const routes = [
   }],
   ['POST', '/api/agents/resume', async ({ req, res }) => { const b = await body(req); return json(res, 200, { id: openSession({ wf: b.wf, sessionId: String(b.sessionId || '').trim() }).id }); }],
   ['POST', '/api/relay', async ({ req, res }) => json(res, 200, relay(await body(req)))],
-  ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit|model|mode|move|unqueue|sendnow)$/, action],
+  ['POST', /^\/api\/agents\/([^/]+)\/(send|sub|connect|stop|interrupt|rename|permit|model|mode|rc|move|unqueue|sendnow)$/, action],
   // A background task: its page for the floating panel, the end of its output (the CLI's get_task_output), and stopping it.
   ['GET', /^\/tasks\/([^/]+)\/([^/]+)$/, ({ res, m }) => {
     const [a, t] = taskOf(m);

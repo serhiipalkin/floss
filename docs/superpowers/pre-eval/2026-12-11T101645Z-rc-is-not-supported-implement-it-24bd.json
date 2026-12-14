@@ -1,0 +1,33 @@
+{
+  "base_commit": "a8749eec084184738c7b4b8eeb0a10d275c4d125",
+  "confidence": "localization:failed; tiers:none",
+  "decision": "FULL_PIPELINE",
+  "declared_paths": [],
+  "difficulty": {
+    "band": "unknown",
+    "display": null
+  },
+  "digest": "sha256:7c5fcb99769bfc22a5539474abb9bc9c9bd1f7ee5f966fb9ba97072f6645a0e7",
+  "impact": {
+    "band": "unknown",
+    "display": null
+  },
+  "localization": {
+    "confidence": "failed",
+    "fan_out": 0,
+    "flags": [],
+    "resolved_paths": []
+  },
+  "min_sample_status": "insufficient",
+  "override_fired": null,
+  "pre_eval_id": "2026-12-11T101645Z-rc-is-not-supported-implement-it-24bd",
+  "request_slug": "rc-is-not-supported-implement-it",
+  "session_id": "844afd36-0fa8-4fc1-869b-f2d4de724758",
+  "status": "PRE_EVAL_DONE",
+  "taxonomy_digest": null,
+  "taxonomy_ref": null,
+  "taxonomy_version": null,
+  "tier": "FULL",
+  "tiers_signalled": [],
+  "ts": "2026-12-11T10:16:45Z"
+}
