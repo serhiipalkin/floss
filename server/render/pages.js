@@ -43,8 +43,12 @@ export async function fileDiff(res, id, rel, view, ctx) {
 // A ```mermaid fence is drawn by mermaid from a CDN with a pinned version, in the page's light or dark scheme; only pages that have one load it.
 const MERMAID_LIB = 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/', MERMAID_RUN = `import mermaid from '${MERMAID_LIB}dist/mermaid.esm.min.mjs';mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme: dark)').matches?'dark':'default'});await mermaid.run({querySelector:'pre.mermaid'});`;
 const MERMAID = `<script type="module">${MERMAID_RUN}</script>`;
-// What a doc page may load: styles and images, and for a page with a mermaid fence that one inline script (by its hash) and mermaid's own files.
-export const docCsp = (html) => `default-src 'none'; style-src 'unsafe-inline'; img-src * data:${html.includes(MERMAID) ? `; script-src ${MERMAID_LIB} 'sha256-${crypto.createHash('sha256').update(MERMAID_RUN).digest('base64')}'` : ''}`;
+// The button in the top right corner switches the text between a fixed reading width and the page's full width; the choice is kept in this browser for every doc.
+const WIDTH_RUN = `const r=document.documentElement,b=document.getElementById('wbtn'),k='floss.docWide',set=(w)=>{r.classList.toggle('wide',w);b.setAttribute('aria-pressed',w);b.title=w?'Fixed width':'Full width';};let w=false;try{w=localStorage.getItem(k)==='1';}catch{}set(w);b.onclick=()=>{w=!w;set(w);try{localStorage.setItem(k,w?'1':'0');}catch{}};`;
+const WIDTH = `<button id="wbtn" type="button" aria-label="Full width" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></button><script>${WIDTH_RUN}</script>`;
+const hash = (s) => `'sha256-${crypto.createHash('sha256').update(s).digest('base64')}'`;
+// What a doc page may load: styles, images, the width button's inline script (by its hash), and for a page with a mermaid fence its inline script and mermaid's own files.
+export const docCsp = (html) => `default-src 'none'; style-src 'unsafe-inline'; img-src * data:; script-src ${html.includes(MERMAID) ? `${MERMAID_LIB} ${hash(MERMAID_RUN)} ` : ''}${hash(WIDTH_RUN)}`;
 export function docPage(d) {
   const toc = [], used = new Set(), dir = path.dirname(d.file);
   const body = mdHTML(fs.readFileSync(d.file, 'utf8')).replace(/<a href="(?![a-z][\w+.-]*:|[#/])([^"?#]+)[^"]*">/gi, (m, rel) => {
@@ -57,7 +61,7 @@ export function docPage(d) {
     return `<h${n} id="${id}">${h}</h${n}>`;
   });
   const nav = toc.length > 1 ? `<nav aria-label="Contents"><b>Contents</b>${toc.join('')}</nav>` : '';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(d.title)}</title><style>${DOC_CSS}</style></head><body><div${nav ? ' class="toc"' : ''}><main>${body}</main>${nav}</div>${body.includes('<pre class="mermaid">') ? MERMAID : ''}</body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escH(d.title)}</title><style>${DOC_CSS}</style></head><body>${WIDTH}<div${nav ? ' class="toc"' : ''}><main>${body}</main>${nav}</div>${body.includes('<pre class="mermaid">') ? MERMAID : ''}</body></html>`;
 }
 
 // One background task of an agent (a shell, as in the CLI's /tasks detail view): its description and the end of its output,

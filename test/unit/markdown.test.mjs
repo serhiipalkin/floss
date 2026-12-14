@@ -37,6 +37,17 @@ test('a doc with a mermaid fence may run the script that draws it, and only then
   assert.ok(docCsp(html).includes(`'sha256-${crypto.createHash('sha256').update(run).digest('base64')}'`));
   assert.match(docCsp(html), /script-src https:\/\/cdn\.jsdelivr\.net\/npm\/mermaid@[\d.]+\/ /);
   fs.writeFileSync(file, '# D\n\nplain\n');
-  assert.ok(!docCsp(docPage({ file, title: 'd' })).includes('script-src'));
+  assert.ok(!docCsp(docPage({ file, title: 'd' })).includes('mermaid'));
   fs.rmSync(dir, { recursive: true });
+});
+
+test('every doc page may run its width button script, by hash', async () => {
+  const fs = await import('node:fs'), os = await import('node:os'), path = await import('node:path'), crypto = await import('node:crypto');
+  const { docPage, docCsp } = await import('../../server/render/pages.js');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'floss-md-')), file = path.join(dir, 'd.md');
+  fs.writeFileSync(file, '# D\n\nplain\n');
+  const html = docPage({ file, title: 'd' }), run = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  fs.rmSync(dir, { recursive: true });
+  assert.ok(html.includes('id="wbtn"'));
+  assert.ok(docCsp(html).includes(`'sha256-${crypto.createHash('sha256').update(run).digest('base64')}'`));
 });

@@ -10,6 +10,10 @@ nav{position:sticky;top:0;align-self:start;max-height:100vh;overflow:auto;box-si
 nav b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-bottom:8px}
 nav a{display:block;padding:3px 0 3px 10px;border-left:2px solid var(--line);color:var(--muted);text-decoration:none}nav a:hover{color:var(--accent);border-left-color:var(--accent)}nav a.h3{padding-left:22px}
 @media (max-width:700px){body > .toc{display:block}nav{display:none}}
+.wide body > .toc{grid-template-columns:minmax(0,1fr) 220px}.wide main{max-width:none}
+#wbtn{position:fixed;top:6px;right:6px;z-index:1;display:grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--muted);cursor:pointer}
+#wbtn:hover,#wbtn[aria-pressed="true"]{color:var(--accent)}#wbtn:focus-visible{outline:2px solid var(--accent)}
+#wbtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 h1,h2,h3,h4,h5,h6{line-height:1.25;margin:1.6em 0 .5em}h1{font-size:1.8em;margin-top:0}h2{font-size:1.35em;padding-bottom:.25em;border-bottom:1px solid var(--line)}h3{font-size:1.1em}h4,h5,h6{font-size:1em}
 p,ul,ol,pre,table,blockquote{margin:0 0 1em}ul,ol{padding-left:1.6em}li > p{margin:0 0 .4em}li > ul,li > ol{margin:.2em 0}
 a{color:var(--accent)}hr{border:0;border-top:1px solid var(--line);margin:1.6em 0}

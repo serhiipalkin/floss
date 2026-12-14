@@ -27,7 +27,7 @@
   "call": "GET /docs/{doc}",
   "status": 200,
   "type": "text/html; charset=utf-8",
-  "body": "sha256:99c9beb24aa27612db31c4a078f314da3e0ce5c418c68ce66e0ad8ecee7ec087"
+  "body": "sha256:32f92096d00708895a5fab56933489dbd0e8afa1bd4d75332e151d35ebc684be"
  },
  {
   "call": "GET /templates/0000000000000000",
@@ -105,7 +105,7 @@
   "call": "GET /files/view?root={w}&path=notes.md",
   "status": 200,
   "type": "text/html; charset=utf-8",
-  "body": "sha256:2799e44c21283051d2498657c3d87437081b5f3e712d81d5a9ed520733a85e19"
+  "body": "sha256:1d1c4c2d9388ce3b740f52c66ff2f0105a62e878b06f8ab009d4c125a8445200"
  },
  {
   "call": "GET /files/view?root={w}&path=../../etc/passwd",
