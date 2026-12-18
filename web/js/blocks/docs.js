@@ -6,7 +6,7 @@ import { PH } from '../phases.js';
 import { render } from '../render.js';
 import { on } from '../router.js';
 import { S, UI, curPhase, inWf, projOf } from '../state.js';
-import { I, esc, store, copyText } from '../util.js';
+import { I, SP, esc, store, copyText } from '../util.js';
 
 /* ---------- docs, visual, decisions and outcomes: one block each; Docs and Visual list files agents wrote (real), the rest are mocks ---------- */
 export const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
@@ -37,7 +37,7 @@ function shows(v) {
 }
 // Pinned rows go above the others: any scope, or just Pin to top (floss.ptop, page-only, for a row kept on its own view).
 const topOf = (v) => !!(pinOf(v) || markOf(UI.ptop, v.id));
-export const wfFiles = (blk) => FILES[blk][0]().filter(shows).sort((a, b) => topOf(b) - topOf(a) || b.t - a.t);
+export const wfFiles = (blk) => FILES[blk][0]().filter((v) => shows(v) && !(blk === 'docs' && UI.noSpD && SP.test(v.path))).sort((a, b) => topOf(b) - topOf(a) || b.t - a.t);
 export function pinnedFromHTML(wf) { const w = S.workflows.find((x) => x.id === wf), p = projOf(wf); return `<span class="ell">Pinned from ${esc(w ? w.name : 'another workflow')}${p && p !== projOf(UI.wf) ? ` in ${esc(p.name)}` : ''}</span>`; }
 // Where a row shown here comes from, when not this view: "Pinned from <view>", or its workflow (and project, if another one).
 function fromHTML(v) {
@@ -100,6 +100,7 @@ on('pintop', (b, id, e) => { setMark(UI.ptop, id, !markOf(UI.ptop, id)); store.s
 document.addEventListener('mousedown', (e) => { if (UI.pinMenu && !(e.target.closest && e.target.closest('.pinsp'))) { UI.pinMenu = null; render(true); } });
 on('varch', (b, id, e) => { toggleMark(UI.varch, id); store.set('floss.varch', UI.varch); return render(true); });
 on('showvarch', (b, id, e) => { UI.showVArch = !UI.showVArch; store.set('floss.showVArch', UI.showVArch); return render(true); });
+on('nospd', () => { UI.noSpD = !UI.noSpD; store.set('floss.noSpD', UI.noSpD); return render(true); });
 on('showdarch', (b, id, e) => { UI.showDArch = !UI.showDArch; store.set('floss.showDArch', UI.showDArch); return render(true); });
 // A path to a doc or visual an agent wrote opens as that doc or visual (its versions, pin and archive); any other file opens as a file.
 const wrote = (full) => [...S.docs, ...S.visuals].find((v) => `${v.root}/${v.path}` === full)?.id;

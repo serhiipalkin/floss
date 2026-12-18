@@ -48,7 +48,7 @@ function backWfScroll(id) {
 // The selected workflow's own look (PER_WF): folds, heights, widths, sorts, archived toggles, chat columns and height, opened folders,
 // the graphs' repos, and which task outputs are open.
 export function wfLook() {
-  for (const [k, d] of Object.entries({ coll: {}, cColl: {}, chatH: 480, cols: 0, cSort: 0, dSort: 0, fSort: 0, rSort: 0, vSort: 0, showArch: false, showDArch: false, showVArch: false, fbh: {}, lw: {} })) UI[k] = store.get(`floss.${k}`, d);
+  for (const [k, d] of Object.entries({ coll: {}, cColl: {}, chatH: 480, cols: 0, cSort: 0, noSp: false, noSpD: false, dSort: 0, fSort: 0, rSort: 0, vSort: 0, showArch: false, showDArch: false, showVArch: false, fbh: {}, lw: {} })) UI[k] = store.get(`floss.${k}`, d);
   for (const [k, F] of Object.entries(FXS)) Object.assign(F, { open: store.get(fxKey(k), {}), sel: '', key: '', q: '', reveal: '' });
   TK.open = (TK.openBy ||= {})[UI.wf] ||= {}; TK.edit = false;
   for (const [k, G] of Object.entries(GS)) Object.assign(G, { repo: store.get(gKey(k), ''), data: null, err: '', sel: null, det: {}, diff: {}, n: 300, opts: '' });

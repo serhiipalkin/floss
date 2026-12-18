@@ -42,10 +42,11 @@ export function copyText(b, text) {
   const t = b.dataset.tt ||= b.title;
   return navigator.clipboard.writeText(text).then(() => { b.classList.add('done'); b.title = 'Copied'; setTimeout(() => { b.classList.remove('done'); b.title = t; }, 1200); });
 }
+export const SP = /(^|\/)\.?superpowers(\/|$)/; // a Superpowers file: under a superpowers or .superpowers folder
 export const I = (n) => `<svg class="lu" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 // How the page looks is kept per workflow: these keys are stored as <key>@<workflow id>; a workflow without its own value yet starts
 // from the one all workflows used to share (the plain key). Archiving and pins stay shared.
-export const PER_WF = /^floss\.(coll|cColl|chatH|cols|cSort|dSort|fSort|rSort|vSort|showArch|showDArch|showVArch|fbh|fx|lw|gRepo|vf)(\.|$)/;
+export const PER_WF = /^floss\.(coll|cColl|chatH|cols|cSort|noSp|noSpD|dSort|fSort|rSort|vSort|showArch|showDArch|showVArch|fbh|fx|lw|gRepo|vf)(\.|$)/;
 export const raw = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 export const wfKey = (k) => (PER_WF.test(k) ? `${k}@${raw.get('floss.wf', '')}` : k);
 export const store = { get: (k, d) => raw.get(wfKey(k), raw.get(k, d)), set: (k, v) => raw.set(wfKey(k), v) };
