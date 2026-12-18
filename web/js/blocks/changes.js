@@ -8,11 +8,11 @@ import { archUp, base, repoRows, s_ } from './repos.js';
 import { render } from '../render.js';
 import { on } from '../router.js';
 import { S, UI, inWf } from '../state.js';
-import { I, SP, esc, store } from '../util.js';
+import { I, AI, esc, store } from '../util.js';
 
 export const chgRows = () => {
   const ids = new Set(repoRows().map((r) => r.id)), ok = (id) => id && inWf(A(id)) && !archUp(A(id));
-  return S.changes.filter((c) => c.repo && ids.has(c.repo.id) && !(UI.noSp && SP.test(c.path))).map((c) => ok(c.agent) ? c : { ...c, agent: null, n: 0 });
+  return S.changes.filter((c) => c.repo && ids.has(c.repo.id) && !(UI.noSp && AI.test(c.file))).map((c) => ok(c.agent) ? c : { ...c, agent: null, n: 0 });
 };
 export const chgDir = (c) => { const i = c.path.lastIndexOf('/'); return i < 0 ? '' : c.path.slice(0, i); };
 export const CHG_ST = { M: ['Modified', 'var(--warn)'], U: ['Untracked: new, not in git yet', 'var(--ok)'], A: ['Added', 'var(--ok)'], D: ['Deleted', 'var(--bad)'], R: ['Renamed', 'var(--warn)'], C: ['Copied', 'var(--ok)'], T: ['Type changed', 'var(--warn)'] };
@@ -43,7 +43,7 @@ export function chgHTML() {
   CHG.keys = gs.map((x) => (x.ck = `${by}\n${x.k}`));
   return `<div class="slist">${gs.map((x) => { const fs = [...x.files.values()].sort((a, b) => b.t - a.t); return (by === 1 ? agentHead : repoHead)(x, fs.length) + (UI.cColl[x.ck] ? '' : fs.map(row).join('')); }).join('')}</div>`;
 }
-export const chgSortHTML = () => `<span class="row" style="gap:4px"><button class="ghost farch" data-act="nosp" aria-pressed="${UI.noSp}" title="Hide the files under superpowers and .superpowers folders">Exclude superpowers</button>${CHG.keys.length ? `<button class="ghost" data-act="call" title="${chgAllColl() ? 'Expand every group' : 'Collapse every group'}">${chgAllColl() ? 'Expand all' : 'Collapse all'}</button>` : ''}<span class="seg" role="group" aria-label="Group">${[[0, 'By repo', 'Grouped by git repository or worktree'], [1, 'By agent', 'Grouped by the agent that changed them'], [2, 'By folder', 'Grouped by the folder they are in, within each repository']].map(([n, t, tip]) => `<button data-act="seg" data-k="cSort" data-n="${n}" aria-pressed="${UI.cSort === n}" title="${tip}">${t}</button>`).join('')}</span></span>`;
+export const chgSortHTML = () => `<span class="row" style="gap:4px"><button class="ghost farch" data-act="nosp" aria-pressed="${UI.noSp}" title="Hide files that belong to AI tools: superpowers, .claude and similar agent folders, CLAUDE.md, AGENTS.md">Hide AI files</button>${CHG.keys.length ? `<button class="ghost" data-act="call" title="${chgAllColl() ? 'Expand every group' : 'Collapse every group'}">${chgAllColl() ? 'Expand all' : 'Collapse all'}</button>` : ''}<span class="seg" role="group" aria-label="Group">${[[0, 'By repo', 'Grouped by git repository or worktree'], [1, 'By agent', 'Grouped by the agent that changed them'], [2, 'By folder', 'Grouped by the folder they are in, within each repository']].map(([n, t, tip]) => `<button data-act="seg" data-k="cSort" data-n="${n}" aria-pressed="${UI.cSort === n}" title="${tip}">${t}</button>`).join('')}</span></span>`;
 export const chgN = () => new Set(chgRows().map((c) => c.file)).size;
 
 on('cgrp', (b, id, e) => { if (UI.cColl[id]) delete UI.cColl[id]; else UI.cColl[id] = 1; store.set('floss.cColl', UI.cColl); return render(true); });

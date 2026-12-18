@@ -6,7 +6,7 @@ import { PH } from '../phases.js';
 import { render } from '../render.js';
 import { on } from '../router.js';
 import { S, UI, curPhase, inWf, projOf } from '../state.js';
-import { I, SP, esc, store, copyText } from '../util.js';
+import { I, AI, esc, store, copyText } from '../util.js';
 
 /* ---------- docs, visual, decisions and outcomes: one block each; Docs and Visual list files agents wrote (real), the rest are mocks ---------- */
 export const ago = (t) => { const s = (Date.now() - t) / 1000; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)} min ago` : s < 86400 ? `${Math.floor(s / 3600)} h ago` : new Date(t).toLocaleDateString(); };
@@ -37,7 +37,7 @@ function shows(v) {
 }
 // Pinned rows go above the others: any scope, or just Pin to top (floss.ptop, page-only, for a row kept on its own view).
 const topOf = (v) => !!(pinOf(v) || markOf(UI.ptop, v.id));
-export const wfFiles = (blk) => FILES[blk][0]().filter((v) => shows(v) && !(blk === 'docs' && UI.noSpD && SP.test(v.path))).sort((a, b) => topOf(b) - topOf(a) || b.t - a.t);
+export const wfFiles = (blk) => FILES[blk][0]().filter((v) => shows(v) && !(blk === 'docs' && UI.noSpD && AI.test(v.file))).sort((a, b) => topOf(b) - topOf(a) || b.t - a.t);
 export function pinnedFromHTML(wf) { const w = S.workflows.find((x) => x.id === wf), p = projOf(wf); return `<span class="ell">Pinned from ${esc(w ? w.name : 'another workflow')}${p && p !== projOf(UI.wf) ? ` in ${esc(p.name)}` : ''}</span>`; }
 // Where a row shown here comes from, when not this view: "Pinned from <view>", or its workflow (and project, if another one).
 function fromHTML(v) {
