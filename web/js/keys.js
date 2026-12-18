@@ -44,7 +44,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && UI.dlg && (UI.dlg.kind === 'rename' || UI.dlg.kind === 'tpl') && e.target.tagName === 'INPUT') { e.preventDefault(); return dlgOk(); }
   if (e.key === 'Enter' && e.target.dataset.dirin !== undefined) { e.preventDefault(); return $('#dlg [data-act="diradd"]').click(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fbox')) { e.preventDefault(); openChat(e.target.dataset.id); }
-  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.matches('.csplit')) { e.preventDefault(); const r = +e.target.dataset.r; moveSplit(r, +e.target.dataset.i, e.key === 'ArrowRight' ? 40 : -40, colPx(r)); colWidths(r, UI.lw[wKey(r)], true); }
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.matches('.csplit')) { e.preventDefault(); const r = +e.target.dataset.r; moveSplit(r, +e.target.dataset.i, e.key === 'ArrowRight' ? 40 : -40, colPx(r), +e.target.dataset.j); colWidths(r, UI.lw[wKey(r)], true); }
   if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && e.target.matches('.chgrip')) { e.preventDefault(); setChatH(UI.chatH + (e.key === 'ArrowDown' ? 40 : -40), true); }
 });
 document.addEventListener('mousedown', (e) => { if (e.target.closest && e.target.closest('.slr')) e.preventDefault(); }); // the message box keeps focus

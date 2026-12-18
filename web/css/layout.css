@@ -31,7 +31,7 @@ body.dragging iframe{pointer-events:none}
 .cbar{flex:1;writing-mode:vertical-rl;padding:10px 0;min-height:120px}
 .rbar{grid-column:1/-1;padding:6px 12px;text-align:left}
 .lrow.rcoll > .lcol{display:none} .lrow.rcoll > .rbar{display:flex}
-@media (min-width:721px){.lcol.ccoll > :not(.cbar){display:none} .lcol.ccoll > .cbar{display:flex} .lcol.ccoll::before{content:none} .lcol:has(+ .lcol.ccoll) > .csplit{display:none}}
+@media (min-width:721px){.lcol.ccoll > :not(.cbar){display:none} .lcol.ccoll > .cbar{display:flex} .lcol.ccoll::before{content:none}}
 @media (max-width:720px){.ccb:not(.rcb){display:none}}
 .bgrip{cursor:grab;color:var(--faint);padding:0 2px;font-size:14px;line-height:1;user-select:none}
 .bgrip:active{cursor:grabbing}

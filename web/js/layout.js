@@ -37,7 +37,9 @@ export function layoutPaint() {
     if (UI.lr.length > 1 && last) last.insertAdjacentHTML('beforeend', `<button class="ghost ccb rcb" data-act="rcoll" data-i="${r}" aria-label="Fold this row" title="Fold this row to a bar; the rows below move up">${I('foldv')}</button>`);
     row.classList.toggle('rcoll', UI.lr.length > 1 && UI.cc.r.includes(r));
     row.insertAdjacentHTML('afterbegin', `<button class="rbar" data-act="rcoll" data-i="${r}" title="Unfold this row">${I('foldv')}<b>Row ${r + 1}</b><span class="ell">${esc(names(rc))}</span></button>`);
-    rc.slice(0, -1).forEach((c, i) => c.insertAdjacentHTML('beforeend', `<div class="csplit" data-r="${r}" data-i="${i}" role="separator" aria-orientation="vertical" aria-label="Width of column ${i + 1} and ${i + 2}${UI.lr.length > 1 ? ` in row ${r + 1}` : ''}" tabindex="0" title="Drag to change column widths; double-click to make them equal"></div>`));
+    // a divider sits after each open column that has another open one after it, skipping folded columns between them
+    const open = rc.map((c, i) => i).filter((i) => !rc[i].classList.contains('ccoll'));
+    open.slice(0, -1).forEach((i, n) => rc[i].insertAdjacentHTML('beforeend', `<div class="csplit" data-r="${r}" data-i="${i}" data-j="${open[n + 1]}" role="separator" aria-orientation="vertical" aria-label="Width of column ${i + 1} and ${open[n + 1] + 1}${UI.lr.length > 1 ? ` in row ${r + 1}` : ''}" tabindex="0" title="Drag to change column widths; double-click to make them equal"></div>`));
     row.append(...rc); return row;
   });
   const off = document.createElement('div'); off.hidden = true; // blocks not on this view wait here, contents intact
@@ -61,11 +63,11 @@ export function colWidths(r, w, save) {
   if (row) row.style.setProperty('--lt', [...Array(UI.lr[r])].map((_, j) => UI.cc.c.includes(r0 + j) ? '34px' : `minmax(0,${(w ? w[j] : 1).toFixed(3)}fr)`).join(' '));
   if (save) store.set('floss.lw', UI.lw);
 }
-// Move the divider after column i of row r by dx pixels: column i and the next one trade width, each keeping at least 240px.
-export function moveSplit(r, i, dx, px) {
-  const sum = px[i] + px[i + 1], a = Math.min(sum - 240, Math.max(240, px[i] + dx));
+// Move the divider after column i of row r by dx pixels: column i and the next open one, j, trade width, each keeping at least 240px.
+export function moveSplit(r, i, dx, px, j = i + 1) {
+  const sum = px[i] + px[j], a = Math.min(sum - 240, Math.max(240, px[i] + dx));
   if (sum < 480) return;
-  const w = px.slice(); w[i] = a; w[i + 1] = sum - a;
+  const w = px.slice(); w[i] = a; w[j] = sum - a;
   const f = (j) => UI.cc.c.includes(rowStart(r) + j), old = UI.lw[wKey(r)], open = w.filter((_, j) => !f(j));
   const avg = open.reduce((t, x) => t + x, 0) / open.length;
   colWidths(r, w.map((x, j) => f(j) ? (old ? old[j] : 1) : x / avg));

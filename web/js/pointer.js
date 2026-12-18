@@ -27,9 +27,9 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('pointerdown', (e) => {
   if (!e.target.matches('.csplit') || e.button !== 0) return;
   e.preventDefault();
-  const g = e.target, r = +g.dataset.r, i = +g.dataset.i, x0 = e.clientX, px = colPx(r);
+  const g = e.target, r = +g.dataset.r, i = +g.dataset.i, j = +g.dataset.j, x0 = e.clientX, px = colPx(r);
   document.body.style.cursor = 'ew-resize'; document.body.classList.add('dragging'); g.classList.add('drag');
-  const move = (m) => moveSplit(r, i, m.clientX - x0, px);
+  const move = (m) => moveSplit(r, i, m.clientX - x0, px, j);
   const up = () => { document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); document.removeEventListener('pointercancel', up); document.body.style.cursor = ''; document.body.classList.remove('dragging'); g.classList.remove('drag'); colWidths(r, UI.lw[wKey(r)], true); };
   document.addEventListener('pointermove', move);
   document.addEventListener('pointerup', up, { once: true }); document.addEventListener('pointercancel', up, { once: true });
