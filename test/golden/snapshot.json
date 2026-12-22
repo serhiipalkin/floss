@@ -486,5 +486,6 @@
  ],
  "modelList": [],
  "defaultModel": "haiku",
- "store": "~/home/@SLUG@"
+ "store": "~/home/@SLUG@",
+ "pid": "@PID@"
 }

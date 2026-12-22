@@ -102,6 +102,7 @@ export function normalize(v, { work, tmp }) {
       const src = [this.file, this.top, this.file && `${this.agent}\n${this.file}`].find((s) => typeof s === 'string' && md5(s) === x);
       if (src) return 'md5:' + tok(src);
     }
+    if (k === 'pid' && typeof x === 'number') return '@PID@';
     if (typeof x === 'string') return tok(x);
     if (typeof x === 'number' && x > WALL && x < 1e14) return '@NOW@';
     return x;
