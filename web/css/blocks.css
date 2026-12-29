@@ -11,18 +11,18 @@
 .ref{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--accent)}
 /* a visual or a doc opens in a floating panel over the layout: drag by the title bar, resize from the corner */
 .vfloat.ondlg{z-index:25}
-.vfloat{position:fixed;z-index:15;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;resize:both;min-width:260px;min-height:180px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
+.vfloat{position:fixed;z-index:15;display:flex;flex-direction:column;background:var(--float);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);overflow:hidden;resize:both;min-width:260px;min-height:180px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px)}
 .vfloat[hidden]{display:none}
 .vfloat > header{display:flex;align-items:center;gap:8px;padding:9px 8px 9px 12px;border-bottom:1px solid var(--line);cursor:move;user-select:none;touch-action:none}
 .vfloat > header h2{font-size:13px;font-weight:600;margin:0}
 .vfhd{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px} .vfp{font-size:11px;direction:rtl;text-align:left;display:block;max-width:100%;padding:0;border:0;background:none;cursor:pointer} .vfp:hover{color:var(--muted);text-decoration:underline} .vfp.done{color:var(--ok)}
 .vfloat.folded{height:auto !important;min-height:0;resize:none} .vfloat.folded iframe{display:none} .vfloat.folded > header{border-bottom:0} .vfloat.folded .vftabs{order:-1;border-top:1px solid var(--line);border-bottom:0}
-.vfloat iframe{flex:1;width:100%;border:0;background:var(--surface)}
+.vfloat iframe{flex:1;width:100%;border:0;background:var(--float)}
 .vftabs{display:flex;gap:2px;padding:4px 6px 0;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;order:-1}
 .vfloat > header{order:-2}
 .vftabs[hidden]{display:none}
 .vftab{display:flex;align-items:center;min-width:0;max-width:200px;flex:none;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0}
-.vftab:has([aria-selected="true"]){background:var(--surface-2);border-color:var(--line)}
+.vftab:has([aria-selected="true"]){background:var(--surface);border-color:var(--line)}
 .vftab button{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:12px;padding:3px 6px}
 .vftab [aria-selected="false"]{color:var(--muted)}
 /* or sits in the layout as a temporary block of its own: drag its bottom edge to change its height */
