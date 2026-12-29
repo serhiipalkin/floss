@@ -67,7 +67,6 @@ test('routes match the golden', async () => {
     ['POST', '/api/edit', json, JSON.stringify({ file: '{work}/no-such-file.md' })],
     ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-1~000001', text: 'hi' })],
     ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-1', text: 'hi' })],
-    ['POST', '/api/relay', json, JSON.stringify({ from: 'agent-1', to: 'agent-4', text: 'hi' })],
     ['POST', '/api/agents/agent-404/stop', json, '{}'],
     ['POST', '/api/agents', json, JSON.stringify({ task: 'x', wf: 'wf-404' })],
     ['DELETE', '/api/workflows/wf-404'],

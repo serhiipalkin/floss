@@ -12,7 +12,10 @@ export function chips(a) {
     if (l.from === a.id) (per[l.to] ||= { s: 0, r: 0 }).s += l.n;
     if (l.to === a.id) (per[l.from] ||= { s: 0, r: 0 }).r += l.n;
   }
-  const h = Object.entries(per).map(([o, c]) => `<button class="flk" data-act="jump" data-id="${esc(o)}" title="Sent ${c.s}, received ${c.r} by send_to. Show ${esc(o)}">↔ ${esc(o)} · ${c.s + c.r}</button>`).join('');
+  const h = Object.entries(per).map(([o, c]) => {
+    const w = S.agents[o] && S.agents[o].wf !== a.wf && S.workflows.find((x) => x.id === S.agents[o].wf), where = w ? ` in ${w.name}` : '';
+    return `<button class="flk" data-act="jump" data-id="${esc(o)}" title="Sent ${c.s}, received ${c.r} by send_to. Show ${esc(o)}${esc(where)}">↔ ${esc(o)}${esc(where)} · ${c.s + c.r}</button>`;
+  }).join('');
   return h ? `<div class="fchips">${h}</div>` : '';
 }
 export function boxActs(a, cls) {

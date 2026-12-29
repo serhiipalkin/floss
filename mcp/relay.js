@@ -10,12 +10,12 @@ const PORT = +process.env.FLOSS_PORT || 3100;
 const TOOLS = [
   {
     name: 'list_agents',
-    description: 'List the other Floss agents you can message, with their names, tasks and status. Your own name is marked "(you)". A stopped agent is resumed when you message it.',
+    description: 'List the other Floss agents in your workflow, with their names, tasks and status. Your own name is marked "(you)". A stopped agent is resumed when you message it. Agents in other workflows are not listed, but send_to reaches them by name.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
     name: 'send_to',
-    description: 'Send a message to another Floss agent by name (from list_agents). It arrives in that agent\'s conversation as "Message from <your name>: ...". If it is busy, it gets the message when its current turn ends. Replies, if any, come back to you the same way.',
+    description: 'Send a message to another Floss agent by name (from list_agents, or a name you were given for an agent in another workflow). It arrives in that agent\'s conversation as "Message from <your name>: ..." (from another workflow, with your workflow's name). If it is busy, it gets the message when its current turn ends. Replies, if any, come back to you the same way.',
     inputSchema: {
       type: 'object',
       properties: { agent: { type: 'string', description: 'Name of the agent, e.g. agent-2' }, text: { type: 'string', description: 'The message' } },

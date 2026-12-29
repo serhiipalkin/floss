@@ -54,13 +54,15 @@ export function relay({ from, to, text }) {
   const src = agents[from], dst = agents[to];
   if (!dst || dst.kind === 'builtin') throw Object.assign(new Error(`No agent named "${to}". Call list_agents for the names.`), { code: 404 });
   if (to === from) throw Object.assign(new Error('That is you.'), { code: 400 });
-  if (src && src.wf !== dst.wf) throw Object.assign(new Error(`${to} is in another workflow.`), { code: 403 });
+  // Any agent named reaches; list_agents shows only the caller's workflow. From elsewhere, the message says which workflow.
+  const away = src && src.wf !== dst.wf && workflows[src.wf];
   let l = links.find((x) => x.from === from && x.to === to);
   if (!l) links.push((l = { from, to, n: 0 }));
   l.n++;
   emit({ t: 'links', links });
   save(dst.wf);
-  return deliver(dst, `Message from ${src ? src.id : from}: ${text}`, { k: 'msg', from, via: 'send_to' });
+  if (away) save(src.wf);
+  return deliver(dst, `Message from ${src ? src.id : from}${away ? ` (workflow "${away.name}")` : ''}: ${text}`, { k: 'msg', from, via: 'send_to' });
 }
 export function connect(a, { to, text }) {
   const other = agents[to];
@@ -68,7 +70,7 @@ export function connect(a, { to, text }) {
   if (other.wf !== a.wf) throw new Error(`${other.id} is in another workflow`);
   return deliver(a, `Please coordinate with ${other.id} (${other.title}). Message it with the floss send_to tool, agent "${other.id}". ${text}`, { k: 'user', from: 'you', shown: `Coordinate with ${other.id}: ${text}`, connect: other.id });
 }
-// Moves a top agent to another workflow with its forks and built-in sub-agents (a family stays in one workflow, as send_to and
+// Moves a top agent to another workflow with its forks and built-in sub-agents (a family stays in one workflow, as list_agents and
 // Connect only reach agents in the same one). They keep their folders and sessions; links to agents left behind are kept.
 export function moveAgent(a, wf) {
   if (a.kind !== 'top') throw Object.assign(new Error(`Move ${a.kind === 'fork' ? a.parent : a.owner}; its sub-agents go with it`), { code: 400 });

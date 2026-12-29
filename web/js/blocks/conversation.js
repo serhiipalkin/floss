@@ -91,9 +91,10 @@ export function itemHTML(a, it) {
   const q = it.queued ? ` <span class="qtag">Queued until its turn ends</span>${now}` : it.early ? ' <span class="qtag">Sent; read at its next step</span>' : it.dropped ? ' <span class="qtag">Not delivered</span>' : it.sentNow ? ' <span class="faint">(sent now)</span>' : it.wasQueued ? ' <span class="faint">(was queued)</span>' : '';
   if (it.k === 'user') { const t = it.tpls ? it.shown : it.shown || it.text; return ln('you', '&gt;', `${it.tpls ? tchipsHTML(it.tpls.map((x) => ({ ...x, gone: !S.templates.some((t) => t.id === x.id) }))) : ''}${it.imgs ? `<div class="thumbs">${it.imgs.map((n) => `<a class="thumb" href="/images/${esc(n)}" target="_blank" rel="noopener" data-act="vimg" data-id="img:${esc(n)}" title="Open the image"><img src="/images/${esc(n)}" alt="Attached image"></a>`).join('')}</div>` : ''}${t ? `<p>${esc(t)}${q}</p>` : q}`, it.at); }
   if (it.k === 'msg') {
-    const body = String(it.text).replace(/^(Message from [^:]+|Result from sub-agent [^:]+): /, '');
+    const body = String(it.text).replace(/^(Message from \S+( \(workflow ".*?"\))?|Result from sub-agent [^:]+): /, '');
     const lbl = it.via === 'result' ? 'Result from sub-agent' : 'Message from';
-    return ln('msg', '&gt;', `<div class="lh">${lbl} <button class="flk" data-act="jump" data-id="${esc(it.from)}">${esc(it.from)}</button>${q}</div>${md(body)}`, it.at);
+    const src = S.agents[it.from], w = src && src.wf !== a.wf && S.workflows.find((x) => x.id === src.wf);
+    return ln('msg', '&gt;', `<div class="lh">${lbl} <button class="flk" data-act="jump" data-id="${esc(it.from)}">${esc(it.from)}</button>${w ? ` in ${esc(w.name)}` : ''}${q}</div>${md(body)}`, it.at);
   }
   if (it.k === 'text') return ln(it.fin ? 'fin' : '', '●', (ctxHTML(it.text) ?? md(it.text)) + (it.fin && a.kind === 'builtin' ? `<div class="fend">Returned to ${esc(a.parent)}</div>` : ''), it.at, it.fin ? 'End of turn' : '');
   if (it.k === 'tool') {

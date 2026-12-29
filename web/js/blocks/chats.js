@@ -8,8 +8,9 @@ import { openDlg, openNew, post } from '../dialogs.js';
 import { render } from '../render.js';
 import { on } from '../router.js';
 import { addBlock, pickPlace, setLayout } from '../layout.js';
+import { phasesPaint } from '../phases.js';
 import { collPaint } from '../side.js';
-import { S, UI, curChats, inBlock, inWf, setChats } from '../state.js';
+import { S, UI, curChats, curPhase, inBlock, inWf, setChats, setWf } from '../state.js';
 import { $, I, esc, fmtTok, since, store } from '../util.js';
 import { switchWf } from '../workflows.js';
 
@@ -102,8 +103,15 @@ export function openChat(id, first) {
   requestAnimationFrame(() => { const c = document.querySelector(`[data-col="${CSS.escape(id)}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); flash(c); } });
 }
 export function flash(el) { el.classList.remove('fflash'); void el.offsetWidth; el.classList.add('fflash'); }
+// An agent in another workflow (linked by send_to) is shown there: switch to its workflow, and to Brainstorm (the live view,
+// where the flow is) when the view it was left on does not show the flow.
 export function jump(id) {
-  const el = document.querySelector(`#flow [data-box="${CSS.escape(id)}"]`);
+  const a = S.agents[id], box = () => document.querySelector(`#flow [data-box="${CSS.escape(id)}"]`);
+  if (a && a.wf !== UI.wf) {
+    switchWf(a.wf);
+    if (!(box() && box().offsetParent) && curPhase()) { setWf({ phase: 0 }); render(true); phasesPaint(); }
+  }
+  const el = box();
   if (!el) return;
   el.scrollIntoView({ behavior: 'smooth', block: 'center' }); flash(el);
 }

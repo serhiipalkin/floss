@@ -276,12 +276,6 @@
   "body": "{\"error\":\"That is you.\"}"
  },
  {
-  "call": "POST /api/relay",
-  "status": 403,
-  "type": "application/json",
-  "body": "{\"error\":\"agent-4 is in another workflow.\"}"
- },
- {
   "call": "POST /api/agents/agent-404/stop",
   "status": 404,
   "type": "application/json",
