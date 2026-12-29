@@ -1,0 +1,33 @@
+{
+  "confidence": "ambiguous",
+  "digest": "sha256:dad87e6e3fc991e43b3d67dd26f601cb1a3e0c7131be5f613d3da094f8e8fcdc",
+  "fan_out": 81,
+  "flags": [],
+  "resolved_paths": [
+    "docs/app.md",
+    "docs/superpowers/archaeology/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/expert/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/expert/2026-11-10-2026-11-10-projects-design.md",
+    "docs/superpowers/memory/triage-outcomes.jsonl",
+    "docs/superpowers/plans/2026-10-30-floss-refactor.md",
+    "docs/superpowers/pre-eval/2026-10-21T113219Z-lookout-you-are-agent-1-other-agents-may-message-you-reach-t-170a.json",
+    "docs/superpowers/pre-eval/2026-10-21T113219Z-lookout-you-are-agent-1-other-agents-may-message-you-reach-t-170a.localization.json",
+    "docs/superpowers/pre-eval/2026-10-21T113634Z-lookout-you-are-agent-4-other-agents-may-message-you-reach-t-d5ad.json",
+    "docs/superpowers/pre-eval/2026-10-21T113634Z-lookout-you-are-agent-4-other-agents-may-message-you-reach-t-d5ad.localization.json",
+    "docs/superpowers/pre-eval/2026-10-21T113903Z-lookout-you-are-agent-5-other-agents-may-message-you-reach-t-4e98.json",
+    "docs/superpowers/pre-eval/2026-10-21T113903Z-lookout-you-are-agent-5-other-agents-may-message-you-reach-t-4e98.localization.json",
+    "docs/superpowers/pre-eval/2026-10-21T114754Z-lookout-you-are-agent-1-other-agents-may-message-you-reach-t-6585.json",
+    "docs/superpowers/pre-eval/2026-10-21T114754Z-lookout-you-are-agent-1-other-agents-may-message-you-reach-t-6585.localization.json",
+    "docs/superpowers/pre-eval/2026-10-21T115623Z-lookout-you-are-agent-6-other-agents-may-message-you-reach-t-9435.json",
+    "docs/superpowers/pre-eval/2026-10-21T115623Z-lookout-you-are-agent-6-other-agents-may-message-you-reach-t-9435.localization.json",
+    "docs/superpowers/pre-eval/2026-10-21T120100Z-lookout-you-are-agent-1-other-agents-may-message-you-reach-t-f007.json",
+    "docs/superpowers/pre-eval/2026-10-21T120100Z-lookout-you-are-agent-1-other-agents-may-message-you-reach-t-f007.localization.json",
+    "docs/superpowers/pre-eval/2026-10-22T085135Z-lookout-you-are-agent-7-other-agents-may-message-you-reach-t-aef2.json",
+    "docs/superpowers/pre-eval/2026-10-22T085135Z-lookout-you-are-agent-7-other-agents-may-message-you-reach-t-aef2.localization.json",
+    "docs/superpowers/pre-eval/2026-10-22T143932Z-lookout-you-are-agent-9-other-agents-may-message-you-reach-t-7ab7.json",
+    "docs/superpowers/pre-eval/2026-10-22T143932Z-lookout-you-are-agent-9-other-agents-may-message-you-reach-t-7ab7.localization.json",
+    "docs/superpowers/pre-eval/2026-10-22T144835Z-lookout-you-are-agent-10-other-agents-may-message-you-reach-c761.json",
+    "docs/superpowers/pre-eval/2026-10-22T144835Z-lookout-you-are-agent-10-other-agents-may-message-you-reach-c761.localization.json",
+    "docs/superpowers/pre-eval/2026-10-22T145039Z-lookout-you-are-agent-11-other-agents-may-message-you-reach-f497.json"
+  ]
+}

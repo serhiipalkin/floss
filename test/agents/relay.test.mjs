@@ -30,3 +30,13 @@ test('send_to delivers to an agent in another workflow and says which workflow i
     fs.rmSync(path.dirname(mark), { recursive: true, force: true });
   }
 });
+
+test('mcp/relay.js starts and lists send_to and list_agents', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const input = ['{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}', '{"jsonrpc":"2.0","id":2,"method":"tools/list"}', ''].join('\n');
+  const r = spawnSync(process.execPath, [path.join(ROOT, 'mcp/relay.js')], { input, encoding: 'utf8', env: { ...process.env, FLOSS_AGENT: 'agent-1' } });
+  assert.equal(r.stderr, '');
+  const replies = r.stdout.trim().split('\n').map((l) => JSON.parse(l));
+  assert.equal(replies[0].result.serverInfo.name, 'floss');
+  assert.deepEqual(replies[1].result.tools.map((t) => t.name), ['list_agents', 'send_to']);
+});

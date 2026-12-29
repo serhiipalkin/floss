@@ -15,7 +15,7 @@ const TOOLS = [
   },
   {
     name: 'send_to',
-    description: 'Send a message to another Floss agent by name (from list_agents, or a name you were given for an agent in another workflow). It arrives in that agent\'s conversation as "Message from <your name>: ..." (from another workflow, with your workflow's name). If it is busy, it gets the message when its current turn ends. Replies, if any, come back to you the same way.',
+    description: 'Send a message to another Floss agent by name (from list_agents, or a name you were given for an agent in another workflow). It arrives in that agent\'s conversation as "Message from <your name>: ..." (from another workflow, with your workflow\'s name). If it is busy, it gets the message when its current turn ends. Replies, if any, come back to you the same way.',
     inputSchema: {
       type: 'object',
       properties: { agent: { type: 'string', description: 'Name of the agent, e.g. agent-2' }, text: { type: 'string', description: 'The message' } },
