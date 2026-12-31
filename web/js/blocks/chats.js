@@ -77,13 +77,13 @@ export function newColHTML() {
 }
 export function chatsHTML() {
   const open = curChats().filter((id) => inWf(A(id))); // ids from storage may not have arrived yet
-  $('#chatn').textContent = open.length ? `${open.length} open · up to 3` : '';
+  $('#chatn').textContent = open.length ? `${open.length} open` : '';
   $('#charr').hidden = open.length < 2;
   if (!open.length && !UI.newChat) return '<div class="empty">Click a box in the discussion flow to open its chat here.</div>';
   shown.splice(0, shown.length, ...open);
   const cols = open.map((id) => colHTML(id));
   if (UI.newChat) cols.unshift(newColHTML());
-  return `<div class="chcols" style="--n:${UI.cols || cols.length}">${cols.join('')}</div><div class="chgrip" role="separator" aria-orientation="horizontal" aria-label="Chat height" aria-valuenow="${UI.chatH}" tabindex="0" title="Drag to change chat height; double-click to reset"></div>`;
+  return `<div class="chcols" style="--n:${UI.cols || Math.min(cols.length, 3)}">${cols.join('')}</div><div class="chgrip" role="separator" aria-orientation="horizontal" aria-label="Chat height" aria-valuenow="${UI.chatH}" tabindex="0" title="Drag to change chat height; double-click to reset"></div>`;
 }
 // Every chat column shares one height, kept across reloads. The variable sits on #chats so re-renders keep it.
 export function setChatH(h, save) {
@@ -97,7 +97,7 @@ export function openChat(id, first) {
   if (A(id) && !inWf(A(id))) switchWf(A(id).wf); // from a row pinned in from another workflow: go there first
   if (inBlock(id)) return blkShow(`c:${id}`); // a block of its own: show that block
   const l = curChats().filter((x) => inWf(A(x)));
-  if (!l.includes(id)) { if (l.length >= 3) l.pop(); first ? l.unshift(id) : l.push(id); }
+  if (!l.includes(id)) first ? l.unshift(id) : l.push(id); // never replaces a chat: past a row's columns, chats wrap onto the next row
   setChats(l);
   render(true);
   requestAnimationFrame(() => { const c = document.querySelector(`[data-col="${CSS.escape(id)}"]`); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); flash(c); } });

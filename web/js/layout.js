@@ -155,7 +155,7 @@ export function arrangeHTML(what) {
   if (what === 'chats') {
     const open = curChats().filter((id) => inWf(A(id)));
     const cards = open.map((id) => { const a = A(id); return `<div class="arrc" tabindex="0" draggable="true" data-arr="${esc(id)}" data-act="arrgo" data-id="${esc(id)}" title="Drag to move; click to go to this chat"><b class="ell">${a.kind !== 'top' ? '↳ ' : ''}${esc(a.title)}</b><span>${esc(nameOf(a))}</span><i></i><i style="width:60%"></i></div>`; });
-    return `<h2>Arrange chats</h2><p>Drag a chat to another place; the chats behind change when you drop it. Press a chat's number to go to it.</p><div class="arr arrg" style="--lc:${UI.cols || open.length}">${cards.join('')}</div><div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
+    return `<h2>Arrange chats</h2><p>Drag a chat to another place; the chats behind change when you drop it. Press a chat's number to go to it.</p><div class="arr arrg" style="--lc:${UI.cols || Math.min(open.length, 3)}">${cards.join('')}</div><div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
   }
   return `<h2>Arrange blocks</h2><p>Drag a block to another place, column or row, or a column or row by its title to another position; the page behind changes when you drop it. Press a block's number to go to it.</p><div class="arrs">${mapHTML()}</div><div class="row" style="margin-top:10px"><button data-act="arrrowadd">Add row</button></div>${addHTML()}<div class="acts"><button class="pri" data-act="dlgx">Done</button></div>`;
 }
