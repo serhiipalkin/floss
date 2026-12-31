@@ -153,14 +153,14 @@ export function fileLinks(f) {
 export const linkBtn = () => `<button class="ghost" data-act="linkcopy" title="Copy a link to this page" aria-label="Copy link">${I('link')}</button>`;
 export function closeVisual() { $('#vf').hidden = true; fold(false); shown = null; TABS.splice(0).forEach((t) => t.f.remove()); }
 // Each workflow has its own panel: its tabs and the one on show, kept in memory with their iframes (hidden, so each keeps its scroll
-// and state), and its place and size (floss.vf, per workflow). Switching hides the one left and brings back the one shown, if it had any.
+// and state), whether it was collapsed, and its place and size (floss.vf, per workflow). Switching hides the one left and brings back the one shown, if it had any.
 const byWf = {};
 export function swapPanel(from, to) {
-  if (from) { byWf[from] = { tabs: TABS.splice(0), shown }; byWf[from].tabs.forEach((t) => { t.f.hidden = true; }); }
+  if (from) { byWf[from] = { tabs: TABS.splice(0), shown, folded: $('#vf').classList.contains('folded') }; byWf[from].tabs.forEach((t) => { t.f.hidden = true; }); }
   $('#vf').hidden = true; fold(false); shown = null;
   Object.assign(VF, VF0, store.get('floss.vf', {}));
   const s = byWf[to]; delete byWf[to];
-  if (s && s.tabs.length) { TABS.push(...s.tabs); show(s.shown); }
+  if (s && s.tabs.length) { TABS.push(...s.tabs); show(s.shown); fold(s.folded); } // coming back is not showing a page: collapsed stays so
 }
 // Its own window is named after the file, so opening it again reloads that window and brings it to the front.
 export function popVisual(id) { const v = fileOf(id), w = v && window.open(v.url, `floss-visual-${id}`); if (w) w.focus(); }
