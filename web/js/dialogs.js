@@ -2,7 +2,7 @@ import { A, byAge, owned } from './agents.js';
 import { flash, openChat } from './blocks/chats.js';
 import { tplsFor } from './blocks/composer.js';
 import { openVisual } from './blocks/floating.js';
-import { fxCreate } from './blocks/files.js';
+import { fxCreate, fxOpenPath } from './blocks/files.js';
 import { archUp } from './blocks/repos.js';
 import { taskDlgHTML, taskFromDlg, taskRunDlgHTML, taskSave, taskStart } from './blocks/tasks.js';
 import { navFocus } from './dlgnav.js';
@@ -61,6 +61,7 @@ export function dlgHTML(d) {
   if (d.kind === 'settings') return settingsHTML();
   if (d.kind === 'place') return placeHTML(d);
   if (d.kind === 'fxnew') return `<h2>New ${d.dir ? 'folder' : 'file'}</h2><p>In <span class="mono">${esc(`${d.root}${d.path ? `/${d.path}` : ''}`)}</span></p>\n    <label>Name<input data-f="name" placeholder="${d.dir ? 'src' : 'notes.md'}" style="${inp}"></label>\n    ${d.err ? `<div class="err">${esc(d.err)}</div>` : ''}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Make ${d.dir ? 'folder' : 'file'}</button></div>`;
+  if (d.kind === 'fxopen') return `<h2>Open a file</h2><p>Paste its path: full, from your home folder (~/…) or from the repo. Add :line to open it at that line.</p>\n    <label>Path<input data-f="path" placeholder="~/projects/app/report.md" style="${inp}"></label>\n    ${d.err ? `<div class="err">${esc(d.err)}</div>` : ''}<div class="acts"><button data-act="dlgx">Cancel</button><button class="pri" data-act="dlgok">Open</button></div>`;
   if (d.kind === 'model') return modelHTML(d);
   if (d.kind === 'rc') return rcHTML(d);
   if (d.kind === 'tpl') return tplDlgHTML(d);
@@ -163,6 +164,7 @@ export async function dlgOk() {
   try {
     if (d.kind === 'model') await modelOk(d);
     else if (d.kind === 'fxnew') { if (!f.name) throw new Error('Write a name first.'); await fxCreate(d, f.name); closeDlg(); }
+    else if (d.kind === 'fxopen') { await fxOpenPath(f.path); closeDlg(); }
     else if (d.kind === 'task') { await taskSave(d.root, { op: 'put', i: d.i, label: d.label, task: taskFromDlg(d) }); closeDlg(); }
     else if (d.kind === 'taskrun') { await taskStart(d.via, d.root, d.label, f); closeDlg(); }
     else if (d.kind === 'editor') { await post('/api/editor', { editor: f.editor }); closeDlg(); }

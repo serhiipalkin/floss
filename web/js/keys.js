@@ -41,7 +41,7 @@ document.addEventListener('keydown', (e) => {
   // Esc in a busy agent's composer stops its turn; the agent keeps its session.
   if (e.key === 'Escape' && !UI.dlg && e.target.dataset.draft && e.target.dataset.draft !== 'new') { const a = A(e.target.dataset.draft); if (a && running(a) && a.status === 'working') return post(`/api/agents/${a.id}/interrupt`, {}).catch((er) => alert(er.message)); }
   if (e.key === 'Escape' && !UI.dlg && !$('#vf').hidden && !e.target.dataset.draft && e.target.id !== 'fq') return closeVisual();
-  if (e.key === 'Enter' && UI.dlg && (UI.dlg.kind === 'rename' || UI.dlg.kind === 'tpl') && e.target.tagName === 'INPUT') { e.preventDefault(); return dlgOk(); }
+  if (e.key === 'Enter' && UI.dlg && (UI.dlg.kind === 'rename' || UI.dlg.kind === 'tpl' || UI.dlg.kind === 'fxopen') && e.target.tagName === 'INPUT') { e.preventDefault(); return dlgOk(); }
   if (e.key === 'Enter' && e.target.dataset.dirin !== undefined) { e.preventDefault(); return $('#dlg [data-act="diradd"]').click(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.fbox')) { e.preventDefault(); openChat(e.target.dataset.id); }
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && e.target.matches('.csplit')) { e.preventDefault(); const r = +e.target.dataset.r; moveSplit(r, +e.target.dataset.i, e.key === 'ArrowRight' ? 40 : -40, colPx(r), +e.target.dataset.j); colWidths(r, UI.lw[wKey(r)], true); }

@@ -14,25 +14,34 @@ export function md(t) {
   if (!mdCache.has(k)) { if (mdCache.size > 2000) mdCache.clear(); mdCache.set(k, pathLinks(DOMPurify.sanitize(marked.parse(t, { gfm: true, breaks: true })))); }
   return `<div class="md">${mdCache.get(k)}</div>`;
 }
-// A path into one of the workflow's folders, as a link or in inline code, shows from that folder down (full path on hover),
-// opens in the floating panel and has a button that copies the full path. Relative paths are from the repo, where agents run.
+// A file path as an agent or a person writes it ("~/x", "/abs/x", "./x", "src/x", each maybe with ":line"), as a full path and
+// the line part; relative paths are from the repo, where agents run.
+export function resolvePath(raw) {
+  const home = (S.repo || '').match(/^\/(?:Users|home)\/[^/]+/), [, p, line = ''] = raw.match(/^(.*?)((?::\d+(?:-\d+)?)?)$/);
+  const abs = p.startsWith('/') ? p : p.startsWith('~/') ? home && home[0] + p.slice(1) : S.repo && `${S.repo}/${p}`;
+  if (!abs) return null;
+  return { full: abs.split('/').reduce((a, x) => (x === '..' ? a.pop() : x && x !== '.' && a.push(x), a), []).join('/').replace(/^/, '/'), line, home: home && home[0] };
+}
+// Absolute paths outside the workflow's folders count only under a real top-level folder, so routes like /api/x stay code.
+const SYS = /^\/(?:Users|home|tmp|private|var|opt|etc|usr|Volumes|mnt|srv|root)\//;
+// A path to a file, as a link or in inline code, opens in the floating panel and has a button that copies the full path (shown on
+// hover). One into the workflow's folders shows from that folder down; any other absolute one shows in full, the home folder as ~.
 export function pathLinks(html) {
-  const tp = document.createElement('template'), home = (S.repo || '').match(/^\/(?:Users|home)\/[^/]+/);
+  const tp = document.createElement('template');
   tp.innerHTML = html;
   for (const el of tp.content.querySelectorAll('a[href], :not(pre) > code')) {
     let raw = el.tagName === 'A' ? el.getAttribute('href') : el.textContent.trim();
     if (el.tagName === 'A') { if (/^file:\/\//.test(raw)) raw = raw.slice(7); else if (/^[a-z][\w+.-]*:|^#/i.test(raw)) continue; try { raw = decodeURI(raw); } catch {} }
     else if (!/^(~?\/|\.{1,2}\/|[\w.@-]+\/)\S*$/.test(raw)) continue;
-    const [, p, line = ''] = raw.match(/^(.*?)((?::\d+(?:-\d+)?)?)$/);
-    const abs = p.startsWith('/') ? p : p.startsWith('~/') ? home && home[0] + p.slice(1) : S.repo && `${S.repo}/${p}`;
-    if (!abs) continue;
-    const full = abs.split('/').reduce((a, x) => (x === '..' ? a.pop() : x && x !== '.' && a.push(x), a), []).join('/').replace(/^/, '/');
-    const root = wfDirs().filter((d) => full === d || full.startsWith(d + '/')).sort((a, b) => b.length - a.length)[0];
-    if (!root || full === root) continue;
-    const rel = full.slice(root.length + 1), id = `fx:${root}\n${rel}`;
+    const r = resolvePath(raw);
+    if (!r) continue;
+    const { full, line, home } = r, wr = wfDirs().filter((d) => full === d || full.startsWith(d + '/')).sort((a, b) => b.length - a.length)[0];
+    if (full === wr || !wr && (!/^~?\//.test(raw) || !SYS.test(full))) continue;
+    const root = wr || full.slice(0, full.lastIndexOf('/')), rel = full.slice(root.length + 1), id = `fx:${root}\n${rel}`;
+    const label = wr ? rel : home && full.startsWith(home + '/') ? `~${full.slice(home.length)}` : full;
     const s = document.createElement('span');
     s.className = 'plink';
-    s.innerHTML = `<a class="mono" href="/files/view?${esc(new URLSearchParams({ root, path: rel }))}" target="_blank" rel="noopener" data-act="plink" data-id="${esc(id)}" data-ref="${esc(full)}" title="${esc(full + line)}">${esc(rel + line)}</a><button class="ghost" data-act="pcopy" data-path="${esc(full + line)}" aria-label="Copy the full path" title="Copy the full path">${I('copy')}</button>`;
+    s.innerHTML = `<a class="mono" href="/files/view?${esc(new URLSearchParams({ root, path: rel }))}" target="_blank" rel="noopener" data-act="plink" data-id="${esc(id)}" data-ref="${esc(full)}" title="${esc(full + line)}">${esc(label + line)}</a><button class="ghost" data-act="pcopy" data-path="${esc(full + line)}" aria-label="Copy the full path" title="Copy the full path">${I('copy')}</button>`;
     el.replaceWith(s);
   }
   return tp.innerHTML;

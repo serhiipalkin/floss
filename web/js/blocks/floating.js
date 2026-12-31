@@ -132,6 +132,11 @@ setInterval(async () => {
     f.dataset.ver = r.v;
   }
 }, 2000);
+// Any local file as a Files id: under the deepest workflow folder that holds it, else under its own folder.
+export function fxId(file) {
+  const root = [...new Set([S.repo, ...S.workflows.flatMap(foldersOf)])].filter((r) => r && file.startsWith(r + '/')).sort((x, y) => y.length - x.length)[0] || file.slice(0, file.lastIndexOf('/')) || '/';
+  return `fx:${root}\n${file.slice(root.length + 1)}`;
+}
 // A page's links to files (vscode://file/<path>[:line[:col]], as the companion writes them) show the file in the floating panel
 // instead of opening VS Code: under its workflow folder when it is in one, else under its own folder; modified clicks still go to VS Code.
 export function fileLinks(f) {
@@ -140,9 +145,8 @@ export function fileLinks(f) {
     const a = e.target.closest && e.target.closest('a[href^="vscode://file/"]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
     const [, file, n] = decodeURIComponent(a.getAttribute('href').slice('vscode://file'.length)).match(/^(.+?)(?::(\d+))?(?::\d+)?$/);
-    const root = [...new Set([S.repo, ...S.workflows.flatMap(foldersOf)])].filter((r) => r && file.startsWith(r + '/')).sort((x, y) => y.length - x.length)[0] || file.slice(0, file.lastIndexOf('/')) || '/';
     e.preventDefault();
-    openVisual(`fx:${root}\n${file.slice(root.length + 1)}`, { line: +n || 0 });
+    openVisual(fxId(file), { line: +n || 0 });
   });
 }
 // Copy link: the address of the page a preview shows (the floating panel, a file block, a Find preview at its line), to open in a browser.

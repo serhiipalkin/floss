@@ -1,0 +1,33 @@
+{
+  "confidence": "ambiguous",
+  "digest": "sha256:61d09dee726a1c257281b697ef5a02d210e39bc9879cf7f3e0736e3588e1bc60",
+  "fan_out": 134,
+  "flags": [],
+  "resolved_paths": [
+    "README.md",
+    "docs/app.md",
+    "docs/cutover.md",
+    "docs/decisions.md",
+    "docs/prior-art.md",
+    "docs/superpowers/archaeology/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/archaeology/2026-11-10-2026-11-10-notifications-design.md",
+    "docs/superpowers/archaeology/2026-11-10-2026-11-10-projects-design.md",
+    "docs/superpowers/archaeology/2026-11-11-2026-11-11-archive-and-reorder-tabs-design.md",
+    "docs/superpowers/archaeology/2026-11-17-2026-11-17-file-history-design.md",
+    "docs/superpowers/archaeology/2026-11-26-2026-11-26-archived-workflow-descriptions-design.md",
+    "docs/superpowers/expert/2026-10-30-2026-10-30-floss-refactor-design.md",
+    "docs/superpowers/expert/2026-11-10-2026-11-10-notifications-design.md",
+    "docs/superpowers/expert/2026-11-10-2026-11-10-projects-design.md",
+    "docs/superpowers/expert/2026-11-11-2026-11-11-archive-and-reorder-tabs-design.md",
+    "docs/superpowers/expert/2026-11-26-2026-11-26-archived-workflow-descriptions-design.md",
+    "docs/superpowers/expert/_knowledge-base/browser-native-esm.md",
+    "docs/superpowers/expert/_knowledge-base/claude-code-headless.md",
+    "docs/superpowers/expert/_knowledge-base/claude-code-local-state.md",
+    "docs/superpowers/expert/_knowledge-base/workspace-layout-templates.md",
+    "docs/superpowers/library-audit/2026-11-10-2026-11-10-notifications-design.md",
+    "docs/superpowers/library-audit/2026-11-26-2026-11-26-archived-workflow-descriptions-design.md",
+    "docs/superpowers/library-audit/_knowledge-base/claude-cli.md",
+    "docs/superpowers/memory/triage-outcomes.jsonl",
+    "docs/superpowers/plans/2026-10-30-floss-refactor.md"
+  ]
+}

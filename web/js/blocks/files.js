@@ -5,7 +5,9 @@
 // The block can be duplicated ("files~<id>"), each copy with its own open folders (floss.fx.files~<id>), selection and speed search;
 // FXS holds each one's state by block id, FX what they share: the folders read, and the block used last (find and ⌖ go to it).
 import { openDlg, post } from '../dialogs.js';
+import { resolvePath } from './conversation.js';
 import { fxClick, fxStar } from './favs.js';
+import { fileOf, fxId, openVisual } from './floating.js';
 import { blkDup, closeBtn, dupBtn, gget } from './graph.js';
 import { base, wfDirs } from './repos.js';
 import { on } from '../router.js';
@@ -93,7 +95,7 @@ export function filesPaint(force, k) {
   const F = fxs(k), w = curWf(), ds = wfDirs(), key = JSON.stringify([w && w.id, ds]);
   if (!force && key === F.key) return; if (key !== F.key) F.q = ''; F.key = key;
   const el = document.getElementById(`b-${k}`), top = el.scrollTop;
-  document.getElementById(`sort-${k}`).innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="find" style="display:inline-flex;align-items:center;gap:4px" title="Find text in the workflow's files" aria-label="Find in files"${w ? '' : ' disabled'}>${I('search')}Find</button><button class="ghost" data-act="fxnew" data-dir="" title="Make a file in the selected folder" aria-label="New file"${w ? '' : ' disabled'}>${I('filenew')}</button><button class="ghost" data-act="fxnew" data-dir="1" title="Make a folder in the selected folder" aria-label="New folder"${w ? '' : ' disabled'}>${I('foldernew')}</button><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button>${dupBtn('fxdup', 'to open other folders side by side')}${k === 'files' ? '' : closeBtn(k)}</span>`;
+  document.getElementById(`sort-${k}`).innerHTML = `<span class="row" style="gap:4px"><button class="ghost" data-act="find" style="display:inline-flex;align-items:center;gap:4px" title="Find text in the workflow's files" aria-label="Find in files"${w ? '' : ' disabled'}>${I('search')}Find</button><button class="ghost" data-act="fxnew" data-dir="" title="Make a file in the selected folder" aria-label="New file"${w ? '' : ' disabled'}>${I('filenew')}</button><button class="ghost" data-act="fxnew" data-dir="1" title="Make a folder in the selected folder" aria-label="New folder"${w ? '' : ' disabled'}>${I('foldernew')}</button><button class="ghost" data-act="fxopen" title="Open a file by its path, wherever it is, in the floating panel">Open</button><button class="ghost" data-act="fxcollapse" title="Close every open folder" aria-label="Collapse folders">Collapse all</button><button class="ghost" data-act="fxrefresh" title="Read the open folders again" aria-label="Refresh the files">↻</button>${dupBtn('fxdup', 'to open other folders side by side')}${k === 'files' ? '' : closeBtn(k)}</span>`;
   el.innerHTML = !w ? `<div class="empty">The workflow's folders show here as a file tree.</div>`
     : `${F.q ? `<div class="fxq"><span role="status">${I('search')}${esc(F.q)}</span></div>` : ''}<div class="fxt" role="tree" aria-label="Files">${ds.map((d) => fxRow(F, `${d}\n`, base(d), 0, true, d)).join('')}</div>`;
   el.scrollTop = top;
@@ -127,6 +129,16 @@ on('fxnew', (b, id, e) => {
   if (!b.dataset.at && r && !r.dataset.dir) path = path.includes('/') ? path.slice(0, path.lastIndexOf('/')) : '';
   openDlg({ kind: 'fxnew', blk: k, root, path, dir: !!b.dataset.dir });
 });
+on('fxopen', () => openDlg({ kind: 'fxopen' }));
+// Called by the Open dialog's OK: shows the file at a pasted path (quotes and file:// dropped, ":line" kept) in the floating panel.
+export async function fxOpenPath(raw) {
+  raw = raw.replace(/^(['"`])(.*)\1$/, '$2').replace(/^file:\/\//, '');
+  const r = raw && resolvePath(raw);
+  if (!r) throw new Error('Paste a path first.');
+  const id = fxId(r.full), res = await fetch(fileOf(id).url);
+  if (!res.ok) throw new Error(`No file at ${r.full}`);
+  openVisual(id, { line: +r.line.slice(1).split('-')[0] || 0 });
+}
 // Called by the dialog's OK: makes the entry, then opens its folder and selects it.
 export async function fxCreate(d, name) {
   await post('/api/fs/create', { wf: curWf().id, root: d.root, path: d.path, name, dir: d.dir });
